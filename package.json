@@ -1,8 +1,8 @@
 {
     "name": "@andresclua/scrollbar",
     "private": false,
-    "version": "1.0.0",
-    "description": "Custom scrollbar for the web: native, CSS or smooth (eased wheel), vertical and horizontal, with a page mode. Vanilla JS, no dependencies.",
+    "version": "1.1.0",
+    "description": "Custom scrollbar for the web: native, CSS or smooth (eased wheel), vertical and horizontal, with a page mode, an SCSS partial with five themes and a Claude Code skill. Vanilla JS, no dependencies.",
     "type": "module",
     "main": "./dist/Scrollbar.umd.cjs",
     "module": "./dist/Scrollbar.es.js",
@@ -39,7 +39,11 @@
         "vanilla-js",
         "ui",
         "dom",
-        "javascript"
+        "javascript",
+        "scss",
+        "sass",
+        "scrollbar-theme",
+        "claude-skill"
     ],
     "author": "andresclua",
     "license": "MIT",

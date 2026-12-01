@@ -5,6 +5,20 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [1.1.0] - 2026-12-01
+
+### Added
+- **SCSS partial** `@andresclua/scrollbar/scss` with one mixin per block (`base`, `thin`, `rail`, `autohide`, `reduced-motion`, `css-mode`) plus `all`, configured with `@use ... with (...)`: `$base-class`, `$theme`, `$width`, `$radius`, `$thumb`, `$thumb-hover`, `$track` and `$track-rail`
+- **Five themes** (`light`, `dark`, `neon`, `paper`, `glass`) as SCSS maps: pick one at compile time with `$theme`, or include `sb.themes` to switch at runtime with `data-scrollbar-theme`
+- **`dist/themes.css`** (`@andresclua/scrollbar/themes.css`): the same themes as CSS variables for the CSS route, used together with `style.css`
+- **Install guides** for the CSS and SCSS routes (`skill/references/install.md`, the readme "Styling setup" section and the Install tabs on the API page)
+- **Styling panel** on the API page
+- **"Page scrollbar" example** on the examples page, replacing "Smooth page scroll"
+- **Claude Code skill** `scrollbar` in `skill/`, which sets the library up one question at a time and writes nothing until you approve; copy it into `.claude/skills/` or download the zip from the new Skill page of the site
+
+### Changed
+- `style.scss` is now built on the SCSS partial. The compiled `dist/style.css` is unchanged and equivalent to 1.0.0
+
 ## [1.0.0] - 2026-12-01
 
 ### Added
