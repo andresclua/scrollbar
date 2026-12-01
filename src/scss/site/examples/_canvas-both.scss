@@ -13,6 +13,7 @@
     background: var(--cx-table);
     color: #e9e5da;
     overflow: hidden;
+    box-shadow: 0 0 0 1px rgb(255 255 255 / 0.08);
 
     &__frame {
         padding: clamp(0.5rem, 1.6vw, 0.9rem);

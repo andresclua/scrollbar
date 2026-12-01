@@ -17,6 +17,7 @@
         var(--gx-bg);
     color: var(--gx-ink);
     color-scheme: dark;
+    box-shadow: 0 0 0 1px rgb(243 234 217 / 0.1);
 
     // Film-strip perforations along the top and bottom edges.
     &::before,
