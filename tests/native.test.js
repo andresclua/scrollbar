@@ -78,4 +78,20 @@ describe('native mode', () => {
         new Scrollbar({ element: make() });
         expect(document.head.querySelectorAll('style[data-scrollbar-base]').length).toBe(1);
     });
+    it('update({ axis }) rebuilds tracks', () => {
+        const el = make();
+        const sb = new Scrollbar({ element: el, axis: 'y' });
+        const count = (a) => el.querySelectorAll(`.c--scrollbar-a__track--${a}`).length;
+        const thumbs = (a) => el.querySelectorAll(`.c--scrollbar-a__track--${a} .c--scrollbar-a__thumb`).length;
+        sb.update({ axis: 'both' });
+        expect([count('y'), count('x'), thumbs('y'), thumbs('x')]).toEqual([1, 1, 1, 1]);
+        sb.update({ axis: 'both' });
+        sb.update({ axis: 'x' });
+        expect([count('y'), count('x'), thumbs('x')]).toEqual([0, 1, 1]);
+        sb.update({ axis: 'y' });
+        sb.update({ axis: 'y' });
+        expect([count('y'), count('x')]).toEqual([1, 0]);
+        expect(el.querySelector('.c--scrollbar-a__thumb').style.height).toBe('40px');
+        expect(el.innerHTML).not.toContain('NaN');
+    });
 });

@@ -107,7 +107,13 @@ export default class Scrollbar {
 
     update(newOptions = {}) {
         if (this._destroyed) return;
+        const prevAxis = this.options.axis;
         this.options = { ...this.options, ...newOptions };
+        if (this.options.axis !== prevAxis) {
+            Object.values(this._tracks).forEach(({ track }) => track.remove());
+            this._tracks = {};
+            this._build();
+        }
         this._render();
     }
 
