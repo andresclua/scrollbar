@@ -6,11 +6,15 @@
     "type": "module",
     "main": "./dist/Scrollbar.umd.js",
     "module": "./dist/Scrollbar.es.js",
+    "types": "./dist/index.d.ts",
+    "sideEffects": ["*.css"],
     "exports": {
         ".": {
+            "types": "./dist/index.d.ts",
             "import": "./dist/Scrollbar.es.js",
             "require": "./dist/Scrollbar.umd.js"
-        }
+        },
+        "./style.css": "./dist/style.css"
     },
     "files": [
         "dist"

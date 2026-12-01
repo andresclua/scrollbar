@@ -1,3 +1,4 @@
+import '../../scss/style.scss';
 import defaults from './defaults.js';
 import { hasOverflow, thumbSize, thumbOffset, scrollFromThumb, progress } from './geometry.js';
 
