@@ -22,6 +22,7 @@ export default class Scrollbar {
         const previous = instances.get(this.el);
         if (previous) previous.destroy();
         instances.set(this.el, this);
+        this.el.removeAttribute('data-scrollbar-disabled');
 
         this._destroyed = false;
         this._tracks = {};
@@ -234,7 +235,7 @@ export default class Scrollbar {
         if (this._destroyed) return;
         this._destroyed = true;
         this._teardown();
-        this.el.removeAttribute('data-scrollbar-disabled');
+        this.el.setAttribute('data-scrollbar-disabled', '');
         if (instances.get(this.el) === this) instances.delete(this.el);
         if (typeof this.options.onDestroy === 'function') this.options.onDestroy(this.el);
     }

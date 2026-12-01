@@ -129,3 +129,34 @@ describe('enable / disable', () => {
         expect(onDestroy).toHaveBeenCalledTimes(1);
     });
 });
+
+describe('destroy restores native bar', () => {
+    it('destroyed element matches the native-bar-visible state', () => {
+        const { el } = make();
+        const sb = new Scrollbar({ element: el });
+        expect(el.matches(':not([data-scrollbar-disabled])')).toBe(true);
+        sb.destroy();
+        expect(el.matches(':not([data-scrollbar-disabled])')).toBe(false);
+    });
+    it('a new instance after destroy hides the native bar again', () => {
+        const { el } = make();
+        new Scrollbar({ element: el }).destroy();
+        new Scrollbar({ element: el });
+        expect(el.matches(':not([data-scrollbar-disabled])')).toBe(true);
+        expect(el.querySelectorAll('.c--scrollbar-a__track--y').length).toBe(1);
+    });
+    it('a replacement instance clears the attribute', () => {
+        const { el } = make();
+        new Scrollbar({ element: el });
+        new Scrollbar({ element: el });
+        expect(el.hasAttribute('data-scrollbar-disabled')).toBe(false);
+    });
+    it('enable() after disable() clears the attribute', () => {
+        const { el } = make();
+        const sb = new Scrollbar({ element: el });
+        sb.disable();
+        expect(el.hasAttribute('data-scrollbar-disabled')).toBe(true);
+        sb.enable();
+        expect(el.hasAttribute('data-scrollbar-disabled')).toBe(false);
+    });
+});
