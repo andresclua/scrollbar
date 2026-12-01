@@ -1,5 +1,9 @@
 // @andresclua/scrollbar default visuals. Layout and native-bar hiding come from the JS-injected base style.
-// Hooks: --scrollbar-width / --thumb / --track (inline, set by JS only when the option is set),
+// Variable contract (consumer-facing): --scrollbar-width, --scrollbar-thumb, --scrollbar-thumb-hover,
+// --scrollbar-radius have :root defaults. --scrollbar-track has NO :root default so it can win over the rail
+// look: tracks use var(--scrollbar-track, transparent); style 'rail' uses
+// var(--scrollbar-track, var(--scrollbar-track-rail, <neutral>)). The trackColor option sets --scrollbar-track inline.
+// Hooks: --scrollbar-width / --scrollbar-thumb / --scrollbar-track (inline, set by JS only when the option is set),
 // [data-scrollbar-style], [data-scrollbar-autohide], [data-scrollbar-css], --is-active, --is-dragging.
 $b: '.c--scrollbar-a';
 
@@ -8,7 +12,6 @@ $b: '.c--scrollbar-a';
     // Semi-transparent neutrals read on both light and dark backgrounds.
     --scrollbar-thumb: rgba(128, 128, 128, 0.55);
     --scrollbar-thumb-hover: rgba(128, 128, 128, 0.8);
-    --scrollbar-track: transparent;
     --scrollbar-radius: 999px;
 }
 
@@ -18,7 +21,7 @@ $b: '.c--scrollbar-a';
         &[hidden] {
             display: none;
         }
-        background: var(--scrollbar-track);
+        background: var(--scrollbar-track, transparent);
         border-radius: var(--scrollbar-radius);
         transition: opacity 0.2s ease;
     }
@@ -67,7 +70,7 @@ $b: '.c--scrollbar-a';
 [data-scrollbar-style='rail'] > #{$b} {
     &__track--y,
     &__track--x {
-        background: var(--scrollbar-track-rail, rgba(128, 128, 128, 0.18));
+        background: var(--scrollbar-track, var(--scrollbar-track-rail, rgba(128, 128, 128, 0.18)));
     }
 }
 
@@ -100,7 +103,7 @@ $b: '.c--scrollbar-a';
 #{$b}[data-scrollbar-css] #{$b}__content,
 html[data-scrollbar-css],
 html:has(> body[data-scrollbar-css]) {
-    scrollbar-color: var(--scrollbar-thumb) var(--scrollbar-track);
+    scrollbar-color: var(--scrollbar-thumb) var(--scrollbar-track, transparent);
 }
 
 // Fallback for WebKit builds without scrollbar-color / scrollbar-width.
@@ -114,7 +117,7 @@ html:has(> body[data-scrollbar-css]) {
         }
 
         &::-webkit-scrollbar-track {
-            background: var(--scrollbar-track);
+            background: var(--scrollbar-track, transparent);
         }
 
         &::-webkit-scrollbar-thumb {
