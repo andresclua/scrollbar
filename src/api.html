@@ -73,6 +73,12 @@
           <p class="c--section-a__text">With <code>element: 'body'</code> there is no markup to write. The library listens to <code>window</code>, measures <code>document.scrollingElement</code>, hides the system bar on <code>html</code> and shows a fixed overlay track that does not reserve space. <code>destroy()</code> restores the system bar. Safari on iOS and other touch devices keep their overlay bars, so page mode does nothing there.</p>
         </section>
 
+        <section class="c--section-a" aria-labelledby="styling-title" data-styling>
+          <h2 class="c--section-a__title" id="styling-title">Styling</h2>
+          <p class="c--section-a__text">Pick the SCSS blocks and a theme you want, and copy the result as the partial, as standalone nested SCSS, or as compiled CSS variables.</p>
+          <div data-styling-mount></div>
+        </section>
+
         <section class="c--section-a" aria-labelledby="compat-title">
           <h2 class="c--section-a__title" id="compat-title">Compatibility</h2>
           <p class="c--section-a__text">Each missing feature degrades as listed below. Touch devices are the case where the native bar is simply left alone.</p>

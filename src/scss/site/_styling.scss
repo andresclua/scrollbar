@@ -1,0 +1,151 @@
+// Styling panel: block checklist, theme and format controls beside the generated text. Site tokens only, so it
+// follows the light and dark color modes; the global :focus-visible ring and reduced-motion reset apply.
+.c--styling-a {
+    margin-top: var(--space-3);
+
+    &__layout {
+        display: grid;
+        grid-template-columns: minmax(0, 1fr);
+        gap: var(--space-3);
+
+        @media (min-width: 56rem) {
+            grid-template-columns: 19rem minmax(0, 1fr);
+            align-items: start;
+        }
+    }
+
+    &__controls {
+        display: grid;
+        gap: var(--space-3);
+        padding: var(--space-3);
+        border: 1px solid var(--line);
+        border-radius: var(--radius);
+        background: var(--surface);
+        min-width: 0;
+    }
+
+    &__group {
+        display: grid;
+        gap: 0.5rem;
+        min-width: 0;
+        margin: 0;
+        padding: 0;
+        border: 0;
+    }
+
+    &__legend {
+        padding: 0;
+        font: 500 var(--fs-xs) / 1.2 var(--font-mono);
+        letter-spacing: 0.06em;
+        text-transform: uppercase;
+        color: var(--ink-3);
+    }
+
+    &__list {
+        display: grid;
+        gap: 0.15rem;
+        margin: 0;
+        padding: 0;
+        list-style: none;
+    }
+
+    &__check,
+    &__radio {
+        display: flex;
+        align-items: center;
+        gap: 0.6rem;
+        min-height: 2.25rem;
+        cursor: pointer;
+        color: var(--ink);
+        font-size: var(--fs-sm);
+
+        input {
+            flex: none;
+            width: 1.05rem;
+            height: 1.05rem;
+            margin: 0;
+            accent-color: var(--accent);
+        }
+
+        input:disabled {
+            cursor: not-allowed;
+        }
+    }
+
+    &__name {
+        min-width: 0;
+        white-space: nowrap;
+    }
+
+    &__badge {
+        flex: none;
+        padding: 0.05rem 0.45rem;
+        border: 1px solid var(--accent);
+        border-radius: 999px;
+        font: 500 0.68rem / 1.4 var(--font-mono);
+        color: var(--accent);
+        text-transform: uppercase;
+        letter-spacing: 0.05em;
+    }
+
+    &__count {
+        margin-left: auto;
+        font: 400 var(--fs-xs) var(--font-mono);
+        color: var(--ink-3);
+        white-space: nowrap;
+    }
+
+    &__radios {
+        display: grid;
+        gap: 0.15rem;
+    }
+
+    &__select {
+        min-height: 2.5rem;
+        padding: 0 0.6rem;
+        border: 1px solid var(--line);
+        border-radius: 0.375rem;
+        background: var(--bg);
+        color: var(--ink);
+        font: inherit;
+        font-size: var(--fs-sm);
+    }
+
+    &__hint {
+        margin: 0;
+        font-size: var(--fs-xs);
+        line-height: 1.5;
+        color: var(--ink-2);
+
+        &:empty {
+            display: none;
+        }
+    }
+
+    &__result {
+        display: grid;
+        gap: 0.6rem;
+        min-width: 0;
+    }
+
+    &__total {
+        margin: 0;
+        font: 500 var(--fs-xs) var(--font-mono);
+        letter-spacing: 0.04em;
+        color: var(--ink-2);
+    }
+
+    &__out {
+        min-width: 0;
+    }
+
+    &__notes {
+        display: grid;
+        gap: 0.4rem;
+        max-width: var(--measure);
+        margin: var(--space-3) 0 0;
+        padding-left: 1.1rem;
+        font-size: var(--fs-sm);
+        color: var(--ink-2);
+    }
+}
