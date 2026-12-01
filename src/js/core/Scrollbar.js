@@ -76,7 +76,10 @@ export default class Scrollbar {
         const s = this.scroller.style;
         if (!this._cssPrev) this._cssPrev = { width: s.scrollbarWidth, color: s.scrollbarColor };
         s.scrollbarWidth = style === 'thin' ? 'thin' : 'auto';
-        s.scrollbarColor = `${thumbColor || 'currentColor'} ${trackColor || 'transparent'}`;
+        // Both null: no inline color, so the stylesheet's CSS variables decide. Otherwise fill the missing one.
+        s.scrollbarColor = thumbColor || trackColor
+            ? `${thumbColor || 'var(--scrollbar-thumb, currentColor)'} ${trackColor || 'var(--scrollbar-track, transparent)'}`
+            : this._cssPrev.color;
         this.el.setAttribute('data-scrollbar-css', '');
     }
 

@@ -26,11 +26,17 @@ describe('css mode', () => {
         expect(sc.style.scrollbarWidth).toBe('thin');
         expect(sb.active).toBe(true);
     });
-    it('uses auto width for non-thin styles and default colors', () => {
+    it('uses auto width for non-thin styles and sets no inline color when both null', () => {
         const { el, sc } = make();
         new Scrollbar({ element: el, mode: 'css' });
         expect(sc.style.scrollbarWidth).toBe('auto');
-        expect(sc.style.scrollbarColor).toContain('transparent');
+        expect(sc.style.scrollbarColor).toBe('');
+    });
+    it('fills the missing color with a CSS variable when only thumbColor is given', () => {
+        const { el, sc } = make();
+        new Scrollbar({ element: el, mode: 'css', thumbColor: 'red' });
+        expect(sc.style.scrollbarColor.startsWith('red')).toBe(true);
+        expect(sc.style.scrollbarColor).toContain('--scrollbar-track');
     });
     it('applies thumbColor and trackColor', () => {
         const { el, sc } = make();
@@ -66,7 +72,17 @@ describe('css mode', () => {
         const { el, sc } = make();
         const sb = new Scrollbar({ element: el, mode: 'css', thumbColor: 'red' });
         sb.update({ thumbColor: 'green' });
-        expect(sc.style.scrollbarColor).toBe('green transparent');
+        expect(sc.style.scrollbarColor.startsWith('green')).toBe(true);
+    });
+    it('update({ thumbColor }) null -> set -> null restores the original inline value', () => {
+        const { el, sc } = make();
+        sc.style.scrollbarColor = 'black white';
+        const sb = new Scrollbar({ element: el, mode: 'css' });
+        expect(sc.style.scrollbarColor).toBe('black white');
+        sb.update({ thumbColor: 'green' });
+        expect(sc.style.scrollbarColor.startsWith('green')).toBe(true);
+        sb.update({ thumbColor: null });
+        expect(sc.style.scrollbarColor).toBe('black white');
     });
     it('switches native -> css -> native without leaks', () => {
         const { el, sc } = make();
