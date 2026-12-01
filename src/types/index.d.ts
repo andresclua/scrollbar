@@ -22,15 +22,15 @@ export interface ScrollbarOptions {
     autoHide?: boolean;
     /** Milliseconds of inactivity before the bar hides. Default 800. */
     autoHideDelay?: number;
-    /** Bar width in px (sets --scrollbar-width). Default 8. */
-    width?: number;
+    /** Bar width in px (sets --scrollbar-width inline); null leaves the size to the CSS variable. Default 8. */
+    width?: number | null;
     /** Minimum thumb length in px. Default 32. */
     minThumbSize?: number;
     /** Thumb color; null uses the --scrollbar-thumb CSS variable. Default null. */
     thumbColor?: string | null;
     /** Track color; null uses the --scrollbar-track CSS variable. Default null. */
     trackColor?: string | null;
-    /** Smoothing factor from 0 to 1 (simulated mode only). Default 0.1. */
+    /** Smoothing factor from 0 to 1 for simulated wheel scrolling and animated scrollTo in every mode. Default 0.1. */
     lerp?: number;
     /** Skip initialization on coarse-pointer (touch) devices. Default true. */
     disableTouch?: boolean;

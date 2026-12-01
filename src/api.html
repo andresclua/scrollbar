@@ -32,7 +32,7 @@
                 <tr><td>minThumbSize</td><td><code>32</code></td><td>Smallest thumb length in px.</td></tr>
                 <tr><td>thumbColor</td><td><code>null</code></td><td>Thumb color. <code>null</code> uses the CSS variable <code>--scrollbar-thumb</code>.</td></tr>
                 <tr><td>trackColor</td><td><code>null</code></td><td>Track color. <code>null</code> uses <code>--scrollbar-track</code>.</td></tr>
-                <tr><td>lerp</td><td><code>0.1</code></td><td>Easing factor from 0 to 1 for wheel scrolling. <code>simulated</code> only.</td></tr>
+                <tr><td>lerp</td><td><code>0.1</code></td><td>Easing factor from 0 to 1 for <code>simulated</code> wheel scrolling and for animated <code>scrollTo(..., true)</code> in every mode.</td></tr>
                 <tr><td>disableTouch</td><td><code>true</code></td><td>Do nothing on touch devices, which already have overlay bars.</td></tr>
                 <tr><td>baseClass</td><td><code>'c--scrollbar-a'</code></td><td>BEM block for the container, content, tracks and thumbs.</td></tr>
                 <tr><td>activeClass</td><td><code>'c--scrollbar-a--is-active'</code></td><td>Added while scrolling.</td></tr>
@@ -55,7 +55,7 @@
                 <tr><td>scrollTo({ x, y }, smooth)</td><td>Scroll to a position. With <code>smooth</code> the movement is eased.</td></tr>
                 <tr><td>disable()</td><td>Pause the custom behaviour and restore the native bar.</td></tr>
                 <tr><td>enable()</td><td>Resume after <code>disable()</code>.</td></tr>
-                <tr><td>destroy()</td><td>Remove tracks and listeners, restore the native bar, then call <code>onDestroy</code>.</td></tr>
+                <tr><td>destroy()</td><td>Remove tracks and listeners, restore the native bar, then call <code>onDestroy</code>. The layout style stays, so <code>__content</code> keeps <code>overflow: auto</code>.</td></tr>
               </tbody>
             </table>
           </div>
@@ -75,14 +75,13 @@
 
         <section class="c--section-a" aria-labelledby="compat-title">
           <h2 class="c--section-a__title" id="compat-title">Compatibility</h2>
-          <p class="c--section-a__text">If something is missing, the page keeps its native scrollbar.</p>
+          <p class="c--section-a__text">Each missing feature degrades as listed below. Touch devices are the case where the native bar is simply left alone.</p>
           <div class="c--table-a" tabindex="0" role="region" aria-label="Compatibility table">
             <table class="c--table-a__table">
               <thead><tr><th scope="col">Feature</th><th scope="col">When it is missing</th></tr></thead>
               <tbody>
                 <tr><td>ResizeObserver</td><td>Sizes are recalculated on <code>resize</code> and on <code>update({})</code>.</td></tr>
-                <tr><td>Pointer events</td><td>The native bar is left in place.</td></tr>
-                <tr><td>scrollbar-width / scrollbar-color</td><td><code>css</code> mode falls back to <code>::-webkit-scrollbar</code> rules.</td></tr>
+                <tr><td>scrollbar-width / scrollbar-color</td><td><code>css</code> mode keeps the native bar and styles it with <code>::-webkit-scrollbar</code> rules, which live in <code>style.css</code>.</td></tr>
                 <tr><td>Touch devices</td><td>Inert by default (<code>disableTouch: true</code>).</td></tr>
                 <tr><td>prefers-reduced-motion</td><td><code>simulated</code> turns off wheel easing and scrolls natively.</td></tr>
                 <tr><td>Server-side rendering</td><td>Importing is safe. <code>window</code> and <code>document</code> are only used in the constructor.</td></tr>

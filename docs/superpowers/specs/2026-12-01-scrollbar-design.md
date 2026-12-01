@@ -81,7 +81,7 @@ Marcado: un contenedor con clase `c--scrollbar-a` y un hijo `c--scrollbar-a__con
 ## Comportamiento
 
 - **native**: `overflow: auto` con la barra nativa oculta. Thumb = `client / size` del largo del track, con mínimo `minThumbSize`. Posición según `scrollTop` o `scrollLeft`. Arrastre con pointer events y captura. Se recalcula con `ResizeObserver`. El track de un eje se oculta si no hay overflow en ese eje. Con dos ejes visibles, los tracks dejan libre la esquina. Los thumbs son `aria-hidden`.
-- **css**: aplica `scrollbar-width` y `scrollbar-color` (y el fallback `::-webkit-scrollbar`). No crea thumb ni escucha eventos.
+- **css**: aplica `scrollbar-width` y `scrollbar-color` (y el fallback `::-webkit-scrollbar`, que vive en `style.css`). No crea thumb ni escucha eventos.
 - **simulated**: como `native`, más un manejador de `wheel` no pasivo que interpola `scrollLeft` y `scrollTop` hacia un destino con `lerp`. Si ya se está en el límite, no hace `preventDefault` y deja pasar el scroll. Se desactiva en táctil y con `prefers-reduced-motion`.
 - **Modo página**: se escucha `window` y se mide `document.scrollingElement`. El track es `position: fixed` con `z-index` alto. La barra nativa se oculta en `html`. `destroy()` la restaura.
 - **autoHide**: el track se muestra mientras hay scroll, hover o arrastre, y se oculta tras `autoHideDelay`.
@@ -90,7 +90,7 @@ Marcado: un contenedor con clase `c--scrollbar-a` y un hijo `c--scrollbar-a__con
 
 ## Compatibilidad
 
-Si falta `ResizeObserver`, se recalcula en `resize` y con `update({})`. Si faltan pointer events o las propiedades de barra, se deja la barra nativa. Safari iOS usa barras overlay, así que el modo página no actúa en táctil.
+Si falta `ResizeObserver`, se recalcula en `resize` y con `update({})`. Si faltan las propiedades de barra (`scrollbar-width` / `scrollbar-color`), el modo `css` conserva la barra nativa y la estiliza con el fallback `::-webkit-scrollbar` de `style.css`. No hay detección de pointer events. Safari iOS usa barras overlay, así que el modo página no actúa en táctil.
 
 ## Estructura del paquete
 
