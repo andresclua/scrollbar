@@ -116,12 +116,12 @@
         }
     }
 
+    // Line 1 starts at the very top (no padding above it), so a scroll offset y maps straight to lines.
     &__grid {
-        position: relative; // offsetParent for the line counter
         display: flex;
         width: max-content;
         min-width: 100%;
-        padding: 10px 0 24px;
+        padding-bottom: 24px;
     }
 
     &__gutter {
@@ -130,8 +130,8 @@
         z-index: 2;
         flex: none;
         width: var(--cx-gutter-w);
-        margin: -10px 0 -24px; // fill the grid's padding so the gutter runs edge to edge
-        padding: 10px 0.9rem 24px 0;
+        margin-bottom: -24px; // fill the grid's bottom padding so the gutter runs edge to edge
+        padding: 0 0.9rem 24px 0;
         background: var(--cx-gutter);
         border-right: 1px solid var(--cx-rule);
         box-sizing: border-box;

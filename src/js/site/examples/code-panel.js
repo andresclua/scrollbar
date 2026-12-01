@@ -8,15 +8,16 @@ import '@andresclua/scrollbar/style.css';
 
 // <div class="editor c--scrollbar-a">
 //   <div class="c--scrollbar-a__content" tabindex="0">
-//     <div class="gutter">…</div>  <!-- position: sticky; left: 0 -->
-//     <pre><code>…</code></pre>
+//     <div class="rows">                 display: flex; width: max-content; min-width: 100%
+//       <div class="gutter">1 2 3 …</div> position: sticky; left: 0
+//       <pre><code>…</code></pre>        margin: 0; line 1 starts at the top, so y maps straight to lines
+//     </div>
 //   </div>
 // </div>
 const code = document.querySelector('.editor pre');
 const status = document.querySelector('.status-line');
 const total = code.textContent.split('\\n').length;
-const lineHeight = parseFloat(getComputedStyle(code).lineHeight); // 20px
-const top = code.offsetTop; // padding above line 1
+const lineHeight = parseFloat(getComputedStyle(code).lineHeight) || 20; // 'normal' falls back to 20px
 
 const firstVisibleLine = (y, lineHeight, total) =>
   Math.min(total, Math.max(1, Math.floor(y / lineHeight) + 1));
@@ -26,7 +27,7 @@ new Scrollbar({
   axis: 'both', // long lines scroll sideways, the gutter stays put
   style: 'rail',
   onScroll: ({ y }) => {
-    status.textContent = \`Ln \${firstVisibleLine(y - top, lineHeight, total)}, Col 1 · \${total} lines\`;
+    status.textContent = \`Ln \${firstVisibleLine(y, lineHeight, total)}, Col 1 · \${total} lines\`;
   },
 });`;
 
@@ -89,12 +90,12 @@ defineExample({
         const pre = root.querySelector('.c--code-x__code');
         const pos = root.querySelector('[data-pos]');
         const numbers = root.querySelector('.c--code-x__gutter').children;
-        const total = lines.length;
+        const total = pre.textContent.split('\n').length;
 
         let current = 0;
         const show = ({ y }) => {
             const lineHeight = parseFloat(getComputedStyle(pre).lineHeight) || 20;
-            const n = firstVisibleLine(y - pre.offsetTop, lineHeight, total);
+            const n = firstVisibleLine(y, lineHeight, total);
             if (n === current) return;
             numbers[current - 1]?.classList.remove('c--code-x__ln--top');
             numbers[n - 1]?.classList.add('c--code-x__ln--top');
