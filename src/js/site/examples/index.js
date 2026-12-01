@@ -2,6 +2,7 @@
 // -- EXAMPLE IMPORTS (start) --
 import './gallery-x.js';
 import './themes.js';
+import './page-smooth.js';
 // -- EXAMPLE IMPORTS (end) --
 
 export { mountExamples } from './registry.js';

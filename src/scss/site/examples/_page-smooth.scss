@@ -1,0 +1,252 @@
+// Smooth page scroll: a small piece of hardware. Warm enamel chassis, phosphor screen, orange rocker.
+.c--smooth-x {
+    --sx-chassis: #e6e2d6;
+    --sx-chassis-2: #d6d1c2;
+    --sx-ink: #1d1c18;
+    --sx-ink-2: #5a564b;
+    --sx-orange: #ff5a1f;
+    --sx-screen: #0f130e;
+    --sx-phosphor: #a6f28a;
+    --sx-phosphor-dim: #5f8a50;
+
+    display: grid;
+    grid-template-columns: minmax(0, 1.15fr) minmax(0, 1fr);
+    gap: var(--space-4);
+    align-items: center;
+
+    @media (max-width: 52rem) {
+        grid-template-columns: minmax(0, 1fr);
+        gap: var(--space-3);
+    }
+
+    &__unit {
+        position: relative;
+        display: grid;
+        grid-template-columns: minmax(0, 1fr) auto;
+        gap: 1.25rem;
+        padding: 1.5rem;
+        border-radius: 14px;
+        background: linear-gradient(180deg, var(--sx-chassis), var(--sx-chassis-2));
+        color: var(--sx-ink);
+        box-shadow:
+            inset 0 1px 0 rgb(255 255 255 / 0.7),
+            inset 0 -2px 0 rgb(0 0 0 / 0.08),
+            0 1px 2px rgb(0 0 0 / 0.2),
+            0 24px 40px -24px rgb(0 0 0 / 0.55);
+
+        // Four corner screws.
+        &::before {
+            content: '';
+            position: absolute;
+            inset: 0.55rem;
+            pointer-events: none;
+            background:
+                radial-gradient(circle, #9d978a 0 2px, transparent 2.5px) top left / 10px 10px no-repeat,
+                radial-gradient(circle, #9d978a 0 2px, transparent 2.5px) top right / 10px 10px no-repeat,
+                radial-gradient(circle, #9d978a 0 2px, transparent 2.5px) bottom left / 10px 10px no-repeat,
+                radial-gradient(circle, #9d978a 0 2px, transparent 2.5px) bottom right / 10px 10px no-repeat;
+        }
+
+        @media (max-width: 30rem) {
+            grid-template-columns: minmax(0, 1fr);
+        }
+    }
+
+    &__plate {
+        display: flex;
+        flex-direction: column;
+        gap: 1rem;
+        min-width: 0;
+        height: 100%;
+    }
+
+    &__model {
+        font: 600 var(--fs-sm) / 1 var(--font-mono);
+        letter-spacing: 0.12em;
+
+        span {
+            display: block;
+            margin-top: 0.35rem;
+            font-weight: 400;
+            font-size: 0.6875rem;
+            letter-spacing: 0.1em;
+            text-transform: uppercase;
+            color: var(--sx-ink-2);
+        }
+    }
+
+    &__toggle {
+        display: grid;
+        grid-template-columns: auto 1fr auto;
+        align-items: center;
+        gap: 0.75rem;
+        width: 100%;
+        min-height: 3.25rem;
+        padding: 0.5rem 0.6rem 0.5rem 0.9rem;
+        border: 1px solid rgb(0 0 0 / 0.18);
+        border-radius: 10px;
+        background: #f3f0e7;
+        color: var(--sx-ink);
+        font: 500 var(--fs-sm) var(--font-ui);
+        text-align: left;
+        cursor: pointer;
+        box-shadow: inset 0 -2px 0 rgb(0 0 0 / 0.08);
+
+        &:focus-visible {
+            outline: 2px solid var(--sx-ink);
+            outline-offset: 3px;
+        }
+
+        &:disabled {
+            cursor: not-allowed;
+            opacity: 0.6;
+        }
+    }
+
+    &__led {
+        width: 0.65rem;
+        height: 0.65rem;
+        border-radius: 50%;
+        background: var(--sx-orange);
+        box-shadow: 0 0 0 2px rgb(255 90 31 / 0.2), 0 0 10px var(--sx-orange);
+        transition: background-color 0.2s ease, box-shadow 0.2s ease;
+    }
+
+    &__rocker {
+        display: grid;
+        grid-template-columns: 1fr 1fr;
+        width: 6.2rem;
+        padding: 3px;
+        border-radius: 7px;
+        background: #2a2925;
+        font: 600 0.6875rem / 1 var(--font-mono);
+        letter-spacing: 0.08em;
+        text-transform: uppercase;
+
+        span {
+            padding: 0.45rem 0;
+            border-radius: 5px;
+            text-align: center;
+            color: #8c877a;
+            transition: background-color 0.2s ease, color 0.2s ease;
+        }
+
+        span:last-child {
+            background: var(--sx-orange);
+            color: #1a0c05;
+        }
+    }
+
+    &--off &__led {
+        background: #8c877a;
+        box-shadow: none;
+    }
+
+    &--off &__rocker span:first-child {
+        background: #f3f0e7;
+        color: var(--sx-ink);
+    }
+
+    &--off &__rocker span:last-child {
+        background: transparent;
+        color: #8c877a;
+    }
+
+    &__status {
+        min-height: 2.6em;
+        font: 400 var(--fs-xs) / 1.35 var(--font-mono);
+        color: var(--sx-ink-2);
+    }
+
+    &__specs {
+        display: grid;
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        gap: 0.6rem 1rem;
+        margin: auto 0 0;
+        border-top: 1px solid rgb(0 0 0 / 0.15);
+        padding-top: 0.75rem;
+
+        dt {
+            font: 500 0.625rem / 1.2 var(--font-mono);
+            letter-spacing: 0.1em;
+            text-transform: uppercase;
+            color: var(--sx-ink-2);
+        }
+
+        dd {
+            margin: 0.15rem 0 0;
+            font: 500 var(--fs-xs) / 1.2 var(--font-mono);
+        }
+    }
+
+    &__screen {
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        gap: 0.75rem;
+        padding: 1rem 1.1rem;
+        border-radius: 10px;
+        background:
+            repeating-linear-gradient(0deg, rgb(166 242 138 / 0.04) 0 1px, transparent 1px 3px),
+            radial-gradient(ellipse at 50% 30%, #18211a, var(--sx-screen) 75%);
+        box-shadow: inset 0 2px 8px rgb(0 0 0 / 0.7), 0 0 0 3px #2a2925;
+        color: var(--sx-phosphor);
+        min-width: 11rem;
+    }
+
+    &__dial {
+        width: 7.5rem;
+        height: 7.5rem;
+        transform: rotate(-90deg);
+    }
+
+    &__dial-track,
+    &__dial-value {
+        fill: none;
+        stroke-width: 8;
+    }
+
+    &__dial-track {
+        stroke: rgb(166 242 138 / 0.14);
+    }
+
+    &__dial-value {
+        stroke: var(--sx-phosphor);
+        stroke-linecap: round;
+        filter: drop-shadow(0 0 4px rgb(166 242 138 / 0.6));
+    }
+
+    &__dial-text {
+        transform: rotate(90deg);
+        transform-origin: 64px 64px;
+        fill: var(--sx-phosphor);
+        font: 500 20px var(--font-mono);
+    }
+
+    &--off &__dial-value {
+        stroke: var(--sx-phosphor-dim);
+        filter: none;
+    }
+
+    &__hud.c--hud-a {
+        width: 100%;
+        text-shadow: 0 0 6px rgb(166 242 138 / 0.45);
+
+        .c--hud-a__label {
+            color: var(--sx-phosphor-dim);
+        }
+    }
+
+    &__notes {
+        display: grid;
+        gap: 0.75rem;
+        max-width: var(--measure);
+        color: var(--ink-2);
+        font-size: var(--fs-sm);
+
+        code {
+            font-size: 0.92em;
+            color: var(--ink);
+        }
+    }
+}
