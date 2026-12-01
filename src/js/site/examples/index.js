@@ -3,6 +3,7 @@
 import './gallery-x.js';
 import './themes.js';
 import './page-smooth.js';
+import './canvas-both.js';
 // -- EXAMPLE IMPORTS (end) --
 
 export { mountExamples } from './registry.js';

@@ -1,0 +1,166 @@
+// Large canvas: a printed survey sheet in a dark map-table frame.
+.c--canvas-x {
+    --cx-paper: #f1ecdf;
+    --cx-ink: #2b2924;
+    --cx-red: #b3392a;
+    --cx-water: #2f6577;
+    --cx-table: #23272a;
+    --scrollbar-thumb: rgb(43 41 36 / 0.62);
+    --scrollbar-thumb-hover: rgb(43 41 36 / 0.85);
+    --scrollbar-track: rgb(241 236 223 / 0.78);
+
+    border-radius: var(--radius);
+    background: var(--cx-table);
+    color: #e9e5da;
+    overflow: hidden;
+
+    &__frame {
+        padding: clamp(0.5rem, 1.6vw, 0.9rem);
+        background:
+            linear-gradient(90deg, rgb(255 255 255 / 0.03) 1px, transparent 1px) 0 0 / 6px 100%,
+            var(--cx-table);
+    }
+
+    &__viewport {
+        height: clamp(20rem, 62vh, 34rem);
+        border-radius: 4px;
+        background: var(--cx-paper);
+        box-shadow: 0 0 0 1px rgb(0 0 0 / 0.5), 0 10px 30px -12px #000;
+    }
+
+    &__content {
+        cursor: default;
+
+        &:focus-visible {
+            outline: 3px solid var(--cx-red);
+            outline-offset: -3px;
+        }
+    }
+
+    &__sheet {
+        position: relative;
+    }
+
+    &__terrain,
+    &__overlay {
+        position: absolute;
+        top: 0;
+        left: 0;
+        display: block;
+    }
+
+    &__overlay {
+        font-family: var(--font-ui);
+
+        .m-paper { fill: var(--cx-paper); }
+        .m-neat { fill: none; stroke: var(--cx-ink); stroke-width: 1.5; }
+        .m-grid { stroke: rgb(43 41 36 / 0.22); stroke-width: 1; stroke-dasharray: 2 5; }
+        .m-ref { font: 500 12px var(--font-mono); fill: var(--cx-ink); text-anchor: middle; }
+
+        .m-water,
+        .m-peak-name,
+        .m-peak-h,
+        .m-town-name {
+            paint-order: stroke;
+            stroke-linejoin: round;
+        }
+
+        .m-water {
+            font: italic 400 22px 'Iowan Old Style', 'Palatino Linotype', Palatino, Georgia, serif;
+            letter-spacing: 0.22em;
+            fill: var(--cx-water);
+            text-anchor: middle;
+        }
+
+        .m-peak { fill: var(--cx-ink); }
+        .m-peak-name {
+            font: 600 13px var(--font-ui);
+            letter-spacing: 0.14em;
+            text-transform: uppercase;
+            fill: var(--cx-ink);
+            stroke: rgb(241 236 223 / 0.85);
+            stroke-width: 3.5px;
+            text-anchor: middle;
+        }
+        .m-peak-h {
+            font: 400 11px var(--font-mono);
+            fill: #6a4a2a;
+            stroke: rgb(241 236 223 / 0.85);
+            stroke-width: 3px;
+            text-anchor: middle;
+        }
+
+        .m-town { fill: var(--cx-red); stroke: var(--cx-paper); stroke-width: 1.5; }
+        .m-town-name {
+            font: 600 15px 'Iowan Old Style', 'Palatino Linotype', Palatino, Georgia, serif;
+            fill: var(--cx-ink);
+            stroke: rgb(241 236 223 / 0.9);
+            stroke-width: 3.5px;
+        }
+
+        .m-c-ring { fill: rgb(241 236 223 / 0.75); stroke: var(--cx-ink); stroke-width: 1.2; }
+        .m-c-thin { fill: none; stroke-width: 0.6; }
+        .m-c-dark { fill: var(--cx-ink); }
+        .m-c-light { fill: var(--cx-paper); stroke: var(--cx-ink); stroke-width: 0.8; }
+        .m-c-n { font: 600 18px var(--font-ui); fill: var(--cx-red); text-anchor: middle; }
+
+        .m-s-dark { fill: var(--cx-ink); }
+        .m-s-light { fill: var(--cx-paper); stroke: var(--cx-ink); stroke-width: 1; }
+        .m-s-label { font: 400 11px var(--font-mono); fill: var(--cx-ink); text-anchor: middle; }
+        .m-s-unit { font: 500 11px var(--font-mono); fill: var(--cx-ink); text-anchor: end; }
+
+        .m-k-box { fill: var(--cx-paper); stroke: var(--cx-ink); stroke-width: 2; }
+        .m-k-inner { fill: none; stroke: var(--cx-ink); stroke-width: 0.7; }
+        .m-k-title { font: 600 30px var(--font-ui); letter-spacing: 0.32em; fill: var(--cx-ink); text-anchor: middle; }
+        .m-k-sub { font: italic 400 16px 'Iowan Old Style', 'Palatino Linotype', Palatino, Georgia, serif; fill: var(--cx-red); text-anchor: middle; }
+        .m-k-meta { font: 400 11px var(--font-mono); fill: #5b564b; text-anchor: middle; letter-spacing: 0.04em; }
+    }
+
+    &__bar {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        justify-content: space-between;
+        gap: 0.5rem 1.5rem;
+        padding: 0.65rem clamp(0.75rem, 2vw, 1.1rem) 0.8rem;
+        font: 400 var(--fs-xs) var(--font-mono);
+    }
+
+    &__ref {
+        span {
+            color: #a19d92;
+            text-transform: uppercase;
+            letter-spacing: 0.08em;
+        }
+
+        b {
+            display: inline-block;
+            min-width: 3ch;
+            margin-left: 0.4rem;
+            padding: 0.1rem 0.45rem;
+            border-radius: 3px;
+            background: var(--cx-red);
+            color: #fff;
+            font-weight: 500;
+            text-align: center;
+        }
+    }
+
+    &__hud.c--hud-a {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 0.25rem 1.25rem;
+
+        .c--hud-a__row {
+            gap: 0.5rem;
+        }
+
+        .c--hud-a__label {
+            color: #a19d92;
+        }
+
+        .c--hud-a__value {
+            color: #f1ecdf;
+        }
+    }
+}
