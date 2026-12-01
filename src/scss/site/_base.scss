@@ -73,8 +73,8 @@ pre,
 
 .c--skip-a {
     position: fixed;
-    top: 0.75rem;
-    left: 0.75rem;
+    top: calc(0.75rem + env(safe-area-inset-top, 0px));
+    left: calc(0.75rem + env(safe-area-inset-left, 0px));
     z-index: 100;
     padding: 0.6rem 1rem;
     background: var(--ink);
@@ -91,7 +91,8 @@ pre,
     width: 100%;
     max-width: var(--wrap);
     margin-inline: auto;
-    padding-inline: var(--gutter);
+    padding-left: max(var(--gutter), env(safe-area-inset-left, 0px));
+    padding-right: max(var(--gutter), env(safe-area-inset-right, 0px));
 }
 
 .u--visually-hidden {

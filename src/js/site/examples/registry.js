@@ -3,6 +3,7 @@ import { renderSnippet } from '../code.js';
 const examples = [];
 
 export function defineExample(def) {
+    if (examples.some((e) => e.id === def.id)) throw new Error(`defineExample: duplicate id "${def.id}"`);
     examples.push(def);
     return def;
 }

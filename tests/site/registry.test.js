@@ -66,4 +66,31 @@ describe('examples registry', () => {
         expect(b.mount).toHaveBeenCalled();
         expect(err).toHaveBeenCalled();
     });
+
+    it('throws on a duplicate id', () => {
+        reg.defineExample(make('a'));
+        expect(() => reg.defineExample(make('a'))).toThrow('defineExample: duplicate id "a"');
+    });
+
+    it('runs teardowns LIFO and a throwing teardown does not block the others', () => {
+        const err = vi.spyOn(console, 'error').mockImplementation(() => {});
+        const order = [];
+        reg.defineExample(make('a', { mount: () => () => order.push('a') }));
+        reg.defineExample(make('b', { mount: () => () => { order.push('b'); throw new Error('boom'); } }));
+        reg.defineExample(make('c', { mount: () => () => order.push('c') }));
+        const destroyAll = reg.mountExamples(document.createElement('div'));
+        expect(() => destroyAll()).not.toThrow();
+        expect(order).toEqual(['c', 'b', 'a']);
+        expect(err).toHaveBeenCalled();
+    });
+
+    it('renders title, description and code as text, never as markup', () => {
+        const evil = '<script>alert(1)</script>';
+        reg.defineExample(make('x', { title: evil, description: evil, kicker: evil, code: evil, options: [evil] }));
+        const c = document.createElement('div');
+        reg.mountExamples(c);
+        expect(c.querySelector('script')).toBeNull();
+        expect(c.querySelector('h2').textContent).toBe(evil);
+        expect(c.querySelector('pre code').textContent).toBe(evil);
+    });
 });
