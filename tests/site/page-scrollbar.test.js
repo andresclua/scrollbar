@@ -1,0 +1,127 @@
+import { describe, it, expect, vi, afterEach } from 'vitest';
+import * as sass from 'sass';
+import Scrollbar from '../../src/js/core/Scrollbar.js';
+import { recommendedStyle, THEME_STYLES } from '../../src/js/site/examples/support/page-scrollbar.js';
+import '../../src/js/site/examples/page-scrollbar.js';
+import { mountExamples } from '../../src/js/site/examples/registry.js';
+
+const NAMES = ['light', 'dark', 'neon', 'paper', 'glass'];
+
+describe('recommendedStyle', () => {
+    it('returns the recommended style per theme', () => {
+        expect(recommendedStyle('neon')).toBe('rail');
+        expect(recommendedStyle('paper')).toBe('thin');
+        expect(recommendedStyle('light')).toBe('pill');
+    });
+    it('returns null for no theme and for unknown names', () => {
+        expect(recommendedStyle(null)).toBeNull();
+        expect(recommendedStyle(undefined)).toBeNull();
+        expect(recommendedStyle('')).toBeNull();
+        expect(recommendedStyle('nope')).toBeNull();
+        expect(recommendedStyle('toString')).toBeNull();
+    });
+    it('the browser-side table equals the style values of scss/_theme-data.scss', () => {
+        const probe = NAMES.map((n) => `.${n} { s: map.get(sb.theme(${n}), 'style'); }`).join('\n');
+        const css = sass.compileString(`@use 'sass:map'; @use 'index' as sb; ${probe}`, { loadPaths: ['scss'] }).css;
+        const fromScss = Object.fromEntries([...css.matchAll(/\.(\w+) \{\s*s: "(\w+)";/g)].map((m) => [m[1], m[2]]));
+        expect(Object.keys(fromScss)).toEqual(NAMES);
+        expect(THEME_STYLES).toEqual(fromScss);
+    });
+});
+
+describe('page-scrollbar example', () => {
+    let destroyAll;
+    afterEach(() => {
+        destroyAll?.();
+        destroyAll = null;
+        document.body.textContent = '';
+        document.documentElement.removeAttribute('data-scrollbar-theme');
+        vi.restoreAllMocks();
+    });
+
+    function mount() {
+        const host = document.createElement('div');
+        document.body.append(host);
+        const spy = vi.spyOn(Scrollbar.prototype, 'update');
+        destroyAll = mountExamples(host);
+        return { host, spy, root: host.querySelector('#example-page-scrollbar .c--example-a__demo') };
+    }
+    const pick = (root, name, value) => {
+        const input = root.querySelector(`input[name="${name}"][value="${value}"]`);
+        input.checked = true;
+        input.dispatchEvent(new Event('change', { bubbles: true }));
+    };
+
+    it('labels its controls: two radio groups, a toggle and an autoHide checkbox', () => {
+        const { root } = mount();
+        expect(root.querySelectorAll('fieldset')).toHaveLength(2);
+        root.querySelectorAll('fieldset').forEach((f) => expect(f.querySelector('legend').textContent.trim()).not.toBe(''));
+        expect([...root.querySelectorAll('input[name="pagebar-style"]')].map((i) => i.value)).toEqual(['pill', 'thin', 'rail']);
+        expect([...root.querySelectorAll('input[name="pagebar-theme"]')].map((i) => i.value)).toEqual(['', ...NAMES]);
+        expect(root.querySelector('button[aria-pressed]').getAttribute('aria-pressed')).toBe('true');
+        expect(root.querySelector('input[type="checkbox"]')).not.toBeNull();
+    });
+
+    it('creates one Scrollbar and routes every change through update() on that same instance', () => {
+        const ctor = vi.spyOn(Scrollbar.prototype, 'destroy');
+        const { root, spy } = mount();
+        spy.mockClear();
+        pick(root, 'pagebar-style', 'rail');
+        expect(spy).toHaveBeenLastCalledWith({ style: 'rail' });
+        const box = root.querySelector('input[type="checkbox"]');
+        box.checked = false;
+        box.dispatchEvent(new Event('change', { bubbles: true }));
+        expect(spy).toHaveBeenLastCalledWith({ autoHide: false });
+        pick(root, 'pagebar-theme', 'paper');
+        expect(spy).toHaveBeenLastCalledWith({ style: 'thin' });
+        expect(new Set(spy.mock.contexts).size).toBe(1);
+        expect(spy.mock.contexts[0].el).toBe(document.body);
+        expect(ctor).not.toHaveBeenCalled(); // never recreated (a new instance would destroy the old one)
+    });
+
+    it('a theme sets the attribute on <html>, applies its recommended style and syncs the style radio', () => {
+        const { root } = mount();
+        pick(root, 'pagebar-theme', 'neon');
+        expect(document.documentElement.dataset.scrollbarTheme).toBe('neon');
+        expect(root.querySelector('input[name="pagebar-style"]:checked').value).toBe('rail');
+        pick(root, 'pagebar-theme', 'paper');
+        expect(document.documentElement.dataset.scrollbarTheme).toBe('paper');
+        expect(root.querySelector('input[name="pagebar-style"]:checked').value).toBe('thin');
+        pick(root, 'pagebar-style', 'pill'); // a manual style choice stays; the theme is untouched
+        expect(document.documentElement.dataset.scrollbarTheme).toBe('paper');
+    });
+
+    it('"none" removes the attribute and keeps the current style', () => {
+        const { root, spy } = mount();
+        pick(root, 'pagebar-theme', 'neon');
+        spy.mockClear();
+        pick(root, 'pagebar-theme', '');
+        expect(document.documentElement.hasAttribute('data-scrollbar-theme')).toBe(false);
+        expect(spy).not.toHaveBeenCalled();
+        expect(root.querySelector('input[name="pagebar-style"]:checked').value).toBe('rail');
+    });
+
+    it('the toggle uses disable() and enable() and keeps aria-pressed in sync', () => {
+        const dis = vi.spyOn(Scrollbar.prototype, 'disable');
+        const en = vi.spyOn(Scrollbar.prototype, 'enable');
+        const { root } = mount();
+        const btn = root.querySelector('button[aria-pressed]');
+        btn.click();
+        expect(dis).toHaveBeenCalledTimes(1);
+        expect(btn.getAttribute('aria-pressed')).toBe('false');
+        btn.click();
+        expect(en).toHaveBeenCalledTimes(1);
+        expect(btn.getAttribute('aria-pressed')).toBe('true');
+    });
+
+    it('teardown destroys the instance, removes the attribute and the markup, and is idempotent', () => {
+        const destroy = vi.spyOn(Scrollbar.prototype, 'destroy');
+        const { root } = mount();
+        pick(root, 'pagebar-theme', 'glass');
+        destroyAll();
+        expect(destroy).toHaveBeenCalledTimes(1);
+        expect(document.documentElement.hasAttribute('data-scrollbar-theme')).toBe(false);
+        expect(root.childElementCount).toBe(0);
+        expect(() => destroyAll()).not.toThrow();
+    });
+});

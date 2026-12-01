@@ -1,0 +1,317 @@
+// Page scrollbar: a control strip for the bar at the edge of the window. Neutral site tokens only: the themes show up in the
+// swatches (they read the same --scrollbar-* variables the page bar does) and, of course, in the real page scrollbar.
+.c--pagebar-x {
+    display: grid;
+    grid-template-columns: minmax(0, 2.3fr) minmax(0, 1fr);
+    gap: var(--space-3) var(--space-4);
+    align-items: start;
+
+    @media (max-width: 52rem) {
+        grid-template-columns: minmax(0, 1fr);
+    }
+
+    &__controls {
+        display: grid;
+        gap: var(--space-2);
+        min-width: 0;
+    }
+
+    &__group {
+        min-width: 0;
+        margin: 0;
+        padding: 0;
+        border: 0;
+    }
+
+    &__legend {
+        margin-bottom: 0.5rem;
+        padding: 0;
+        font: 500 var(--fs-xs) var(--font-mono);
+        letter-spacing: 0.08em;
+        text-transform: uppercase;
+        color: var(--ink-3);
+    }
+
+    &__options {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 0.5rem;
+    }
+
+    &__option,
+    &__check {
+        position: relative;
+        display: inline-flex;
+        align-items: center;
+        gap: 0.55rem;
+        min-height: 2.5rem;
+        padding: 0.35rem 0.9rem 0.35rem 0.45rem;
+        border: 1px solid var(--line);
+        border-radius: 999px;
+        background: var(--surface);
+        color: var(--ink-2);
+        font-size: var(--fs-sm);
+        font-weight: 500;
+        cursor: pointer;
+        transition: border-color 0.15s ease, color 0.15s ease;
+
+        &:hover {
+            color: var(--ink);
+            border-color: color-mix(in srgb, var(--ink) 30%, transparent);
+        }
+
+        input {
+            position: absolute;
+            opacity: 0;
+            inset: 0;
+            margin: 0;
+            cursor: pointer;
+        }
+
+        &:has(input:focus-visible) {
+            outline: 2px solid var(--focus);
+            outline-offset: 3px;
+        }
+    }
+
+    &__option:has(input:checked) {
+        color: var(--ink);
+        border-color: var(--ink);
+        box-shadow: inset 0 0 0 1px var(--ink);
+    }
+
+    // Auto-hide: a checkbox that reads as a switch-like chip with a visible box.
+    &__check {
+        justify-self: start;
+        padding-left: 0.9rem;
+
+        &::before {
+            content: '';
+            width: 1rem;
+            height: 1rem;
+            border: 1.5px solid var(--ink-3);
+            border-radius: 4px;
+            background: var(--surface);
+        }
+
+        &:has(input:checked)::before {
+            border-color: var(--ink);
+            background: var(--ink);
+        }
+
+        // The tick, drawn in the surface color so it reads on the ink fill in light and dark.
+        &::after {
+            content: '';
+            position: absolute;
+            left: 1.2rem;
+            top: 50%;
+            width: 0.28rem;
+            height: 0.55rem;
+            border: solid var(--surface);
+            border-width: 0 2px 2px 0;
+            transform: translate(-50%, -62%) rotate(45deg);
+            opacity: 0;
+        }
+
+        &:has(input:checked)::after {
+            opacity: 1;
+        }
+
+        &:has(input:checked) {
+            color: var(--ink);
+        }
+    }
+
+    // Style glyphs: a tiny track with the thumb the way each style draws it.
+    &__glyph {
+        position: relative;
+        width: 0.9rem;
+        height: 1.6rem;
+        margin-left: 0.25rem;
+
+        i {
+            position: absolute;
+            top: 12%;
+            bottom: 38%;
+            left: 50%;
+            width: 3px;
+            transform: translateX(-50%);
+            border-radius: 2px;
+            background: var(--ink-2);
+        }
+
+        &--pill i {
+            width: 6px;
+            border-radius: 999px;
+        }
+
+        &--thin i {
+            width: 2px;
+        }
+
+        &--rail {
+            &::before {
+                content: '';
+                position: absolute;
+                inset: 0 auto 0 50%;
+                width: 6px;
+                transform: translateX(-50%);
+                border-radius: 2px;
+                background: color-mix(in srgb, var(--ink) 16%, transparent);
+            }
+
+            i {
+                width: 6px;
+                border-radius: 2px;
+                background: var(--ink);
+            }
+        }
+    }
+
+    // Theme swatches carry data-scrollbar-theme, so the colors come from the themes' own variables.
+    &__swatch {
+        position: relative;
+        width: 1.7rem;
+        height: 1.7rem;
+        border: 1px solid var(--line);
+        border-radius: 50%;
+        overflow: hidden;
+        background: color-mix(in srgb, var(--ink) 6%, var(--surface));
+
+        i {
+            position: absolute;
+            top: 14%;
+            bottom: 14%;
+            left: 50%;
+            width: 7px;
+            transform: translateX(-50%);
+            border-radius: 999px;
+            background: var(--scrollbar-thumb);
+            box-shadow: 0 0 0 5px var(--scrollbar-track-rail);
+        }
+
+        &[data-swatch='light'] { background: #ffffff; }
+        &[data-swatch='dark'] { background: #16181b; }
+        &[data-swatch='neon'] { background: #09041a; }
+        &[data-swatch='paper'] { background: #f3ecdc; }
+        &[data-swatch='glass'] { background: linear-gradient(135deg, #8a5cff, #ff7a59 60%, #00c2a8); }
+
+        &[data-swatch=''] i {
+            background: repeating-linear-gradient(135deg, var(--ink-3) 0 2px, transparent 2px 4px);
+            box-shadow: none;
+            width: 2px;
+        }
+    }
+
+    &__toggle {
+        display: grid;
+        grid-template-columns: auto 1fr auto;
+        align-items: center;
+        gap: 0.75rem;
+        width: 100%;
+        max-width: 24rem;
+        min-height: 3rem;
+        padding: 0.4rem 0.5rem 0.4rem 0.9rem;
+        border: 1px solid var(--line);
+        border-radius: 10px;
+        background: var(--surface);
+        color: var(--ink);
+        font: 500 var(--fs-sm) var(--font-ui);
+        text-align: left;
+        cursor: pointer;
+
+        &:focus-visible {
+            outline: 2px solid var(--focus);
+            outline-offset: 3px;
+        }
+
+        &:disabled {
+            cursor: not-allowed;
+            opacity: 0.6;
+        }
+    }
+
+    &__led {
+        width: 0.65rem;
+        height: 0.65rem;
+        border-radius: 50%;
+        background: var(--accent);
+        box-shadow: 0 0 0 3px color-mix(in srgb, var(--accent) 22%, transparent);
+        transition: background-color 0.2s ease, box-shadow 0.2s ease;
+    }
+
+    &__rocker {
+        display: grid;
+        grid-template-columns: 1fr 1fr;
+        width: 6rem;
+        padding: 3px;
+        border-radius: 7px;
+        background: color-mix(in srgb, var(--ink) 10%, var(--surface));
+        font: 600 0.6875rem / 1 var(--font-mono);
+        letter-spacing: 0.08em;
+        text-transform: uppercase;
+
+        span {
+            padding: 0.45rem 0;
+            border-radius: 5px;
+            text-align: center;
+            color: var(--ink-2);
+            transition: background-color 0.2s ease, color 0.2s ease;
+        }
+
+        span:last-child {
+            background: var(--accent);
+            color: var(--accent-ink);
+        }
+    }
+
+    &--off &__led {
+        background: var(--ink-3);
+        box-shadow: none;
+    }
+
+    &--off &__rocker span:first-child {
+        background: var(--surface);
+        color: var(--ink);
+    }
+
+    &--off &__rocker span:last-child {
+        background: transparent;
+        color: var(--ink-2);
+    }
+
+    &--inert &__controls {
+        opacity: 0.55;
+    }
+
+    &__side {
+        display: grid;
+        gap: 0.75rem;
+        min-width: 0;
+        padding: 1rem 1.1rem;
+        border: 1px solid var(--line);
+        border-radius: var(--radius);
+        background: var(--surface);
+    }
+
+    &__status,
+    &__note {
+        margin: 0;
+        font: 400 var(--fs-xs) / 1.45 var(--font-mono);
+        color: var(--ink-2);
+    }
+
+    &__note {
+        padding-top: 0.6rem;
+        border-top: 1px dashed var(--line);
+        color: var(--ink);
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+        &__option,
+        &__led,
+        &__rocker span {
+            transition: none;
+        }
+    }
+}
