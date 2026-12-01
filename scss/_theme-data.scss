@@ -1,0 +1,49 @@
+// @andresclua/scrollbar SCSS partial: theme data (scrollbar values only).
+// "style" is a recommendation to apply from JS with update({ style }); no CSS is generated from it.
+$themes: (
+    'light': (
+        'thumb': rgb(16 24 40 / 0.3),
+        'thumb-hover': rgb(16 24 40 / 0.55),
+        'track': transparent,
+        'track-rail': rgb(16 24 40 / 0.06),
+        'width': 8px,
+        'radius': 999px,
+        'style': 'pill',
+    ),
+    'dark': (
+        'thumb': rgb(242 169 59 / 0.5),
+        'thumb-hover': rgb(242 169 59 / 0.85),
+        'track': transparent,
+        'track-rail': rgb(255 255 255 / 0.05),
+        'width': 10px,
+        'radius': 999px,
+        'style': 'pill',
+    ),
+    'neon': (
+        'thumb': #2ef2ff,
+        'thumb-hover': #a6fbff,
+        'track': rgb(255 47 178 / 0.28),
+        'track-rail': rgb(255 47 178 / 0.28),
+        'width': 6px,
+        'radius': 2px,
+        'style': 'rail',
+    ),
+    'paper': (
+        'thumb': rgb(42 32 23 / 0.6),
+        'thumb-hover': rgb(42 32 23 / 0.85),
+        'track': rgb(42 32 23 / 0.08),
+        'track-rail': rgb(42 32 23 / 0.12),
+        'width': 10px,
+        'radius': 2px,
+        'style': 'thin',
+    ),
+    'glass': (
+        'thumb': rgb(255 255 255 / 0.6),
+        'thumb-hover': rgb(255 255 255 / 0.9),
+        'track': rgb(255 255 255 / 0.12),
+        'track-rail': rgb(255 255 255 / 0.12),
+        'width': 12px,
+        'radius': 999px,
+        'style': 'pill',
+    ),
+);

@@ -1,0 +1,46 @@
+// @andresclua/scrollbar SCSS partial: theme output.
+// "themes" emits literal values (for the SCSS route); "themes-vars" emits CSS custom properties (for themes.css).
+@use 'sass:map';
+@use 'config' as *;
+@use 'theme-data' as data;
+
+@function theme($name) {
+    @if not map.has-key(data.$themes, $name) {
+        @error 'Unknown theme "#{$name}". Available: #{map.keys(data.$themes)}.';
+    }
+    @return map.get(data.$themes, $name);
+}
+
+@mixin themes {
+    $b: '.#{$base-class}';
+
+    @each $name, $t in data.$themes {
+        [data-scrollbar-theme='#{$name}'] #{$b} {
+            &__thumb {
+                background: map.get($t, 'thumb');
+
+                &:hover {
+                    background: map.get($t, 'thumb-hover');
+                }
+            }
+
+            &__track--y,
+            &__track--x,
+            &__track--page {
+                background: map.get($t, 'track');
+            }
+        }
+    }
+}
+
+// The width is not set here: JS writes --scrollbar-width inline, so it would never apply.
+@mixin themes-vars {
+    @each $name, $t in data.$themes {
+        [data-scrollbar-theme='#{$name}'] {
+            --scrollbar-thumb: #{map.get($t, 'thumb')};
+            --scrollbar-thumb-hover: #{map.get($t, 'thumb-hover')};
+            --scrollbar-track: #{map.get($t, 'track')};
+            --scrollbar-track-rail: #{map.get($t, 'track-rail')};
+        }
+    }
+}
