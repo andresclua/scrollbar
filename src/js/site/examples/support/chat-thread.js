@@ -26,3 +26,13 @@ export function unreadLabel(n) {
     if (n === 1) return '1 new message';
     return `${n > 99 ? '99+' : n} new messages`;
 }
+
+/**
+ * State after removing `removedHeight` px of old messages from the top of the thread.
+ * The position is compensated so the same messages stay on screen (also mid-ease while following), and lastY moves
+ * with it, so the compensation is never read as the reader scrolling up. Following is unchanged.
+ */
+export function afterTrim({ following, removedHeight, y, lastY }) {
+    const h = Number.isFinite(removedHeight) && removedHeight > 0 ? removedHeight : 0;
+    return { following, y: Math.max(0, y - h), lastY: Math.max(0, lastY - h) };
+}

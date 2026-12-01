@@ -1,6 +1,6 @@
 import Scrollbar from '../../core/Scrollbar.js';
 import { defineExample } from './registry.js';
-import { shouldStick, nextFollowing, unreadLabel } from './support/chat-thread.js';
+import { shouldStick, nextFollowing, unreadLabel, afterTrim } from './support/chat-thread.js';
 import { PEOPLE, HISTORY, INCOMING } from './support/chat-script.js';
 
 const CODE = `import Scrollbar from '@andresclua/scrollbar';
@@ -207,14 +207,18 @@ defineExample({
             else content.scrollTop = content.scrollHeight;
         };
 
-        // Keep the thread bounded. Above the fold, removing old messages must not move what the reader is looking at.
+        // Keep the thread bounded. Removing old messages must not move what is on screen, nor read as scrolling up.
         const trim = () => {
             const extra = list.children.length - MAX_MESSAGES;
             if (extra <= 0) return;
             const before = content.scrollHeight;
+            const y = content.scrollTop; // read before the removal: the browser may clamp it
             for (let i = 0; i < extra; i++) list.firstElementChild.remove();
-            if (!following) content.scrollTop -= before - content.scrollHeight;
-            lastY = content.scrollTop;
+            const next = afterTrim({ following, removedHeight: before - content.scrollHeight, y, lastY });
+            // An instant scrollTo also ends an ease in flight cleanly; post() then eases on to the new bottom from here.
+            if (scrollbar.active) scrollbar.scrollTo({ y: next.y }, false);
+            else content.scrollTop = next.y;
+            lastY = next.lastY;
         };
 
         const post = (who, text) => {

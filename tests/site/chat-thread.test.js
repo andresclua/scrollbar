@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { shouldStick, unreadLabel, nextFollowing } from '../../src/js/site/examples/support/chat-thread.js';
+import { shouldStick, unreadLabel, nextFollowing, afterTrim } from '../../src/js/site/examples/support/chat-thread.js';
 
 describe('shouldStick', () => {
     it('sticks when the reader is within the pixel tolerance of the bottom', () => {
@@ -63,5 +63,35 @@ describe('unreadLabel', () => {
         expect(unreadLabel(2)).toBe('2 new messages');
         expect(unreadLabel(99)).toBe('99 new messages');
         expect(unreadLabel(140)).toBe('99+ new messages');
+    });
+});
+
+describe('afterTrim', () => {
+    it('keeps following when old messages are trimmed at the bottom', () => {
+        const t = afterTrim({ following: true, removedHeight: 90, y: 4000, lastY: 3990 });
+        expect(t.following).toBe(true);
+    });
+
+    it('never turns the trim into a backwards scroll read as the reader scrolling up', () => {
+        // Mid-ease: the last onScroll saw 3990, the position is 4000, and 90px of history are removed above.
+        const t = afterTrim({ following: true, removedHeight: 90, y: 4000, lastY: 3990 });
+        // The next scroll event reports the compensated position (or more, as the ease continues down).
+        expect(nextFollowing({ following: t.following, atBottom: false, y: t.y, lastY: t.lastY })).toBe(true);
+        expect(nextFollowing({ following: t.following, atBottom: false, y: t.y + 12, lastY: t.lastY })).toBe(true);
+    });
+
+    it('compensates the position by the removed height, following or not', () => {
+        expect(afterTrim({ following: false, removedHeight: 120, y: 900, lastY: 900 })).toEqual({ following: false, y: 780, lastY: 780 });
+        expect(afterTrim({ following: true, removedHeight: 120, y: 900, lastY: 880 })).toEqual({ following: true, y: 780, lastY: 760 });
+    });
+
+    it('clamps at the top and ignores bad heights', () => {
+        expect(afterTrim({ following: false, removedHeight: 500, y: 200, lastY: 200 })).toEqual({ following: false, y: 0, lastY: 0 });
+        expect(afterTrim({ following: true, removedHeight: Number.NaN, y: 300, lastY: 300 })).toEqual({ following: true, y: 300, lastY: 300 });
+    });
+
+    it('a real scroll up after the trim still stops following', () => {
+        const t = afterTrim({ following: true, removedHeight: 90, y: 4000, lastY: 4000 });
+        expect(nextFollowing({ following: t.following, atBottom: false, y: t.y - 200, lastY: t.y })).toBe(false);
     });
 });
