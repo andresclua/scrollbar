@@ -1,4 +1,6 @@
 import { describe, it, expect, vi, afterEach } from 'vitest';
+import { readFileSync } from 'node:fs';
+import { resolve } from 'node:path';
 import * as sass from 'sass';
 import Scrollbar from '../../src/js/core/Scrollbar.js';
 import { recommendedStyle, THEME_STYLES } from '../../src/js/site/examples/support/page-scrollbar.js';
@@ -123,5 +125,29 @@ describe('page-scrollbar example', () => {
         expect(document.documentElement.hasAttribute('data-scrollbar-theme')).toBe(false);
         expect(root.childElementCount).toBe(0);
         expect(() => destroyAll()).not.toThrow();
+    });
+
+    it('on touch (inert instance) every control is disabled and no theme attribute is set', () => {
+        const original = window.matchMedia;
+        window.matchMedia = vi.fn(() => ({ matches: true }));
+        try {
+            const { root } = mount();
+            const controls = [...root.querySelectorAll('input, button')];
+            expect(controls.length).toBe(3 + 6 + 1 + 1);
+            for (const c of controls) expect(c.disabled, c.name || c.type).toBe(true);
+            pick(root, 'pagebar-theme', 'neon'); // even a forced event must not touch <html>
+            expect(document.documentElement.hasAttribute('data-scrollbar-theme')).toBe(false);
+            expect(root.querySelector('[data-touch]').hidden).toBe(false);
+        } finally {
+            window.matchMedia = original;
+        }
+    });
+
+    it('the drawer example names the real label of the toggle ("Smooth scroll")', () => {
+        const { root } = mount();
+        expect(root.querySelector('.c--pagebar-x__toggle-label').textContent).toBe('Smooth scroll');
+        const drawer = readFileSync(resolve(__dirname, '../../src/js/site/examples/drawer.js'), 'utf8');
+        expect(drawer).not.toContain('Page scrollbar switch');
+        expect(drawer).toContain('Smooth scroll');
     });
 });

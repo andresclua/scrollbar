@@ -107,6 +107,7 @@ defineExample({
             if (!scrollbar.active) {
                 root.classList.add('c--pagebar-x--inert');
                 button.disabled = true;
+                inputs.forEach((i) => (i.disabled = true)); // nothing to drive: the instance is inert
                 touchNote.hidden = false;
                 status.textContent = 'Native scrolling · custom bar inactive';
                 return;
@@ -121,8 +122,11 @@ defineExample({
             if (radioEl) radioEl.checked = true;
             scrollbar.update({ style });
         };
-        const onStyle = (e) => scrollbar.update({ style: e.target.value });
+        const onStyle = (e) => {
+            if (scrollbar.active) scrollbar.update({ style: e.target.value });
+        };
         const onTheme = (e) => {
+            if (!scrollbar.active) return;
             theme = e.target.value;
             if (theme) html.dataset.scrollbarTheme = theme;
             else delete html.dataset.scrollbarTheme;
@@ -130,7 +134,9 @@ defineExample({
             if (style) setStyle(style);
             render();
         };
-        const onHide = () => scrollbar.update({ autoHide: hide.checked });
+        const onHide = () => {
+            if (scrollbar.active) scrollbar.update({ autoHide: hide.checked });
+        };
         const onClick = () => {
             if (on) scrollbar.disable();
             else scrollbar.enable();
@@ -141,6 +147,7 @@ defineExample({
 
         const styleInputs = [...root.querySelectorAll('input[name="pagebar-style"]')];
         const themeInputs = [...root.querySelectorAll('input[name="pagebar-theme"]')];
+        const inputs = [...styleInputs, ...themeInputs, hide];
         styleInputs.forEach((i) => i.addEventListener('change', onStyle));
         themeInputs.forEach((i) => i.addEventListener('change', onTheme));
         hide.addEventListener('change', onHide);

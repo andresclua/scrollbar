@@ -119,7 +119,7 @@ defineExample({
     kicker: 'Two instances · dialog',
     title: 'Drawer with its own scrollbar',
     description:
-        "A side drawer with long trip details and its own pill bar that fades when idle. The page keeps its instance too: a wheel inside the drawer scrolls only the drawer, with the Page scrollbar switch on or off. It is a modal dialog: Escape, the close button and the backdrop close it, and focus goes back to the button that opened it.",
+        "A side drawer with long trip details and its own pill bar that fades when idle. The page keeps its instance too: a wheel inside the drawer scrolls only the drawer, with the Smooth scroll switch of the Page scrollbar example on or off. It is a modal dialog: Escape, the close button and the backdrop close it, and focus goes back to the button that opened it.",
     options: ["style: 'pill'", 'autoHide: true', 'two instances', '<dialog> showModal()'],
     code: CODE,
     mount(root) {
