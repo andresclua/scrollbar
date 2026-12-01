@@ -24,6 +24,7 @@ describe('geometry', () => {
         expect(scrollFromThumb(0, 9999, 200, 1000, 200, 40)).toBe(800);
         expect(scrollFromThumb(0, -9999, 200, 1000, 200, 40)).toBe(0);
         expect(scrollFromThumb(123, 50, 200, 1000, 200, 200)).toBe(123);
+        expect(scrollFromThumb(0, 50, 200, 100, 200, 40)).toBe(0);
     });
     it('progress', () => {
         expect(progress(400, 200, 1000)).toBe(0.5);

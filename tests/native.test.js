@@ -1,0 +1,81 @@
+import { describe, it, expect, beforeEach, afterEach } from 'vitest';
+import Scrollbar from '../src/js/core/Scrollbar.js';
+import { mockLayout, mockTrackLength } from './helpers.js';
+
+let restore;
+const make = (layout = { clientHeight: 200, scrollHeight: 1000, clientWidth: 200, scrollWidth: 1000 }) => {
+    document.body.innerHTML =
+        '<div id="a" class="c--scrollbar-a"><div class="c--scrollbar-a__content"></div></div>';
+    const el = document.getElementById('a');
+    mockLayout(el.querySelector('.c--scrollbar-a__content'), layout);
+    return el;
+};
+
+beforeEach(() => { restore = mockTrackLength(200); });
+afterEach(() => { restore(); document.head.innerHTML = ''; });
+
+describe('native mode', () => {
+    it('creates tracks per axis', () => {
+        const el = make();
+        new Scrollbar({ element: el, axis: 'both' });
+        expect(el.querySelectorAll('.c--scrollbar-a__track--y').length).toBe(1);
+        expect(el.querySelectorAll('.c--scrollbar-a__track--x').length).toBe(1);
+        const only = make();
+        new Scrollbar({ element: only, axis: 'y' });
+        expect(only.querySelector('.c--scrollbar-a__track--x')).toBeNull();
+        expect(only.querySelector('.c--scrollbar-a__thumb').getAttribute('aria-hidden')).toBe('true');
+    });
+    it('sizes the thumb', () => {
+        const el = make();
+        new Scrollbar({ element: el });
+        expect(el.querySelector('.c--scrollbar-a__track--y .c--scrollbar-a__thumb').style.height).toBe('40px');
+    });
+    it('moves the thumb on scroll', () => {
+        const el = make();
+        new Scrollbar({ element: el });
+        const sc = el.querySelector('.c--scrollbar-a__content');
+        sc.scrollTop = 400;
+        sc.dispatchEvent(new Event('scroll'));
+        expect(el.querySelector('.c--scrollbar-a__thumb').style.transform).toBe('translateY(80px)');
+    });
+    it('hides track without overflow', () => {
+        const el = make({ clientHeight: 200, scrollHeight: 200 });
+        new Scrollbar({ element: el });
+        expect(el.querySelector('.c--scrollbar-a__track--y').hidden).toBe(true);
+    });
+    it('no NaN with size 0', () => {
+        const el = make({ clientHeight: 0, scrollHeight: 0, clientWidth: 0, scrollWidth: 0 });
+        new Scrollbar({ element: el, axis: 'both' });
+        expect(el.innerHTML).not.toContain('NaN');
+    });
+    it('throws on bad element and missing content', () => {
+        expect(() => new Scrollbar({ element: '#nope' })).toThrow('Scrollbar: element not found');
+        document.body.innerHTML = '<div id="b"></div>';
+        expect(() => new Scrollbar({ element: '#b' })).toThrow('Scrollbar: missing .c--scrollbar-a__content');
+    });
+    it('second instance replaces the first', () => {
+        const el = make();
+        new Scrollbar({ element: el, axis: 'both' });
+        new Scrollbar({ element: el, axis: 'both' });
+        expect(el.querySelectorAll('.c--scrollbar-a__track--y').length).toBe(1);
+        expect(el.querySelectorAll('.c--scrollbar-a__track--x').length).toBe(1);
+    });
+    it('destroy is idempotent and cleans up', () => {
+        const el = make();
+        const sb = new Scrollbar({ element: el, axis: 'both' });
+        sb.destroy();
+        expect(() => sb.destroy()).not.toThrow();
+        expect(el.querySelectorAll('[class*="__track"]').length).toBe(0);
+    });
+    it('update merges options', () => {
+        const el = make();
+        const sb = new Scrollbar({ element: el });
+        sb.update({ minThumbSize: 60 });
+        expect(el.querySelector('.c--scrollbar-a__thumb').style.height).toBe('60px');
+    });
+    it('injects base style once', () => {
+        new Scrollbar({ element: make() });
+        new Scrollbar({ element: make() });
+        expect(document.head.querySelectorAll('style[data-scrollbar-base]').length).toBe(1);
+    });
+});

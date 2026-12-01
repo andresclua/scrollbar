@@ -15,7 +15,7 @@ export const thumbOffset = (scroll, client, size, track, thumb) => {
 
 export const scrollFromThumb = (startScroll, delta, client, size, track, thumb) => {
     if (track <= thumb) return startScroll;
-    const max = size - client;
+    const max = Math.max(0, size - client);
     return clamp(startScroll + (delta / (track - thumb)) * max, 0, max);
 };
 
