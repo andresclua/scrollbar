@@ -3,6 +3,8 @@ import { hasOverflow, thumbSize, thumbOffset } from './geometry.js';
 
 const instances = new WeakMap();
 
+const clean = (o) => Object.fromEntries(Object.entries(o || {}).filter(([, v]) => v !== undefined));
+
 const AXES = {
     y: { client: 'clientHeight', size: 'scrollHeight', pos: 'scrollTop', dim: 'height', move: 'translateY' },
     x: { client: 'clientWidth', size: 'scrollWidth', pos: 'scrollLeft', dim: 'width', move: 'translateX' },
@@ -10,7 +12,7 @@ const AXES = {
 
 export default class Scrollbar {
     constructor(options = {}) {
-        this.options = { ...defaults, ...options };
+        this.options = { ...defaults, ...clean(options) };
         const { element, baseClass } = this.options;
         this.el = typeof element === 'string' ? document.querySelector(element) : element;
         if (!this.el) throw new Error('Scrollbar: element not found');
@@ -46,14 +48,16 @@ export default class Scrollbar {
     }
 
     _injectBaseStyle() {
-        if (document.head.querySelector('style[data-scrollbar-base]')) return;
-        const b = `.${this.options.baseClass}`;
+        const { baseClass } = this.options;
+        if (document.head.querySelector(`style[data-scrollbar-base="${baseClass}"]`)) return;
+        const b = `.${baseClass}`;
         const style = document.createElement('style');
-        style.setAttribute('data-scrollbar-base', '');
+        style.setAttribute('data-scrollbar-base', baseClass);
         style.textContent =
             `${b}{position:relative;overflow:hidden}` +
-            `${b}__content{scrollbar-width:none}` +
-            `${b}__content::-webkit-scrollbar{display:none}` +
+            `${b}__content{overflow:auto;height:100%}` +
+            `${b}:not([data-scrollbar-disabled]) ${b}__content{scrollbar-width:none}` +
+            `${b}:not([data-scrollbar-disabled]) ${b}__content::-webkit-scrollbar{display:none}` +
             `${b}__track--y,${b}__track--x{position:absolute}` +
             `${b}__track--y{top:0;right:0;bottom:0}` +
             `${b}__track--x{left:0;bottom:0;right:0}` +
@@ -108,7 +112,7 @@ export default class Scrollbar {
     update(newOptions = {}) {
         if (this._destroyed) return;
         const prevAxis = this.options.axis;
-        this.options = { ...this.options, ...newOptions };
+        this.options = { ...this.options, ...clean(newOptions) };
         if (this.options.axis !== prevAxis) {
             Object.values(this._tracks).forEach(({ track }) => track.remove());
             this._tracks = {};
