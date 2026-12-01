@@ -44,6 +44,9 @@ export default class Scrollbar {
             this._emitScroll();
         };
         this._onResize = () => this._render();
+        this._onWheel = (e) => this._wheel(e);
+        this._raf = null;
+        this._target = {};
         this._onMove = (e) => this._dragMove(e);
         this._onUp = () => this._dragEnd();
 
@@ -134,6 +137,10 @@ export default class Scrollbar {
     _bind() {
         this._bound = true;
         this._scrollTarget().addEventListener('scroll', this._onScroll, { passive: true });
+        if (this.options.mode === 'simulated') {
+            this._wheelBound = true;
+            this._scrollTarget().addEventListener('wheel', this._onWheel, { passive: false });
+        }
         if (typeof ResizeObserver !== 'undefined') {
             this._ro = new ResizeObserver(this._onResize);
             this._ro.observe(this.el);
@@ -147,6 +154,10 @@ export default class Scrollbar {
         if (!this._bound) return;
         this._bound = false;
         this._scrollTarget().removeEventListener('scroll', this._onScroll);
+        if (this._wheelBound) {
+            this._wheelBound = false;
+            this._scrollTarget().removeEventListener('wheel', this._onWheel);
+        }
         if (this._ro) this._ro.disconnect();
         else if (typeof window !== 'undefined') window.removeEventListener('resize', this._onResize);
         this._ro = null;
@@ -216,7 +227,90 @@ export default class Scrollbar {
         this._drag = null;
     }
 
+    _max(axis) { return Math.max(0, this._size(axis) - this._client(axis)); }
+
+    _clamp(axis, v) { return Math.min(this._max(axis), Math.max(0, v)); }
+
+    _cancelAnim() {
+        if (this._raf !== null) cancelAnimationFrame(this._raf);
+        this._raf = null;
+        this._target = {};
+    }
+
+    // Idle: reseed targets from the real position (keyboard/drag/anchor may have moved it).
+    _seed() {
+        if (this._raf !== null) return;
+        this._target = { x: this._getPos('x'), y: this._getPos('y') };
+    }
+
+    _animate() {
+        if (this._raf !== null) return;
+        this._raf = requestAnimationFrame(() => this._tick());
+    }
+
+    _tick() {
+        this._raf = null;
+        if (this._destroyed) return;
+        const l = this.options.lerp;
+        const lerp = l > 0 && l <= 1 ? l : 0.1;
+        let moving = false;
+        Object.keys(this._target).forEach((axis) => {
+            const pos = this._getPos(axis);
+            const diff = this._target[axis] - pos;
+            if (Math.abs(diff) <= 0.5) {
+                this._setPos(axis, this._target[axis]);
+                return;
+            }
+            // At least 1px per frame so integer-rounding browsers cannot stall short of the target.
+            const step = diff * lerp;
+            this._setPos(axis, pos + (Math.abs(step) < 1 ? Math.sign(diff) * Math.min(1, Math.abs(diff)) : step));
+            moving = true;
+        });
+        if (moving) this._animate();
+        else this._target = {};
+    }
+
+    _wheel(e) {
+        if (this._destroyed || this._disabled || e.ctrlKey) return;
+        if (typeof window !== 'undefined' && window.matchMedia?.('(prefers-reduced-motion: reduce)')?.matches) return;
+        const mult = e.deltaMode === 1 ? 40 : 1;
+        this._seed();
+        let changed = false;
+        this._axes().forEach((axis) => {
+            const d = (axis === 'y' ? e.deltaY : e.deltaX) * mult;
+            if (!Number.isFinite(d) || d === 0) return;
+            const next = this._clamp(axis, this._target[axis] + d);
+            if (next === this._target[axis]) return;
+            this._target[axis] = next;
+            changed = true;
+        });
+        if (!changed) return;
+        if (e.cancelable) e.preventDefault();
+        this._animate();
+    }
+
+    scrollTo({ x, y } = {}, smooth = false) {
+        if (this._destroyed) return;
+        const wanted = { x, y };
+        if (!smooth) {
+            this._cancelAnim();
+            ['x', 'y'].forEach((axis) => {
+                if (Number.isFinite(wanted[axis])) this._setPos(axis, this._clamp(axis, wanted[axis]));
+            });
+            return;
+        }
+        this._seed();
+        let any = false;
+        ['x', 'y'].forEach((axis) => {
+            if (!Number.isFinite(wanted[axis])) return;
+            this._target[axis] = this._clamp(axis, wanted[axis]);
+            any = true;
+        });
+        if (any) this._animate();
+    }
+
     _teardown() {
+        this._cancelAnim();
         this._dragEnd();
         clearTimeout(this._hideTimer);
         this._hideTimer = null;
