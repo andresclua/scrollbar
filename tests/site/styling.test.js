@@ -125,6 +125,45 @@ describe('assemble', () => {
     });
 });
 
+describe('css-vars theme hint', () => {
+    const hint = (name) => `Set data-scrollbar-theme="${name}" on <html> (page mode) or on the container or an ancestor to apply the theme.`;
+    it('is in the header comments of the css-vars output for every theme', () => {
+        for (const theme of NAMES) {
+            for (const sel of SELECTIONS) {
+                const { text } = assemble({ selected: sel, theme, format: 'css-vars', data });
+                expect(text, theme).toContain(hint(theme));
+                const header = text.slice(0, text.indexOf(':root'));
+                expect(header, `${theme} hint sits in the header comments`).toContain(hint(theme));
+            }
+        }
+    });
+    it('is absent without a theme and in the other two formats', () => {
+        for (const sel of SELECTIONS) {
+            expect(assemble({ selected: sel, theme: null, format: 'css-vars', data }).text).not.toContain('Set data-scrollbar-theme=');
+            for (const format of ['scss-partial', 'scss-nested']) {
+                for (const theme of THEME_CHOICES) expect(assemble({ selected: sel, theme, format, data }).text).not.toContain('Set data-scrollbar-theme=');
+            }
+        }
+    });
+    it('is repeated in the theme note under the select, only for the css-vars format', () => {
+        const root = document.createElement('div');
+        document.body.append(root);
+        const teardown = mountStylingPanel(root, data);
+        const sel = root.querySelector('select');
+        sel.value = 'neon';
+        sel.dispatchEvent(new Event('change', { bubbles: true }));
+        const note = () => root.querySelector('[data-theme-note]').textContent;
+        expect(note()).not.toContain('data-scrollbar-theme');
+        const radio = root.querySelector('input[type=radio][value=css-vars]');
+        radio.checked = true;
+        radio.dispatchEvent(new Event('change', { bubbles: true }));
+        expect(note()).toContain('data-scrollbar-theme="neon"');
+        expect(note()).toContain('recommends the rail look');
+        teardown();
+        root.remove();
+    });
+});
+
 describe('parseBlocks validation', () => {
     const blk = (id, extra = '', mixin = id) => `// @block ${id} "L ${id}"${extra}\n@mixin ${mixin} {\n    a { b: c; }\n}\n// @end\n`;
     it('accepts a well-formed file', () => {

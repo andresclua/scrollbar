@@ -15,6 +15,8 @@ function config(data, theme) {
     return VAR_KEYS.map((k) => (k === 'base-class' ? `$${k}: '${values[k]}';` : `$${k}: ${values[k]};`));
 }
 
+export const themeHint = (name) => `Set data-scrollbar-theme="${name}" on <html> (page mode) or on the container or an ancestor to apply the theme.`;
+
 export function assemble({ selected, theme = null, format, data }) {
     const blocks = data.blocks.filter((b) => b.required || selected.includes(b.id));
     let text;
@@ -42,6 +44,8 @@ export function assemble({ selected, theme = null, format, data }) {
         const fallback = used.filter((v) => !rootDefined.has(v));
         const hints = [`/* Variables read: ${used.join(', ')}.${fallback.length ? ` Without a default, with a fallback inside the rules: ${fallback.join(', ')}.` : ''} */`];
         if (used.includes('--scrollbar-width')) hints.push('/* The JS writes --scrollbar-width inline unless you pass width: null, so a CSS width only applies with width: null. */');
+        // A theme in this format only sets variables under [data-scrollbar-theme]: it does nothing until the attribute is set.
+        if (t) hints.push(`/* ${themeHint(t.name)} */`);
         text = [...hints, out].join('\n');
     }
     return { text, lines: countLines(text) };

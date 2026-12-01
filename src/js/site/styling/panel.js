@@ -1,5 +1,5 @@
 import { renderSnippet } from '../code.js';
-import { assemble, FORMATS } from './assemble.js';
+import { assemble, FORMATS, themeHint } from './assemble.js';
 
 const esc = (s) => String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/"/g, '&quot;');
 
@@ -87,7 +87,7 @@ export function mountStylingPanel(root, data) {
         for (const b of data.blocks) counts[b.id].textContent = `${b.lines[key]} lines`;
         const t = data.themes.find((x) => x.name === state.theme);
         note.textContent = t
-            ? `${t.name} recommends the ${t.style} look: apply it from JS with update({ style: '${t.style}' }). Width is ${t.values.width}.`
+            ? `${t.name} recommends the ${t.style} look: apply it from JS with update({ style: '${t.style}' }). Width is ${t.values.width}.${state.format === 'css-vars' ? ` ${themeHint(t.name)}` : ''}`
             : '';
         // Polite and quiet: announce only when the total actually changes, never on the first render.
         if (announce && (prefix || lines !== lastLines)) live.textContent = `${prefix}${lines} lines in total`;
