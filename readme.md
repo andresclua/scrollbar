@@ -59,6 +59,181 @@ const page = new Scrollbar({
 
 See [Page mode](#page-mode).
 
+## Styling setup
+
+`style.css` and the SCSS partial paint the same bar. Pick one path. The same guide, with the checks for each path, ships in the package as `skill/references/install.md` and is shown in the Install section of the site's API page. There is no CDN build, so install the package and import it, or copy the file from `node_modules`.
+
+### CSS with variables
+
+Import the stylesheet from your entry file (or link a copy of `node_modules/@andresclua/scrollbar/dist/style.css`), create the instance, and override the `--scrollbar-*` variables in your CSS. `width` defaults to `8` and writes `--scrollbar-width` inline, so pass `width: null` to size the bar from CSS.
+
+```js
+import Scrollbar from '@andresclua/scrollbar';
+import '@andresclua/scrollbar/style.css';
+import '@andresclua/scrollbar/themes.css'; // optional
+
+new Scrollbar({ element: '.c--scrollbar-a', width: null });
+```
+
+```css
+.my-panel {
+  --scrollbar-width: 10px;
+  --scrollbar-thumb: #6d5dfc;
+  --scrollbar-thumb-hover: #4a3fd1;
+  --scrollbar-track: rgba(109, 93, 252, 0.12);
+}
+```
+
+Variables set on `:root` must load after `style.css`:
+
+```css
+:root {
+  --scrollbar-thumb: #6d5dfc;
+  --scrollbar-thumb-hover: #4a3fd1;
+}
+```
+
+`themes.css` sets the thumb and track variables for `light`, `dark`, `neon`, `paper` and `glass` when `data-scrollbar-theme` is present. It needs `style.css` too. For a page scrollbar put the attribute on `<html>`:
+
+```html
+<html lang="en" data-scrollbar-theme="neon">
+```
+
+```js
+document.documentElement.dataset.scrollbarTheme = 'dark';
+```
+
+You can define your own theme with the same pattern:
+
+```css
+:root[data-scrollbar-theme='brand'],
+[data-scrollbar-theme='brand'] {
+  --scrollbar-thumb: #6d5dfc;
+  --scrollbar-thumb-hover: #4a3fd1;
+  --scrollbar-track: rgba(109, 93, 252, 0.12);
+}
+```
+
+How to check it: the container gets `data-scrollbar-style="pill"` (and `data-scrollbar-autohide="true"` with `autoHide: true`) and a child `c--scrollbar-a__track--y` that holds a `c--scrollbar-a__thumb`. The native bar is gone and a rounded gray thumb follows the scroll position.
+
+### SCSS (nested, partial)
+
+The package exposes the partial as `@andresclua/scrollbar/scss`. It emits nested BEM rules with your values compiled in. Vite and the Sass CLI were verified for this guide: Vite resolves the `@use` from `node_modules` on its own, and the Sass CLI needs `sass --load-path=node_modules src/scrollbar.scss dist/scrollbar.css`. Other bundlers (webpack with sass-loader, Next, Nuxt, Astro) are not tested in this repo: if `@use` is not found, add `node_modules` to that tool's Sass load paths.
+
+```scss
+@use '@andresclua/scrollbar/scss' as sb with (
+  $thumb: #6d5dfc,
+  $thumb-hover: #4a3fd1,
+  $track-rail: rgba(109, 93, 252, 0.12),
+  $width: 10px
+);
+
+@include sb.all;
+```
+
+Configuration variables: `$base-class`, `$theme`, `$width`, `$radius`, `$thumb`, `$thumb-hover`, `$track` and `$track-rail`. Blocks: `sb.base` (required), `sb.thin`, `sb.rail`, `sb.autohide`, `sb.reduced-motion`, `sb.css-mode` and `sb.all`. Include only the ones you use:
+
+```scss
+@use '@andresclua/scrollbar/scss' as sb;
+
+@include sb.base;
+@include sb.thin;
+@include sb.autohide;
+@include sb.reduced-motion;
+```
+
+`$theme` starts from a built-in theme at compile time; an explicit value you pass still wins:
+
+```scss
+@use '@andresclua/scrollbar/scss' as sb with (
+  $theme: neon,
+  $thumb: #ffffff
+);
+
+@include sb.all;
+```
+
+`@include sb.themes` emits one rule set per theme keyed on `[data-scrollbar-theme='name']`, so you can switch at runtime (thumb and track colors only; width and radius come from `$theme`):
+
+```scss
+@use '@andresclua/scrollbar/scss' as sb;
+
+@include sb.all;
+@include sb.themes;
+```
+
+```html
+<html lang="en" data-scrollbar-theme="dark">
+```
+
+The markup is the one from [Quick Start](#quick-start): `.c--scrollbar-a` with one `.c--scrollbar-a__content` child, and a `height` or `max-height` on the container. With your own SCSS, pass `width: null` and do not pass `thumbColor` or `trackColor`: those options only write `--scrollbar-*` variables inline, which compiled literal values never read. If you change `baseClass`, set `$base-class` to the same string and pass `activeClass` and `draggingClass` too, because their defaults do not follow `baseClass`.
+
+```scss
+@use '@andresclua/scrollbar/scss' as sb with ($base-class: 'my-scroll');
+
+@include sb.all;
+```
+
+```js
+new Scrollbar({
+  element: '.my-scroll',
+  baseClass: 'my-scroll',
+  activeClass: 'my-scroll--is-active',
+  draggingClass: 'my-scroll--is-dragging',
+  width: null,
+});
+```
+
+How to check it: the compiled CSS contains your values, the container gets `data-scrollbar-style`, and the track holds a thumb in your colors.
+
+### Copy the minimum
+
+If you want no package styles at all, paste the `base` block (the only required one) into your own file. You do not need to write layout or hide the native bar: the JS injects both, with zero-specificity `:where()` rules. The Styling panel on the site's API page generates the other blocks.
+
+```css
+.c--scrollbar-a__track--y[hidden],
+.c--scrollbar-a__track--x[hidden] {
+  display: none;
+}
+
+.c--scrollbar-a__track--y,
+.c--scrollbar-a__track--x {
+  background: transparent;
+  border-radius: 999px;
+  transition: opacity 0.2s ease;
+}
+
+.c--scrollbar-a__track--y {
+  width: 8px;
+}
+
+.c--scrollbar-a__track--x {
+  height: 8px;
+}
+
+.c--scrollbar-a__track--page {
+  z-index: 2147483000;
+}
+
+.c--scrollbar-a__thumb {
+  background: rgba(128, 128, 128, 0.55);
+  border-radius: 999px;
+  cursor: grab;
+  transition: background-color 0.2s ease;
+}
+
+.c--scrollbar-a__thumb:hover,
+.c--scrollbar-a--is-dragging .c--scrollbar-a__thumb {
+  background: rgba(128, 128, 128, 0.8);
+}
+
+.c--scrollbar-a--is-dragging .c--scrollbar-a__thumb {
+  cursor: grabbing;
+}
+```
+
+The usual mistakes (no style loaded, `baseClass` not matching `$base-class`, a theme attribute on the wrong element, a container without a height) are listed with their fixes in the guide's "Common mistakes".
+
 ## Modes
 
 | Mode        | What it does | Use it when |
