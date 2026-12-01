@@ -1,0 +1,227 @@
+// Five themes: the picker uses the site's neutral tokens; everything inside __world reads the --t-* variables
+// that the selected theme writes on the demo root. No per-theme selectors: switching theme is variables only.
+.c--themes-x {
+    &__picker {
+        margin: 0 0 var(--space-2);
+        padding: 0;
+        border: 0;
+        min-width: 0;
+    }
+
+    &__legend {
+        margin-bottom: 0.5rem;
+        padding: 0;
+        font: 500 var(--fs-xs) var(--font-mono);
+        letter-spacing: 0.08em;
+        text-transform: uppercase;
+        color: var(--ink-3);
+    }
+
+    &__options {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 0.5rem;
+    }
+
+    &__option {
+        position: relative;
+        display: inline-flex;
+        align-items: center;
+        gap: 0.55rem;
+        min-height: 2.5rem;
+        padding: 0.35rem 0.9rem 0.35rem 0.45rem;
+        border: 1px solid var(--line);
+        border-radius: 999px;
+        background: var(--surface);
+        color: var(--ink-2);
+        font-size: var(--fs-sm);
+        font-weight: 500;
+        cursor: pointer;
+        transition: border-color 0.15s ease, color 0.15s ease;
+
+        input {
+            position: absolute;
+            opacity: 0;
+            inset: 0;
+            margin: 0;
+            cursor: pointer;
+        }
+
+        &:hover {
+            color: var(--ink);
+            border-color: color-mix(in srgb, var(--ink) 30%, transparent);
+        }
+
+        &:has(input:checked) {
+            color: var(--ink);
+            border-color: var(--ink);
+            box-shadow: inset 0 0 0 1px var(--ink);
+        }
+
+        &:has(input:focus-visible) {
+            outline: 2px solid var(--focus);
+            outline-offset: 3px;
+        }
+    }
+
+    &__swatch {
+        position: relative;
+        width: 1.6rem;
+        height: 1.6rem;
+        border: 2px solid;
+        border-radius: 50%;
+        overflow: hidden;
+
+        i {
+            position: absolute;
+            top: 20%;
+            right: 22%;
+            width: 3px;
+            height: 55%;
+            border-radius: 2px;
+        }
+    }
+
+    // The product world.
+    &__world {
+        display: grid;
+        place-items: center;
+        padding: clamp(1.25rem, 5vw, 3.5rem) clamp(0.75rem, 4vw, 3rem);
+        border-radius: var(--radius);
+        background: var(--t-backdrop);
+        overflow: hidden;
+    }
+
+    &__panel {
+        width: min(100%, 34rem);
+        border: 1px solid var(--t-panel-border);
+        border-radius: var(--t-radius);
+        background: var(--t-texture), var(--t-panel);
+        -webkit-backdrop-filter: var(--t-blur);
+        backdrop-filter: var(--t-blur);
+        box-shadow: var(--t-shadow);
+        color: var(--t-ink);
+        font-family: var(--t-font);
+        overflow: hidden;
+    }
+
+    &__bar {
+        display: flex;
+        align-items: center;
+        gap: 0.6rem;
+        padding: 0.9rem 1.1rem;
+        border-bottom: 1px solid var(--t-line);
+    }
+
+    &__dot {
+        width: 0.6rem;
+        height: 0.6rem;
+        border-radius: 50%;
+        background: var(--t-accent);
+        box-shadow: var(--t-glow);
+    }
+
+    &__product {
+        font: inherit;
+        font-size: 1.05rem;
+        font-weight: 600;
+        letter-spacing: -0.01em;
+    }
+
+    &__section {
+        margin-left: auto;
+        font-size: var(--fs-xs);
+        letter-spacing: 0.08em;
+        text-transform: uppercase;
+        color: var(--t-ink-2);
+    }
+
+    &__list {
+        height: clamp(18rem, 46vh, 22rem);
+
+        .c--scrollbar-a__track--y {
+            top: 6px;
+            bottom: 6px;
+            right: 4px;
+        }
+
+        .c--scrollbar-a__thumb {
+            box-shadow: var(--t-thumb-glow);
+        }
+
+        .c--scrollbar-a__content:focus-visible {
+            outline: 2px solid var(--t-accent);
+            outline-offset: -3px;
+        }
+    }
+
+    &__entries {
+        margin: 0;
+        padding: 0.35rem 0;
+        list-style: none;
+    }
+
+    &__entry {
+        display: grid;
+        grid-template-columns: 5.2rem 1fr auto;
+        grid-template-areas:
+            'version date kind'
+            'text text text';
+        gap: 0.15rem 0.75rem;
+        align-items: baseline;
+        padding: 0.7rem 1.6rem 0.75rem 1.1rem;
+        border-bottom: 1px solid var(--t-line);
+
+        &:last-child {
+            border-bottom: 0;
+        }
+    }
+
+    &__version {
+        grid-area: version;
+        font-family: var(--font-mono);
+        font-size: var(--fs-xs);
+        font-weight: 500;
+        color: var(--t-accent);
+        text-shadow: var(--t-glow);
+    }
+
+    &__date {
+        grid-area: date;
+        font-size: var(--fs-xs);
+        color: var(--t-ink-2);
+    }
+
+    &__kind {
+        grid-area: kind;
+        padding: 0.05rem 0.5rem;
+        border: 1px solid color-mix(in srgb, var(--t-ink) 22%, transparent);
+        border-radius: 999px;
+        font-size: 0.6875rem;
+        letter-spacing: 0.04em;
+        text-transform: uppercase;
+        color: var(--t-ink-2);
+
+        &[data-kind='added'] {
+            border-color: var(--t-accent);
+            color: var(--t-ink);
+        }
+    }
+
+    &__text {
+        grid-area: text;
+        font-size: var(--fs-sm);
+        line-height: 1.5;
+    }
+
+    &__readout {
+        padding: 0.6rem 1.1rem;
+        border-top: 1px solid var(--t-line);
+        font-size: 0.6875rem;
+        color: var(--t-ink-2);
+
+        code {
+            font-family: var(--font-mono);
+        }
+    }
+}
