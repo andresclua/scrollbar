@@ -73,8 +73,11 @@ export default class Scrollbar {
     _client(axis) { return this.scroller[AXES[axis].client]; }
     _size(axis) { return this.scroller[AXES[axis].size]; }
     _getPos(axis) { return this.scroller[AXES[axis].pos]; }
+    // Writes are always instant: a scroller with scroll-behavior: smooth would otherwise animate every write.
     _setPos(axis, v) {
-        if (this.page) window.scrollTo({ [axis === 'y' ? 'top' : 'left']: v, behavior: 'instant' });
+        const to = { [axis === 'y' ? 'top' : 'left']: v, behavior: 'instant' };
+        if (this.page) window.scrollTo(to);
+        else if (typeof this.scroller.scrollTo === 'function') this.scroller.scrollTo(to);
         else this.scroller[AXES[axis].pos] = v;
     }
     _scrollTarget() { return this.page ? window : this.scroller; }
@@ -382,7 +385,9 @@ export default class Scrollbar {
             // At least 1px per frame so integer-rounding browsers cannot stall short of the target.
             const step = diff * lerp;
             this._setPos(axis, pos + (Math.abs(step) < 1 ? Math.sign(diff) * Math.min(1, Math.abs(diff)) : step));
-            this._written[axis] = this._getPos(axis);
+            const now = (this._written[axis] = this._getPos(axis));
+            // No progress: the browser clamped short of the target (fractional max at some zoom/DPR). Settle here.
+            if (Math.abs(now - pos) < 0.01) return;
             moving = true;
         });
         if (moving) this._animate();
@@ -437,10 +442,11 @@ export default class Scrollbar {
         if (this._destroyed || this._disabled || e.ctrlKey || e.defaultPrevented) return;
         if (typeof window !== 'undefined' && window.matchMedia?.('(prefers-reduced-motion: reduce)')?.matches) return;
         if (this.page && this._nestedCanScroll(e)) return;
-        const mult = e.deltaMode === 1 ? 40 : 1;
         this._seed();
         let changed = false;
         this._axes().forEach((axis) => {
+            // deltaMode 1 = lines (40px), 2 = pages (the visible size of the axis), 0 = pixels.
+            const mult = e.deltaMode === 1 ? 40 : e.deltaMode === 2 ? this._client(axis) : 1;
             const d = (axis === 'y' ? e.deltaY : e.deltaX) * mult;
             if (!Number.isFinite(d) || d === 0) return;
             if (this.page && this._locked(axis)) return;

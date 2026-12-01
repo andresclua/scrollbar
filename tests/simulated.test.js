@@ -1,6 +1,6 @@
 import { describe, it, expect, afterEach, beforeEach, vi } from 'vitest';
 import Scrollbar from '../src/js/core/Scrollbar.js';
-import { mockLayout } from './helpers.js';
+import { mockLayout, mockTrackLength } from './helpers.js';
 
 let queue;
 const flush = (n = 500) => {
@@ -304,5 +304,90 @@ describe('animation robustness', () => {
         inert.scrollTo({ y: 300 }, true);
         expect(b.pos.top).toBe(0);
         expect(queue.size).toBe(0);
+    });
+});
+
+describe('container writes bypass scroll-behavior: smooth', () => {
+    // A scroller with Element.scrollTo (jsdom has none): records the options and writes the position.
+    const withScrollTo = () => {
+        const m = make();
+        m.sc.scrollTo = vi.fn((o) => {
+            if (o.top !== undefined) m.pos.top = o.top;
+            if (o.left !== undefined) m.pos.left = o.left;
+        });
+        return m;
+    };
+    it('scrollTo (not smooth) writes with behavior instant', () => {
+        const { el, sc, pos } = withScrollTo();
+        const sb = new Scrollbar({ element: el, axis: 'both' });
+        sb.scrollTo({ y: 300, x: 50 });
+        expect(sc.scrollTo).toHaveBeenCalledWith({ top: 300, behavior: 'instant' });
+        expect(sc.scrollTo).toHaveBeenCalledWith({ left: 50, behavior: 'instant' });
+        expect(pos.top).toBe(300);
+    });
+    it('a simulated wheel tick writes with behavior instant', () => {
+        const { el, sc, pos } = withScrollTo();
+        new Scrollbar({ element: el, mode: 'simulated' });
+        wheel(sc, { deltaY: 100 });
+        flush();
+        expect(sc.scrollTo).toHaveBeenCalled();
+        sc.scrollTo.mock.calls.forEach(([o]) => expect(o.behavior).toBe('instant'));
+        expect(pos.top).toBeCloseTo(100, 0);
+    });
+    it('a thumb drag writes with behavior instant', () => {
+        const restoreTrack = mockTrackLength(200);
+        const { el, sc, pos } = withScrollTo();
+        new Scrollbar({ element: el });
+        el.querySelector('.c--scrollbar-a__thumb').dispatchEvent(new MouseEvent('pointerdown', { clientY: 0, bubbles: true }));
+        document.dispatchEvent(new MouseEvent('pointermove', { clientY: 80, buttons: 1, bubbles: true }));
+        document.dispatchEvent(new MouseEvent('pointerup', { bubbles: true }));
+        expect(sc.scrollTo).toHaveBeenCalledWith({ top: 400, behavior: 'instant' });
+        expect(pos.top).toBe(400);
+        restoreTrack();
+    });
+    it('falls back to assigning scrollTop when the scroller has no scrollTo', () => {
+        const { el, sc, pos } = make();
+        expect(typeof sc.scrollTo).not.toBe('function');
+        new Scrollbar({ element: el }).scrollTo({ y: 250 });
+        expect(pos.top).toBe(250);
+    });
+});
+
+describe('animation loop termination', () => {
+    it('ends when the browser clamps below the target (fractional max scroll)', () => {
+        const { el, sc, pos } = make();
+        // integer layout says max 800, the browser can only reach 799.2 (fractional zoom/DPR)
+        Object.defineProperty(sc, 'scrollTop', { configurable: true, get: () => pos.top, set: (v) => { pos.top = Math.min(799.2, v); } });
+        new Scrollbar({ element: el, mode: 'simulated' });
+        wheel(sc, { deltaY: 2000 });
+        flush(1000);
+        expect(queue.size).toBe(0);
+        expect(pos.top).toBe(799.2);
+        // the next wheel starts from the real position again
+        pos.top = 0;
+        wheel(sc, { deltaY: 100 });
+        flush();
+        expect(pos.top).toBeCloseTo(100, 0);
+    });
+});
+
+describe('deltaMode', () => {
+    it('page units (deltaMode 2) move by the visible size of the axis', () => {
+        const { el, sc, pos } = make();
+        const sb = new Scrollbar({ element: el, mode: 'simulated', axis: 'both', lerp: 1 });
+        wheel(sc, { deltaY: 1, deltaMode: 2 });
+        flush();
+        expect(pos.top).toBe(200);
+        wheel(sc, { deltaX: 1, deltaMode: 2 });
+        flush();
+        expect(pos.left).toBe(100);
+        sb.destroy();
+    });
+    it('line units (deltaMode 1) stay at 40px per line', () => {
+        const { el, sc, pos } = make();
+        new Scrollbar({ element: el, mode: 'simulated', lerp: 1 });
+        wheel(sc, { deltaY: 2, deltaMode: 1 });
+        flush();
+        expect(pos.top).toBe(80);
     });
 });
