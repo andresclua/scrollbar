@@ -19,6 +19,14 @@ export default class Scrollbar {
         this.scroller = this.el.querySelector(`.${baseClass}__content`);
         if (!this.scroller) throw new Error(`Scrollbar: missing .${baseClass}__content`);
 
+        // Touch opt-out: inert instance (no DOM, no listeners, no callbacks); matchMedia is absent in jsdom/SSR.
+        const coarse = typeof window !== 'undefined' && window.matchMedia?.('(pointer: coarse)')?.matches;
+        this.active = !(this.options.disableTouch && coarse);
+        if (!this.active) {
+            this._destroyed = true;
+            return;
+        }
+
         const previous = instances.get(this.el);
         if (previous) previous.destroy();
         instances.set(this.el, this);
@@ -26,6 +34,7 @@ export default class Scrollbar {
 
         this._destroyed = false;
         this._tracks = {};
+        this._cssPrev = null;
         this._disabled = false;
         this._drag = null;
         this._hideTimer = null;
@@ -39,9 +48,7 @@ export default class Scrollbar {
         this._onUp = () => this._dragEnd();
 
         this._injectBaseStyle();
-        this._build();
-        this._bind();
-        this._render();
+        this._start();
         if (typeof this.options.onInit === 'function') this.options.onInit(this.el);
     }
 
@@ -52,6 +59,34 @@ export default class Scrollbar {
     _getPos(axis) { return this.scroller[AXES[axis].pos]; }
     _setPos(axis, v) { this.scroller[AXES[axis].pos] = v; }
     _scrollTarget() { return this.scroller; }
+
+    _start() {
+        if (this.options.mode === 'css') {
+            this._applyCss();
+            return;
+        }
+        this._build();
+        this._bind();
+        this._render();
+    }
+
+    // css mode: native bar stays visible; no tracks and no scroll listener, so onScroll never fires.
+    _applyCss() {
+        const { style, thumbColor, trackColor } = this.options;
+        const s = this.scroller.style;
+        if (!this._cssPrev) this._cssPrev = { width: s.scrollbarWidth, color: s.scrollbarColor };
+        s.scrollbarWidth = style === 'thin' ? 'thin' : 'auto';
+        s.scrollbarColor = `${thumbColor || 'currentColor'} ${trackColor || 'transparent'}`;
+        this.el.setAttribute('data-scrollbar-css', '');
+    }
+
+    _restoreCss() {
+        if (!this._cssPrev) return;
+        this.scroller.style.scrollbarWidth = this._cssPrev.width;
+        this.scroller.style.scrollbarColor = this._cssPrev.color;
+        this._cssPrev = null;
+        this.el.removeAttribute('data-scrollbar-css');
+    }
 
     _axes() {
         const { axis } = this.options;
@@ -67,8 +102,8 @@ export default class Scrollbar {
         style.textContent =
             `${b}{position:relative;overflow:hidden}` +
             `${b}__content{overflow:auto;height:100%}` +
-            `${b}:not([data-scrollbar-disabled]) ${b}__content{scrollbar-width:none}` +
-            `${b}:not([data-scrollbar-disabled]) ${b}__content::-webkit-scrollbar{display:none}` +
+            `${b}:not([data-scrollbar-disabled]):not([data-scrollbar-css]) ${b}__content{scrollbar-width:none}` +
+            `${b}:not([data-scrollbar-disabled]):not([data-scrollbar-css]) ${b}__content::-webkit-scrollbar{display:none}` +
             `${b}__track--y,${b}__track--x{position:absolute}` +
             `${b}__track--y{top:0;right:0;bottom:0}` +
             `${b}__track--x{left:0;bottom:0;right:0}` +
@@ -94,6 +129,7 @@ export default class Scrollbar {
     }
 
     _bind() {
+        this._bound = true;
         this._scrollTarget().addEventListener('scroll', this._onScroll, { passive: true });
         if (typeof ResizeObserver !== 'undefined') {
             this._ro = new ResizeObserver(this._onResize);
@@ -105,6 +141,8 @@ export default class Scrollbar {
     }
 
     _unbind() {
+        if (!this._bound) return;
+        this._bound = false;
         this._scrollTarget().removeEventListener('scroll', this._onScroll);
         if (this._ro) this._ro.disconnect();
         else if (typeof window !== 'undefined') window.removeEventListener('resize', this._onResize);
@@ -183,6 +221,7 @@ export default class Scrollbar {
         this._unbind();
         Object.values(this._tracks).forEach(({ track }) => track.remove());
         this._tracks = {};
+        this._restoreCss();
     }
 
     disable() {
@@ -196,13 +235,11 @@ export default class Scrollbar {
         if (this._destroyed || !this._disabled) return;
         this._disabled = false;
         this.el.removeAttribute('data-scrollbar-disabled');
-        this._build();
-        this._bind();
-        this._render();
+        this._start();
     }
 
     _render() {
-        if (this._destroyed) return;
+        if (this._destroyed || this.options.mode === 'css') return;
         const { minThumbSize } = this.options;
         this._axes().forEach((axis) => {
             const { track, thumb } = this._tracks[axis];
@@ -221,8 +258,18 @@ export default class Scrollbar {
     update(newOptions = {}) {
         if (this._destroyed) return;
         const prevAxis = this.options.axis;
+        const prevMode = this.options.mode;
         this.options = { ...this.options, ...clean(newOptions) };
         if (this._disabled) return;
+        if (this.options.mode !== prevMode) {
+            this._teardown();
+            this._start();
+            return;
+        }
+        if (this.options.mode === 'css') {
+            this._applyCss();
+            return;
+        }
         if (this.options.axis !== prevAxis) {
             Object.values(this._tracks).forEach(({ track }) => track.remove());
             this._tracks = {};
