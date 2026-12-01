@@ -69,7 +69,7 @@ export default class Scrollbar {
     _size(axis) { return this.scroller[AXES[axis].size]; }
     _getPos(axis) { return this.scroller[AXES[axis].pos]; }
     _setPos(axis, v) {
-        if (this.page) window.scrollTo({ [axis === 'y' ? 'top' : 'left']: v });
+        if (this.page) window.scrollTo({ [axis === 'y' ? 'top' : 'left']: v, behavior: 'instant' });
         else this.scroller[AXES[axis].pos] = v;
     }
     _scrollTarget() { return this.page ? window : this.scroller; }
@@ -102,7 +102,24 @@ export default class Scrollbar {
         }
     }
 
+    // Style hooks for style.css: data attributes and inline CSS variables (colors only when set).
+    _applyHooks() {
+        const { style, autoHide, width, thumbColor, trackColor } = this.options;
+        const s = this.el.style;
+        this.el.setAttribute('data-scrollbar-style', style);
+        if (autoHide) this.el.setAttribute('data-scrollbar-autohide', 'true');
+        else this.el.removeAttribute('data-scrollbar-autohide');
+        [['--scrollbar-width', width == null ? null : `${width}px`], ['--scrollbar-thumb', thumbColor], ['--scrollbar-track', trackColor]]
+            .forEach(([k, v]) => (v ? s.setProperty(k, v) : s.removeProperty(k)));
+    }
+
+    _clearHooks() {
+        ['data-scrollbar-style', 'data-scrollbar-autohide', 'data-scrollbar-both'].forEach((a) => this.el.removeAttribute(a));
+        ['--scrollbar-width', '--scrollbar-thumb', '--scrollbar-track'].forEach((k) => this.el.style.removeProperty(k));
+    }
+
     _start() {
+        this._applyHooks();
         if (this.options.mode === 'css') {
             this._applyCss();
             return;
@@ -153,8 +170,10 @@ export default class Scrollbar {
             `${b}__track--y,${b}__track--x{position:absolute}` +
             `${b}__track--y{top:0;right:0;bottom:0}` +
             `${b}__track--x{left:0;bottom:0;right:0}` +
+            `[data-scrollbar-both]>${b}__track--y{bottom:calc(var(--scrollbar-width,8px) + 4px)}` +
+            `[data-scrollbar-both]>${b}__track--x{right:calc(var(--scrollbar-width,8px) + 4px)}` +
             `${b}__track--page{position:fixed;z-index:2147483000}` +
-            `${b}__thumb{position:absolute;top:0;left:0}` +
+            `${b}__thumb{position:absolute;top:0;left:0;touch-action:none}` +
             `${b}__track--y ${b}__thumb{width:100%}` +
             `${b}__track--x ${b}__thumb{height:100%}`;
         document.head.appendChild(style);
@@ -395,6 +414,7 @@ export default class Scrollbar {
         Object.values(this._tracks).forEach(({ track }) => track.remove());
         this._tracks = {};
         this._restoreCss();
+        this._clearHooks();
         this._showNative();
     }
 
@@ -415,18 +435,22 @@ export default class Scrollbar {
     _render() {
         if (this._destroyed || this.options.mode === 'css') return;
         const { minThumbSize } = this.options;
+        const shown = {};
         this._axes().forEach((axis) => {
             const { track, thumb } = this._tracks[axis];
             const client = this._client(axis);
             const size = this._size(axis);
             const overflow = hasOverflow(client, size);
             track.hidden = !overflow;
+            shown[axis] = overflow;
             const len = axis === 'y' ? track.clientHeight : track.clientWidth;
             const ts = thumbSize(client, size, len, minThumbSize);
             const off = thumbOffset(this._getPos(axis), client, size, len, ts);
             thumb.style[AXES[axis].dim] = `${ts}px`;
             thumb.style.transform = `${AXES[axis].move}(${off}px)`;
         });
+        if (shown.x && shown.y) this.el.setAttribute('data-scrollbar-both', 'true');
+        else this.el.removeAttribute('data-scrollbar-both');
     }
 
     update(newOptions = {}) {
@@ -440,6 +464,7 @@ export default class Scrollbar {
             this._start();
             return;
         }
+        this._applyHooks();
         if (this.options.mode === 'css') {
             this._applyCss();
             return;
