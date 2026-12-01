@@ -2,7 +2,7 @@
 
 Custom scrollbar for the web: native, CSS or smooth, vertical and horizontal. Vanilla JS, no runtime dependencies.
 
-[Repository](https://github.com/andresclua/scrollbar) · [Issues](https://github.com/andresclua/scrollbar/issues)
+[Live demo](https://scrollbarandres.netlify.app) · [Repository](https://github.com/andresclua/scrollbar) · [Issues](https://github.com/andresclua/scrollbar/issues)
 
 ## Installation
 
