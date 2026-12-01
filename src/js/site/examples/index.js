@@ -1,5 +1,6 @@
 // Example modules register themselves with defineExample() when imported. Tasks 10-11: add imports below, in display order.
 // -- EXAMPLE IMPORTS (start) --
+import './gallery-x.js';
 // -- EXAMPLE IMPORTS (end) --
 
 export { mountExamples } from './registry.js';

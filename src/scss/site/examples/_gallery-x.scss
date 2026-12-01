@@ -1,0 +1,224 @@
+// Horizontal gallery: a night-festival catalogue. Its own world regardless of the site's light/dark mode.
+.c--gallery-x {
+    --gx-bg: #14110f;
+    --gx-ink: #f3ead9;
+    --gx-ink-2: #b9ad97;
+    --gx-accent: #e8573a;
+    --gx-gutter: clamp(1rem, 3vw, 1.75rem);
+    --scrollbar-thumb: #e8573a;
+    --scrollbar-thumb-hover: #ff7a5c;
+    --scrollbar-track: rgb(243 234 217 / 0.12);
+
+    position: relative;
+    overflow: hidden;
+    border-radius: var(--radius);
+    background:
+        radial-gradient(ellipse 60% 80% at 85% -10%, rgb(232 87 58 / 0.18), transparent 70%),
+        var(--gx-bg);
+    color: var(--gx-ink);
+    color-scheme: dark;
+
+    // Film-strip perforations along the top and bottom edges.
+    &::before,
+    &::after {
+        content: '';
+        position: absolute;
+        left: 0;
+        right: 0;
+        height: 10px;
+        background: radial-gradient(circle at 50% 50%, rgb(243 234 217 / 0.13) 0 2.5px, transparent 3px) 0 0 / 16px 10px repeat-x;
+        pointer-events: none;
+    }
+
+    &::before { top: 4px; }
+    &::after { bottom: 4px; }
+
+    &__masthead {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: flex-end;
+        justify-content: space-between;
+        gap: var(--space-2);
+        padding: calc(var(--space-3) + 6px) var(--gx-gutter) var(--space-2);
+        border-bottom: 1px solid rgb(243 234 217 / 0.14);
+    }
+
+    &__festival {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: baseline;
+        gap: 0.25rem 0.9rem;
+    }
+
+    &__logo {
+        font: italic 600 clamp(1.6rem, 3.6vw, 2.2rem) / 1 'Iowan Old Style', 'Palatino Linotype', Palatino, Georgia, serif;
+        letter-spacing: -0.02em;
+        color: var(--gx-ink);
+    }
+
+    &__edition {
+        font: 500 var(--fs-xs) / 1.3 var(--font-mono);
+        letter-spacing: 0.08em;
+        text-transform: uppercase;
+        color: var(--gx-ink-2);
+    }
+
+    &__controls {
+        display: flex;
+        align-items: center;
+        gap: 0.5rem;
+    }
+
+    &__count {
+        margin-right: 0.5rem;
+        font: 400 var(--fs-xs) var(--font-mono);
+        font-variant-numeric: tabular-nums;
+        color: var(--gx-ink-2);
+
+        b {
+            font-weight: 500;
+            color: var(--gx-ink);
+        }
+    }
+
+    &__btn {
+        display: grid;
+        place-items: center;
+        width: 2.5rem;
+        height: 2.5rem;
+        padding: 0;
+        border: 1px solid rgb(243 234 217 / 0.3);
+        border-radius: 50%;
+        background: transparent;
+        color: var(--gx-ink);
+        cursor: pointer;
+        transition: background-color 0.15s ease, border-color 0.15s ease, color 0.15s ease;
+
+        &:hover:not(:disabled) {
+            background: var(--gx-accent);
+            border-color: var(--gx-accent);
+            color: #160b07;
+        }
+
+        &:disabled {
+            opacity: 0.35;
+            cursor: default;
+        }
+
+        &:focus-visible {
+            outline: 2px solid var(--gx-ink);
+            outline-offset: 2px;
+        }
+    }
+
+    &__scroller {
+        // The thin bar sits in the reserved strip under the row, inset like the cards.
+        .c--scrollbar-a__track--x {
+            left: var(--gx-gutter);
+            right: var(--gx-gutter);
+            bottom: 1.4rem;
+        }
+    }
+
+    &__content {
+        position: relative;
+        overflow-y: hidden;
+        scroll-snap-type: x mandatory;
+        scroll-padding-inline: var(--gx-gutter);
+        overscroll-behavior-x: contain;
+        padding: var(--space-3) var(--gx-gutter) 3.2rem;
+
+        &:focus-visible {
+            outline: 2px solid var(--gx-accent);
+            outline-offset: -4px;
+            border-radius: var(--radius);
+        }
+    }
+
+    &--free &__content {
+        scroll-snap-type: none;
+    }
+
+    &__row {
+        display: flex;
+        gap: clamp(0.9rem, 2vw, 1.4rem);
+        width: max-content;
+        margin: 0;
+        padding: 0;
+        list-style: none;
+    }
+
+    &__card {
+        position: relative;
+        flex: none;
+        width: clamp(14rem, 64vw, 18rem);
+        aspect-ratio: 300 / 420;
+        overflow: hidden;
+        scroll-snap-align: start;
+        background: var(--p-bg);
+        color: var(--p-ink);
+        box-shadow: 0 1px 0 rgb(255 255 255 / 0.06) inset, 0 22px 40px -24px #000;
+    }
+
+    &__art {
+        position: absolute;
+        inset: 0;
+        width: 100%;
+        height: 100%;
+        display: block;
+    }
+
+    &__type {
+        position: absolute;
+        left: 0;
+        right: 0;
+        bottom: 0;
+        height: 28.6%; // the flat 120/420 band under the art
+        display: flex;
+        flex-direction: column;
+        justify-content: flex-end;
+        gap: 0.2rem;
+        padding: 0.8rem 1rem 0.9rem;
+        border-top: 2px solid var(--p-accent);
+    }
+
+    &__meta {
+        display: flex;
+        justify-content: space-between;
+        font: 500 0.6875rem / 1.2 var(--font-mono);
+        letter-spacing: 0.06em;
+        text-transform: uppercase;
+        opacity: 0.85;
+        margin-bottom: auto;
+    }
+
+    &__title {
+        font: 600 clamp(1.05rem, 1.6vw, 1.3rem) / 1.05 var(--font-ui);
+        letter-spacing: -0.025em;
+        text-transform: uppercase;
+        text-wrap: balance;
+    }
+
+    &__credit {
+        font: italic 400 0.8125rem / 1.2 'Iowan Old Style', 'Palatino Linotype', Palatino, Georgia, serif;
+        opacity: 0.85;
+    }
+
+    &__hint {
+        padding: 0 var(--gx-gutter) calc(var(--space-2) + 8px);
+        margin-top: -0.6rem;
+        font: 400 var(--fs-xs) / 1.5 var(--font-mono);
+        color: var(--gx-ink-2);
+
+        kbd {
+            display: inline-block;
+            min-width: 1.5em;
+            padding: 0 0.3em;
+            border: 1px solid rgb(243 234 217 / 0.3);
+            border-radius: 3px;
+            font: inherit;
+            text-align: center;
+            color: var(--gx-ink);
+        }
+    }
+}
