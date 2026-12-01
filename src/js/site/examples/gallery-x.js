@@ -144,8 +144,6 @@ defineExample({
             });
             if (!hit) return;
             e.preventDefault();
-            // A simulated body instance (Smooth page scroll example) listens on window and ignores defaultPrevented.
-            e.stopPropagation();
             dir = Math.sign(hit.x - (target ?? content.scrollLeft));
             go(hit.x);
         };
