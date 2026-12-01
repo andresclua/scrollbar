@@ -11,6 +11,11 @@ const make = () => {
     mockLayout(sc, { clientHeight: 200, scrollHeight: 1000, clientWidth: 200, scrollWidth: 1000 });
     return { el, sc };
 };
+// True when the injected rule hides the native bar of el's __content.
+const hides = (el) => {
+    const css = document.head.querySelector('style[data-scrollbar-base]').textContent;
+    return el.querySelector('.c--scrollbar-a__content').matches(/(?:^|\})([^{}]+)\{scrollbar-width:none\}/.exec(css)[1]);
+};
 const ptr = (target, type, o = {}) => target.dispatchEvent(new MouseEvent(type, { bubbles: true, ...o }));
 
 beforeEach(() => { restore = mockTrackLength(200); vi.useFakeTimers(); });
@@ -114,11 +119,16 @@ describe('enable / disable', () => {
         sc.dispatchEvent(new Event('scroll'));
         expect(onScroll).toHaveBeenCalledTimes(1);
     });
-    it('base css only hides the native bar when not disabled', () => {
-        const { el } = make();
-        new Scrollbar({ element: el });
+    it('base css only hides the native bar while an instance is active (not disabled)', () => {
+        const { el, sc } = make();
+        const sb = new Scrollbar({ element: el });
         const css = document.head.querySelector('style[data-scrollbar-base]').textContent;
-        expect(css).toContain(':not([data-scrollbar-disabled])');
+        const sel = /(?:^|\})([^{}]+)\{scrollbar-width:none\}/.exec(css)[1];
+        expect(sel).toContain('[data-scrollbar-style]');
+        expect(sel).toContain('>');
+        expect(sc.matches(sel)).toBe(true);
+        sb.disable();
+        expect(sc.matches(sel)).toBe(false);
     });
     it('destroy after disable does not throw and calls onDestroy once', () => {
         const { el } = make();
@@ -134,15 +144,15 @@ describe('destroy restores native bar', () => {
     it('destroyed element matches the native-bar-visible state', () => {
         const { el } = make();
         const sb = new Scrollbar({ element: el });
-        expect(el.matches(':not([data-scrollbar-disabled])')).toBe(true);
+        expect(hides(el)).toBe(true);
         sb.destroy();
-        expect(el.matches(':not([data-scrollbar-disabled])')).toBe(false);
+        expect(hides(el)).toBe(false);
     });
     it('a new instance after destroy hides the native bar again', () => {
         const { el } = make();
         new Scrollbar({ element: el }).destroy();
         new Scrollbar({ element: el });
-        expect(el.matches(':not([data-scrollbar-disabled])')).toBe(true);
+        expect(hides(el)).toBe(true);
         expect(el.querySelectorAll('.c--scrollbar-a__track--y').length).toBe(1);
     });
     it('a replacement instance clears the attribute', () => {

@@ -23,8 +23,8 @@ describe('layout style', () => {
         const sb = new Scrollbar({ element: make() });
         expect(sb.active).toBe(false);
         const css = layout('c--scrollbar-a')[0].textContent.replace(/\s/g, '');
-        expect(css).toContain('.c--scrollbar-a{position:relative;overflow:hidden}'.replace(/\s/g, ''));
-        expect(css).toContain('.c--scrollbar-a__content{overflow:auto;height:100%}'.replace(/\s/g, ''));
+        expect(css).toContain(':where(.c--scrollbar-a){position:relative;overflow:hidden;');
+        expect(css).toMatch(/:where\(\.c--scrollbar-a__content\)\{[^}]*overflow:auto/);
         expect(css).not.toContain('scrollbar-width');
         expect(css).not.toContain('::-webkit-scrollbar');
         expect(document.head.querySelector('style[data-scrollbar-base]')).toBeNull();
@@ -48,8 +48,8 @@ describe('layout style', () => {
         new Scrollbar({ element: make('x', 'c'), baseClass: 'x' });
         expect(layout().length).toBe(2);
         const css = layout('x')[0].textContent;
-        expect(css).toContain('.x{');
-        expect(css).toContain('.x__content{');
+        expect(css).toContain(':where(.x){');
+        expect(css).toContain(':where(.x__content){');
     });
     it('page mode injects no layout style', () => {
         const p = mockPage();
@@ -65,7 +65,25 @@ describe('layout style', () => {
         sb.destroy();
         expect(el.hasAttribute('data-scrollbar-disabled')).toBe(true);
         const hide = document.head.querySelector('style[data-scrollbar-base]').textContent;
-        expect(hide).toContain(':not([data-scrollbar-disabled])');
-        expect(layout('c--scrollbar-a')[0].textContent).toContain('__content{overflow:auto');
+        const sel = /(?:^|\})([^{}]+)\{scrollbar-width:none\}/.exec(hide)[1];
+        expect(el.firstElementChild.matches(sel)).toBe(false);
+        expect(layout('c--scrollbar-a')[0].textContent).toMatch(/__content\)\{[^}]*overflow:auto/);
+    });
+    it('has zero specificity so developer rules on the same classes win', () => {
+        new Scrollbar({ element: make() });
+        const css = layout('c--scrollbar-a')[0].textContent;
+        // every selector of the layout style is wrapped in :where()
+        css.match(/[^{}]+(?=\{)/g).forEach((sel) => expect(sel.startsWith(':where(')).toBe(true));
+    });
+    it('lets a max-height container scroll: flex column with a shrinkable content', () => {
+        new Scrollbar({ element: make() });
+        const css = layout('c--scrollbar-a')[0].textContent;
+        const rule = (sel) => new RegExp(`${sel.replace(/[().]/g, '\\$&')}\\{([^}]*)\\}`).exec(css)[1];
+        const box = rule(':where(.c--scrollbar-a)');
+        expect(box).toContain('display:flex');
+        expect(box).toContain('flex-direction:column');
+        const inner = rule(':where(.c--scrollbar-a__content)');
+        expect(inner).toContain('flex:1 1 auto');
+        expect(inner).toContain('min-height:0');
     });
 });

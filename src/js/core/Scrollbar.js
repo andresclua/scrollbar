@@ -165,7 +165,11 @@ export default class Scrollbar {
         const b = `.${baseClass}`;
         const style = document.createElement('style');
         style.setAttribute('data-scrollbar-layout', baseClass);
-        style.textContent = `${b}{position:relative;overflow:hidden}${b}__content{overflow:auto;height:100%}`;
+        // :where() keeps these at zero specificity so any developer rule on the same classes wins. The flex column
+        // lets __content fill a container sized with height OR max-height (height:100% alone needs a definite height).
+        style.textContent =
+            `:where(${b}){position:relative;overflow:hidden;display:flex;flex-direction:column}` +
+            `:where(${b}__content){flex:1 1 auto;min-height:0;height:100%;overflow:auto}`;
         document.head.appendChild(style);
     }
 
@@ -176,8 +180,10 @@ export default class Scrollbar {
         const style = document.createElement('style');
         style.setAttribute('data-scrollbar-base', baseClass);
         style.textContent =
-            `${b}:not([data-scrollbar-disabled]):not([data-scrollbar-css]) ${b}__content{scrollbar-width:none}` +
-            `${b}:not([data-scrollbar-disabled]):not([data-scrollbar-css]) ${b}__content::-webkit-scrollbar{display:none}` +
+            // Keyed on data-scrollbar-style (set only while an instance is active) with a child combinator, so
+            // uninstantiated, disabled, destroyed, css-mode and nested containers keep their native bar.
+            `${b}[data-scrollbar-style]:not([data-scrollbar-css])>${b}__content{scrollbar-width:none}` +
+            `${b}[data-scrollbar-style]:not([data-scrollbar-css])>${b}__content::-webkit-scrollbar{display:none}` +
             `${b}__track--y,${b}__track--x{position:absolute}` +
             `${b}__track--y{top:0;right:0;bottom:0}` +
             `${b}__track--x{left:0;bottom:0;right:0}` +
