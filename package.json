@@ -60,7 +60,8 @@
         "dev:site": "vite --config vite.config.site.js",
         "build": "vite build",
         "build:site": "vite build --config vite.config.site.js",
-        "test": "vitest run"
+        "test": "vitest run",
+        "prepublishOnly": "npm run build && npm test"
     },
     "devDependencies": {
         "fflate": "^0.8.3",

@@ -1,7 +1,7 @@
 import { describe, it, expect, beforeAll, afterAll } from 'vitest';
 import * as sass from 'sass';
 import { execFileSync } from 'node:child_process';
-import { mkdtempSync, mkdirSync, rmSync, readFileSync, readdirSync, existsSync, statSync } from 'node:fs';
+import { mkdtempSync, mkdirSync, rmSync, readFileSync, readdirSync, existsSync, statSync, realpathSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join, resolve, relative } from 'node:path';
 import { SKILL_FILES } from '../src/js/site/skill-zip.js';
@@ -68,9 +68,18 @@ describe('packed package', () => {
         expect(packed).toEqual(Object.keys(SKILL_FILES).map((k) => `skill/${k}`).sort());
     });
 
-    it('leaks nothing from src, docs, tests, .superpowers or node_modules', () => {
-        const leaked = files.filter((f) => /^(src|docs|tests|\.superpowers|node_modules)\//.test(f));
-        expect(leaked).toEqual([]);
+    it('packs only the allowlisted top-level entries, and scss/ and skill/ equal the disk', () => {
+        const top = [...new Set(files.map((f) => f.split('/')[0]))].sort();
+        expect(top).toEqual(['LICENSE', 'dist', 'package.json', 'readme.md', 'scss', 'skill']);
+        const scssPacked = files.filter((f) => f.startsWith('scss/')).sort();
+        expect(scssPacked).toEqual(walk(resolve(ROOT, 'scss')).map((f) => `scss/${f}`).sort());
+        const skillPacked = files.filter((f) => f.startsWith('skill/')).sort();
+        expect(skillPacked).toEqual(walk(resolve(ROOT, 'skill')).map((f) => `skill/${f}`).sort());
+    });
+
+    it('has a prepublishOnly script that builds and tests, and no prepack', () => {
+        expect(pkgJson.scripts.prepublishOnly).toBe('npm run build && npm test');
+        expect(pkgJson.scripts.prepack).toBeUndefined();
     });
 
     it('has every exports target in the tarball', () => {
@@ -118,6 +127,20 @@ describe('packed package used as a consumer', () => {
         for (const code of blocks) {
             expect(sass.compileString(code, { loadPaths: [nm] }).css.length, code.slice(0, 50)).toBeGreaterThan(0);
         }
+    });
+
+    it('resolves every public entry through the package exports from the consumer folder', () => {
+        const run = (code, type) => execFileSync(process.execPath, type ? ['--input-type=module', '-e', code] : ['-e', code], { cwd: tmp }).toString().trim();
+        const esm = run("const m = await import('@andresclua/scrollbar'); console.log(typeof m.default);", true);
+        expect(esm).toBe('function');
+        const cjs = run("const m = require('@andresclua/scrollbar'); console.log(typeof (m.default || m));");
+        expect(cjs).toBe('function');
+        const resolved = JSON.parse(run(`console.log(JSON.stringify(['style.css', 'themes.css', 'scss', 'package.json'].map((p) => require.resolve('@andresclua/scrollbar/' + p))))`));
+        const real = realpathSync(pkgDir);
+        const rel = resolved.map((p) => relative(real, realpathSync(p)).split('\\').join('/'));
+        expect(rel).toEqual(['dist/style.css', 'dist/themes.css', 'scss/_index.scss', 'package.json']);
+        const { css } = sass.compileString("@use '@andresclua/scrollbar/scss/themes';", { loadPaths: [nm] });
+        expect(css).toContain('[data-scrollbar-theme=neon]');
     });
 
     it('imports the ES build in plain Node (SSR-safe) and requires the UMD build', () => {
