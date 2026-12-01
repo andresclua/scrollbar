@@ -24,7 +24,7 @@ export default defineConfig({
         name: 'Scrollbar',
         cssFileName: 'style',
         formats: ['es', 'umd'],
-        fileName: (format) => `Scrollbar.${format}.js`,
+        fileName: (format) => (format === 'umd' ? 'Scrollbar.umd.cjs' : 'Scrollbar.es.js'),
       },
       outDir,
       emptyOutDir: true,

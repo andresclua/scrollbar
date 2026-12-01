@@ -40,6 +40,8 @@ const scrollbar = new Scrollbar({
 scrollbar.scrollTo({ y: 400 }, true);
 ```
 
+CommonJS works too: `const Scrollbar = require('@andresclua/scrollbar');` returns the class itself (no `.default`).
+
 `style.css` is optional. Without it the bars still work, they just have no colors or sizes (see [Styling](#styling)). The JS injects the layout rules it needs on its own.
 
 ### Whole page

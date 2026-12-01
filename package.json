@@ -4,7 +4,7 @@
     "version": "1.0.0",
     "description": "Custom scrollbar for the web: native, CSS or smooth (eased wheel), vertical and horizontal, with a page mode. Vanilla JS, no dependencies.",
     "type": "module",
-    "main": "./dist/Scrollbar.umd.js",
+    "main": "./dist/Scrollbar.umd.cjs",
     "module": "./dist/Scrollbar.es.js",
     "types": "./dist/index.d.ts",
     "sideEffects": [
@@ -14,9 +14,10 @@
         ".": {
             "types": "./dist/index.d.ts",
             "import": "./dist/Scrollbar.es.js",
-            "require": "./dist/Scrollbar.umd.js"
+            "require": "./dist/Scrollbar.umd.cjs"
         },
-        "./style.css": "./dist/style.css"
+        "./style.css": "./dist/style.css",
+        "./package.json": "./package.json"
     },
     "files": [
         "dist"
