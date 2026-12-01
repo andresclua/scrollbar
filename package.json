@@ -1,0 +1,32 @@
+{
+    "name": "@andresclua/scrollbar",
+    "private": false,
+    "version": "0.1.0",
+    "description": "Custom scrollbar for the web: native, CSS or smooth, vertical and horizontal",
+    "type": "module",
+    "main": "./dist/Scrollbar.umd.js",
+    "module": "./dist/Scrollbar.es.js",
+    "exports": {
+        ".": {
+            "import": "./dist/Scrollbar.es.js",
+            "require": "./dist/Scrollbar.umd.js"
+        }
+    },
+    "files": [
+        "dist"
+    ],
+    "keywords": ["scrollbar", "custom-scrollbar", "smooth-scroll", "scroll", "dom", "javascript", "ui"],
+    "scripts": {
+        "dev": "vite",
+        "dev:site": "vite --config vite.config.site.js",
+        "build": "vite build",
+        "build:site": "vite build --config vite.config.site.js",
+        "test": "vitest run"
+    },
+    "devDependencies": {
+        "jsdom": "^25.0.1",
+        "sass": "^1.80.6",
+        "vite": "^5.4.10",
+        "vitest": "^2.1.4"
+    }
+}
