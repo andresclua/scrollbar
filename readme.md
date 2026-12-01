@@ -1,0 +1,207 @@
+# @andresclua/scrollbar
+
+Custom scrollbar for the web: native, CSS or smooth, vertical and horizontal. Vanilla JS, no runtime dependencies.
+
+**Live site:** TODO: site URL · [Repository](https://github.com/andresclua/scrollbar) · [Issues](https://github.com/andresclua/scrollbar/issues)
+
+## Installation
+
+```bash
+npm install @andresclua/scrollbar
+```
+
+## Quick Start
+
+A container with the `c--scrollbar-a` class and one `c--scrollbar-a__content` child. The container needs a size (a height for `axis: 'y'`, a width for `axis: 'x'`). The library creates the tracks and thumbs for you.
+
+```html
+<div class="c--scrollbar-a" style="height: 320px">
+  <div class="c--scrollbar-a__content">
+    <p>Long content...</p>
+  </div>
+</div>
+```
+
+```js
+import Scrollbar from '@andresclua/scrollbar';
+import '@andresclua/scrollbar/style.css'; // optional default look
+
+const scrollbar = new Scrollbar({
+  element: '.c--scrollbar-a',
+  mode: 'native',
+  axis: 'y',
+  style: 'pill',
+  autoHide: true,
+  onInit(el) {},
+  onScroll({ x, y, progressX, progressY }, el) {},
+  onDestroy(el) {},
+});
+
+scrollbar.scrollTo({ y: 400 }, true);
+```
+
+`style.css` is optional. Without it the bars still work, they just have no colors or sizes (see [Styling](#styling)). The JS injects the layout rules it needs on its own.
+
+### Whole page
+
+Pass `body` (or `document.body`, or `document.documentElement`) as `element`. No markup is needed.
+
+```js
+const page = new Scrollbar({
+  element: 'body',
+  mode: 'simulated',
+  style: 'thin',
+  autoHide: true,
+});
+```
+
+See [Page mode](#page-mode).
+
+## Modes
+
+| Mode        | What it does | Use it when |
+| ----------- | ------------ | ----------- |
+| `native`    | Hides the native bar and draws a thumb that follows the real scroll position. Scrolling itself is untouched, so keyboard, wheel, touchpad, anchors and find-in-page behave as usual. The thumb can be dragged. | You want a custom look and nothing else. This is the default. |
+| `css`       | Keeps the native bar and only styles it, through `scrollbar-width` and `scrollbar-color` (with a `::-webkit-scrollbar` fallback in `style.css`). No tracks, no scroll listener: `onScroll` never fires. | You want the lightest option and are fine with what browsers allow. |
+| `simulated` | Same as `native`, plus eased wheel scrolling (`lerp`). It moves the real scroll position every frame, it does not use transforms. | You want smooth wheel scrolling without giving up native behavior. |
+
+## Options
+
+| Option           | Type                              | Default                         | Description |
+| ---------------- | --------------------------------- | ------------------------------- | ----------- |
+| `element`        | `string \| HTMLElement`           | required                        | Container or selector. `body` / `document.body` / `document.documentElement` enables page mode. Throws if not found. |
+| `mode`           | `'native' \| 'css' \| 'simulated'` | `'native'`                      | See [Modes](#modes). |
+| `axis`           | `'y' \| 'x' \| 'both'`            | `'y'`                           | Axis to decorate. |
+| `style`          | `'pill' \| 'thin' \| 'rail'`      | `'pill'`                        | Visual variant (needs `style.css`). In `css` mode `thin` maps to `scrollbar-width: thin`. |
+| `autoHide`       | `boolean`                         | `false`                         | Fade the bar out when idle. |
+| `autoHideDelay`  | `number` (ms)                     | `800`                           | Inactivity before the bar hides. |
+| `width`          | `number` (px)                     | `8`                             | Bar width. Sets `--scrollbar-width` inline on the container. |
+| `minThumbSize`   | `number` (px)                     | `32`                            | Minimum thumb length. |
+| `thumbColor`     | `string \| null`                  | `null`                          | Thumb color. `null` uses the `--scrollbar-thumb` CSS variable. |
+| `trackColor`     | `string \| null`                  | `null`                          | Track color. `null` uses the `--scrollbar-track` CSS variable. |
+| `lerp`           | `number` (0 to 1)                 | `0.1`                           | Smoothing factor for wheel scrolling and animated `scrollTo`. Values outside `(0, 1]` fall back to `0.1`. |
+| `disableTouch`   | `boolean`                         | `true`                          | Do not initialize on coarse-pointer (touch) devices. |
+| `baseClass`      | `string`                          | `'c--scrollbar-a'`              | Base BEM class of the container. |
+| `activeClass`    | `string`                          | `'c--scrollbar-a--is-active'`   | Added to the container while scrolling (removed after `autoHideDelay`). |
+| `draggingClass`  | `string`                          | `'c--scrollbar-a--is-dragging'` | Added to the container while dragging a thumb. |
+| `onInit`         | `Function \| null`                | `null`                          | Called after initialization with `(el)`. |
+| `onScroll`       | `Function \| null`                | `null`                          | Called on every scroll with `(position, el)`. |
+| `onDestroy`      | `Function \| null`                | `null`                          | Called after `destroy()` with `(el)`. |
+
+Options passed as `undefined` are ignored and keep their default.
+
+## Methods
+
+| Method                   | Description |
+| ------------------------ | ----------- |
+| `update(newOptions = {})` | Merge new options and re-render. Also call `update({})` after injecting content (see [Known behaviors](#known-behaviors)). Changing `mode` rebuilds the instance; changing `axis` rebuilds the tracks. |
+| `scrollTo({ x, y }, smooth = false)` | Scroll to a position in px, clamped to the scrollable range. With `smooth = true` it eases using `lerp`. Axes you leave out are not touched. |
+| `disable()`              | Remove tracks, listeners and inline hooks, and show the native bar again. The instance is kept. |
+| `enable()`               | Re-enable after `disable()`. |
+| `destroy()`              | Tear everything down and call `onDestroy`. Calling it again does nothing. |
+| `active`                 | Property, `boolean`. `false` when the instance is inert (touch device with `disableTouch: true`). |
+
+## Callbacks
+
+```js
+new Scrollbar({
+  element: '.c--scrollbar-a',
+  onInit(el) {
+    // el is the container (or body in page mode)
+  },
+  onScroll({ x, y, progressX, progressY }, el) {
+    // x, y: scroll offsets in px
+    // progressX, progressY: 0 to 1
+  },
+  onDestroy(el) {},
+});
+```
+
+`onScroll` payload:
+
+| Field       | Description |
+| ----------- | ----------- |
+| `x`, `y`    | Current scroll offset in px. |
+| `progressX`, `progressY` | Scroll progress from 0 to 1. `0` for an axis that is not enabled by `axis`. |
+
+## Styling
+
+`style.css` is optional and styles the default class names. Everything is driven by CSS variables, so you can theme it from your own stylesheet.
+
+| Variable                  | Default (in `:root`)           | Purpose |
+| ------------------------- | ------------------------------ | ------- |
+| `--scrollbar-width`       | `8px`                          | Bar thickness. |
+| `--scrollbar-thumb`       | `rgba(128, 128, 128, 0.55)`    | Thumb color. |
+| `--scrollbar-thumb-hover` | `rgba(128, 128, 128, 0.8)`     | Thumb color on hover and while dragging. |
+| `--scrollbar-radius`      | `999px`                        | Corner radius of track and thumb. |
+| `--scrollbar-track`       | none (falls back to `transparent`) | Track color. Has no `:root` default on purpose, so it can win over the `rail` look. |
+| `--scrollbar-track-rail`  | `rgba(128, 128, 128, 0.18)` (fallback value) | Track color for the `rail` style only. Used when `--scrollbar-track` is not set. |
+
+```css
+.my-panel {
+  --scrollbar-width: 10px;
+  --scrollbar-thumb: #6d5dfc;
+  --scrollbar-thumb-hover: #4a3fd1;
+  --scrollbar-track: rgba(109, 93, 252, 0.12);
+}
+```
+
+- **`style`**: `pill` (default, fully rounded thumb), `thin` (half the width), `rail` (visible track background).
+- **`thumbColor` / `trackColor`**: when `null` the CSS variables decide. When set, the option writes `--scrollbar-thumb` / `--scrollbar-track` inline on the container.
+- **`width` vs `--scrollbar-width`**: the option sets the variable inline on the container, so it wins over values from a stylesheet. The default is `8`, so the inline value is present unless you pass `width: null`; pass `null` if you want to size the bar from CSS only.
+- **Custom `baseClass`**: `style.css` only targets `c--scrollbar-a`. If you change `baseClass`, you get layout and bar hiding from the JS but no default styling: write your own rules for `__track--y`, `__track--x` and `__thumb`.
+- **Hooks you can style**: `data-scrollbar-style`, `data-scrollbar-autohide`, `data-scrollbar-css` on the container, and the active and dragging classes.
+
+## Page mode
+
+`element: 'body'` (or `document.body`, `document.documentElement`) decorates the page scrollbar. The tracks are `position: fixed` and appended to `body`, the native bar is hidden with an injected `html` rule, and classes, hooks and callbacks live on the element you passed. Scroll position is read from `document.scrollingElement` and written with `window.scrollTo`. Page mode needs no `c--scrollbar-a__content` child.
+
+Creating a second page instance on the same element replaces the first one (the previous one is destroyed).
+
+In `simulated` page mode the wheel handler leaves the browser alone when the wheel started inside a nested scroller that can still scroll in that direction, or inside a modal dialog.
+
+## Compatibility
+
+If something is missing, the page keeps its native scrollbar.
+
+| Feature | When it is missing |
+| ------- | ------------------ |
+| `ResizeObserver` | Sizes are recalculated on window `resize` and on `update({})`. |
+| `scrollbar-width` / `scrollbar-color` | `css` mode falls back to `::-webkit-scrollbar` rules (they live in `style.css`). |
+| Touch devices (`pointer: coarse`) | Inert by default (`disableTouch: true`). Page mode therefore does not act on touch. |
+| `prefers-reduced-motion: reduce` | `simulated` turns off wheel easing and scrolls natively; `scrollTo(..., true)` becomes instant. |
+| Server-side rendering | Importing is safe. `window` and `document` are only used in the constructor. |
+
+## SSR
+
+The module does not touch `window` or `document` at import time. Create instances only on the client (for example in `onMounted`, `useEffect` or after `DOMContentLoaded`). `import '@andresclua/scrollbar/style.css'` is a plain CSS import and needs a bundler or an equivalent loader.
+
+## Accessibility
+
+- Scrolling stays native in `native` and `css` modes. Keyboard, anchors, find-in-page and assistive technologies keep working. `simulated` only eases the wheel and leaves everything else native.
+- The thumbs are `aria-hidden` and are not focusable. They are a visual and pointer affordance only.
+- Wheel easing and animated `scrollTo` respect `prefers-reduced-motion`, and the style transitions are turned off under it.
+- Give the scrolling area a name and make it reachable by keyboard if it has no focusable content, for example `tabindex="0"`, `role="region"` and `aria-label` on `c--scrollbar-a__content`.
+
+## Known behaviors
+
+- **Tracks are overlays.** They do not reserve space. If the bar overlapping content matters, add padding to your content.
+- **`onScroll` progress is 0 for an axis not enabled by `axis`.** `x` and `y` are always the real offsets.
+- **Touch devices.** With `disableTouch: true` (the default) the instance is inert: `active === false`, native scrolling, the layout CSS still applies, `scrollTo`, `update`, `enable`, `disable` and `destroy` are no-ops, and `onInit` is not called.
+- **No public `disabled` getter.** Track your own state if you need it.
+- **`update()` does not observe added children.** After injecting content, call `update({})`.
+- **`scrollTo(..., true)` honors `prefers-reduced-motion`.** With the preference on, it scrolls instantly.
+- **CSS scroll-snap fights the animation.** Mandatory `scroll-snap-type` pulls the position back during the eased `scrollTo` animation. Turn snap off while animating, as the gallery example on the site does.
+- **`simulated` wheel handling.** It honors `defaultPrevented`, skips nested scrollers that still have room, respects `overscroll-behavior: contain | none` on nested scrollers that overflow, and ignores wheel events inside modal dialogs. Ctrl+wheel (zoom) is left alone.
+- **`simulated` does not use transforms.** It animates the real scroll position, so `position: sticky`, anchors and keyboard scrolling keep working.
+- **`destroy()` leaves the native bar visible.** The layout style stays in the document and keeps `overflow: auto` on `__content`, so the content remains scrollable with the native bar. The container still has `overflow: hidden` from that same style.
+- **`css` mode** applies `scrollbar-width` and `scrollbar-color` inline on the scroller (`html` in page mode) and uses the `::-webkit-scrollbar` fallback from `style.css` where those properties are not supported. Inline values are restored on `disable()`, `destroy()` and when switching mode.
+- **One instance per element.** Creating a new instance on an element that already has one (container or page mode) destroys the old one.
+
+## TypeScript
+
+Types ship with the package (`dist/index.d.ts`): `ScrollbarOptions`, `ScrollbarPosition` and the `Scrollbar` class.
+
+## License
+
+TODO: license (not set yet).
