@@ -140,6 +140,74 @@ describe('page mode', () => {
         Object.defineProperty(d, 'scrollTop', { configurable: true, get: () => 400 });
         expect(wheel(document.getElementById('p'), { deltaY: 100 })).toHaveBeenCalled();
     });
+    describe('wheel: overscroll-behavior and modal dialogs', () => {
+        const setup = (cssFor) => {
+            document.body.innerHTML = '<div id="d" style="overflow:auto"><p id="p"></p></div>';
+            const d = document.getElementById('d');
+            mockLayout(d, { clientHeight: 100, scrollHeight: 500, clientWidth: 100, scrollWidth: 500 });
+            Object.defineProperty(d, 'scrollTop', { configurable: true, get: () => 400 });
+            Object.defineProperty(d, 'scrollLeft', { configurable: true, get: () => 400 });
+            const real = window.getComputedStyle.bind(window);
+            const calls = [];
+            vi.spyOn(window, 'getComputedStyle').mockImplementation((n) => {
+                calls.push(n);
+                return n === d ? { overflow: 'auto', overflowX: 'auto', overflowY: 'auto', ...cssFor } : real(n);
+            });
+            new Scrollbar({ element: 'body', mode: 'simulated' });
+            return { d, calls, p: document.getElementById('p') };
+        };
+        it.each(['contain', 'none'])('does not chain from a nested scroller at its end with overscroll-behavior-y: %s', (v) => {
+            const { p } = setup({ overscrollBehaviorY: v });
+            const spy = wheel(p, { deltaY: 100 });
+            expect(spy).not.toHaveBeenCalled();
+            expect(queue.size).toBe(0);
+            flush();
+            expect(page.pos.top).toBe(0);
+        });
+        it('still chains to the page with overscroll-behavior-y: auto', () => {
+            const { p } = setup({ overscrollBehaviorY: 'auto' });
+            expect(wheel(p, { deltaY: 100 })).toHaveBeenCalled();
+        });
+        it('falls back to the overscroll-behavior shorthand', () => {
+            const { p } = setup({ overscrollBehavior: 'contain' });
+            expect(wheel(p, { deltaY: 100 })).not.toHaveBeenCalled();
+        });
+        it('uses the -x value for a horizontal wheel', () => {
+            const { p } = setup({ overscrollBehaviorX: 'contain', overscrollBehaviorY: 'auto' });
+            expect(wheel(p, { deltaX: 100 })).not.toHaveBeenCalled();
+            expect(wheel(p, { deltaY: 100 })).toHaveBeenCalled();
+        });
+        it('calls getComputedStyle once per ancestor per event', () => {
+            const { p, calls } = setup({ overscrollBehaviorY: 'auto' });
+            calls.length = 0;
+            wheel(p, { deltaY: 100 });
+            expect(calls.filter((n) => n === p.parentElement)).toHaveLength(1);
+        });
+        it('ignores a wheel inside a modal dialog (:modal supported)', () => {
+            document.body.innerHTML = '<dialog id="m"><p id="p"></p></dialog>';
+            new Scrollbar({ element: 'body', mode: 'simulated' });
+            const orig = Element.prototype.closest;
+            vi.spyOn(Element.prototype, 'closest').mockImplementation(function (sel) {
+                return sel === 'dialog:modal' ? document.getElementById('m') : orig.call(this, sel);
+            });
+            expect(wheel(document.getElementById('p'), { deltaY: 100 })).not.toHaveBeenCalled();
+            expect(queue.size).toBe(0);
+        });
+        it('falls back to dialog[open] when :modal throws', () => {
+            document.body.innerHTML = '<dialog id="m" open><p id="p"></p></dialog><p id="q"></p>';
+            new Scrollbar({ element: 'body', mode: 'simulated' });
+            const orig = Element.prototype.closest;
+            const sels = [];
+            vi.spyOn(Element.prototype, 'closest').mockImplementation(function (sel) {
+                sels.push(sel);
+                if (sel === 'dialog:modal') throw new SyntaxError('unsupported');
+                return orig.call(this, sel);
+            });
+            expect(wheel(document.getElementById('p'), { deltaY: 100 })).not.toHaveBeenCalled();
+            expect(sels).toContain('dialog[open]');
+            expect(wheel(document.getElementById('q'), { deltaY: 100 })).toHaveBeenCalled();
+        });
+    });
     it('css mode sets and restores documentElement and keeps the native bar', () => {
         document.documentElement.style.scrollbarWidth = 'auto';
         const sb = new Scrollbar({ element: 'body', mode: 'css', style: 'thin' });

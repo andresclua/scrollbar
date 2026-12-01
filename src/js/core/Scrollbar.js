@@ -356,21 +356,34 @@ export default class Scrollbar {
         else this._target = {};
     }
 
-    // Page mode: true when the wheel started inside a nested scroller that still has room in that direction.
+    // Page mode: true when the browser would not hand this wheel to the page: the wheel started inside a modal
+    // dialog, or inside a nested scroller that still has room in that direction or that blocks chaining
+    // (overscroll-behavior contain/none on the wheel's axis).
     _nestedCanScroll(e) {
-        const room = (n, dy, dx) => {
+        if (!(e.target instanceof Element)) return false;
+        let modal;
+        try {
+            modal = e.target.closest('dialog:modal');
+        } catch (err) {
+            modal = e.target.closest('dialog[open]');
+        }
+        if (modal) return true;
+        const scrolls = (v) => v === 'auto' || v === 'scroll' || v === 'overlay';
+        const blocks = (v) => v === 'contain' || v === 'none';
+        const stops = (n, dy, dx) => {
             const cs = getComputedStyle(n);
-            const scrolls = (v) => v === 'auto' || v === 'scroll' || v === 'overlay';
             if (dy && scrolls(cs.overflowY || cs.overflow)) {
                 if (dy > 0 ? n.scrollTop + n.clientHeight < n.scrollHeight - 1 : n.scrollTop > 0) return true;
+                if (blocks(cs.overscrollBehaviorY || cs.overscrollBehavior)) return true;
             }
             if (dx && scrolls(cs.overflowX || cs.overflow)) {
                 if (dx > 0 ? n.scrollLeft + n.clientWidth < n.scrollWidth - 1 : n.scrollLeft > 0) return true;
+                if (blocks(cs.overscrollBehaviorX || cs.overscrollBehavior)) return true;
             }
             return false;
         };
         for (let n = e.target; n instanceof Element && n !== document.body && n !== document.documentElement; n = n.parentElement) {
-            if (room(n, e.deltaY, e.deltaX)) return true;
+            if (stops(n, e.deltaY, e.deltaX)) return true;
         }
         return false;
     }
