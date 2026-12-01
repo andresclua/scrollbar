@@ -5,6 +5,7 @@ import './themes.js';
 import './page-smooth.js';
 import './canvas-both.js';
 import './chat.js';
+import './table.js';
 // -- EXAMPLE IMPORTS (end) --
 
 export { mountExamples } from './registry.js';

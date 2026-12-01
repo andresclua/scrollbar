@@ -1,0 +1,244 @@
+// Table with sticky header: a port authority's container ledger. Steel-blue ledger paper, navy header, hazard-orange edge.
+.c--table-x {
+    --tx-paper: #f6f7f4;
+    --tx-zebra: #eceff0;
+    --tx-hover: #dfe8ee;
+    --tx-steel: #e3e8ec;
+    --tx-steel-zebra: #d9e0e5;
+    --tx-navy: #12253d;
+    --tx-ink: #1a2433;
+    --tx-ink-2: #4f5d6d;
+    --tx-rule: #cfd6dc;
+    --tx-signal: #e0601f;
+    --tx-head: 44px;
+    --tx-col: 168px;
+    --scrollbar-width: 8px;
+    --scrollbar-thumb: #12253d;
+    --scrollbar-thumb-hover: #2c4a70;
+    --scrollbar-track-rail: rgb(18 37 61 / 0.12);
+
+    color-scheme: light;
+    color: var(--tx-ink);
+
+    &__sheet {
+        overflow: hidden;
+        border-radius: 6px;
+        background: var(--tx-paper);
+        box-shadow: 0 0 0 1px rgb(18 37 61 / 0.18), 0 16px 36px -24px rgb(18 37 61 / 0.6);
+        // Hazard stripe along the top edge.
+        border-top: 6px solid transparent;
+        border-image: repeating-linear-gradient(-45deg, var(--tx-signal) 0 10px, var(--tx-navy) 10px 20px) 6;
+    }
+
+    &__head {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: flex-end;
+        justify-content: space-between;
+        gap: 0.75rem 2rem;
+        padding: 1rem clamp(0.85rem, 2.4vw, 1.25rem) 0.9rem;
+    }
+
+    &__authority {
+        font: 500 var(--fs-xs) var(--font-mono);
+        letter-spacing: 0.06em;
+        text-transform: uppercase;
+        color: var(--tx-ink-2);
+    }
+
+    &__title {
+        font-size: clamp(1.1rem, 2.4vw, 1.35rem);
+        font-weight: 600;
+        letter-spacing: -0.01em;
+        color: var(--tx-navy);
+    }
+
+    &__stats {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 0.4rem 1.5rem;
+        margin: 0;
+
+        div {
+            display: flex;
+            flex-direction: column-reverse;
+        }
+
+        dt {
+            font-size: 0.72rem;
+            letter-spacing: 0.04em;
+            text-transform: uppercase;
+            color: var(--tx-ink-2);
+        }
+
+        dd {
+            margin: 0;
+            font: 500 1.15rem var(--font-mono);
+            font-variant-numeric: tabular-nums;
+            color: var(--tx-navy);
+        }
+    }
+
+    &__scroller {
+        height: clamp(20rem, 56vh, 30rem);
+        border-top: 1px solid var(--tx-rule);
+        border-bottom: 1px solid var(--tx-rule);
+
+        // Each track starts where the sticky header / column ends; a small inset keeps them off the sheet edge.
+        > .c--scrollbar-a__track--y {
+            top: calc(var(--tx-head) + 4px);
+            right: 3px;
+        }
+
+        > .c--scrollbar-a__track--x {
+            left: calc(var(--tx-col) + 4px);
+            bottom: 3px;
+        }
+    }
+
+    // Focus ring drawn above the sticky cells (an outline on __content would sit underneath them).
+    &__content:focus-visible {
+        outline: 3px solid var(--tx-signal);
+        outline-offset: -3px;
+    }
+
+    @supports selector(:has(*)) {
+        &__content:focus-visible {
+            outline: none;
+        }
+
+        &__scroller:has(> .c--table-x__content:focus-visible)::after {
+            content: '';
+            position: absolute;
+            inset: 0;
+            z-index: 4;
+            border: 3px solid var(--tx-signal);
+            pointer-events: none;
+        }
+    }
+
+    // Room under the last row for the overlay x track; the last column gets the same room on its right.
+    &__pad {
+        display: inline-block;
+        min-width: 100%;
+        padding-bottom: 16px;
+        vertical-align: top;
+    }
+
+    &__table {
+        min-width: 100%;
+        border-collapse: separate; // sticky cells keep their borders only when separate
+        border-spacing: 0;
+        font-size: var(--fs-sm);
+        white-space: nowrap;
+
+        th,
+        td {
+            padding: 0 0.9rem;
+            height: 2.4rem;
+            border-bottom: 1px solid var(--tx-rule);
+            text-align: left;
+        }
+
+        th:last-child,
+        td:last-child {
+            padding-right: calc(0.9rem + 16px);
+        }
+
+        thead th {
+            position: sticky;
+            top: 0;
+            z-index: 2;
+            height: var(--tx-head);
+            box-sizing: border-box;
+            background: var(--tx-navy);
+            color: #f1f4f7;
+            font: 600 0.72rem var(--font-ui);
+            letter-spacing: 0.06em;
+            text-transform: uppercase;
+            border-bottom: 0;
+        }
+
+        thead th:first-child {
+            left: 0;
+            z-index: 3; // the corner cell stays above both sticky edges
+            background: #0b1a2d;
+        }
+
+        tbody th {
+            position: sticky;
+            left: 0;
+            z-index: 1;
+            width: var(--tx-col);
+            min-width: var(--tx-col);
+            max-width: var(--tx-col);
+            box-sizing: border-box;
+            background: var(--tx-steel);
+            border-right: 1px solid var(--tx-rule);
+            font: 500 0.8rem var(--font-mono);
+            letter-spacing: 0.02em;
+            color: var(--tx-navy);
+            box-shadow: 4px 0 8px -6px rgb(18 37 61 / 0.35);
+        }
+
+        tbody td {
+            background: var(--tx-paper);
+        }
+
+        tbody tr:nth-child(even) {
+            td { background: var(--tx-zebra); }
+            th { background: var(--tx-steel-zebra); }
+        }
+
+        tbody tr:hover {
+            td,
+            th { background: var(--tx-hover); }
+        }
+    }
+
+    &__num {
+        text-align: right !important;
+        font-family: var(--font-mono);
+        font-size: 0.8rem;
+        font-variant-numeric: tabular-nums;
+    }
+
+    &__status {
+        display: inline-block;
+        padding: 0.15rem 0.55rem;
+        border-radius: 3px;
+        font-size: 0.75rem;
+        font-weight: 600;
+        border: 1px solid currentColor;
+
+        &[data-tone='ok'] { color: #1d6b3a; background: #e4f1e8; }
+        &[data-tone='move'] { color: #1f4f8a; background: #e3ecf7; }
+        &[data-tone='check'] { color: #8a4b05; background: #fbefdc; }
+        &[data-tone='stop'] { color: #a3241c; background: #fbe5e2; }
+    }
+
+    &__hint {
+        padding: 0.6rem clamp(0.85rem, 2.4vw, 1.25rem) 0.75rem;
+        font-size: var(--fs-xs);
+        color: var(--tx-ink-2);
+
+        kbd {
+            padding: 0.05rem 0.35rem;
+            border: 1px solid var(--tx-rule);
+            border-bottom-width: 2px;
+            border-radius: 3px;
+            background: #fff;
+            font: 500 0.7rem var(--font-mono);
+            color: var(--tx-ink);
+        }
+    }
+
+    @media (max-width: 30rem) {
+        --tx-col: 136px;
+
+        &__table tbody th {
+            padding: 0 0.6rem;
+            font-size: 0.72rem;
+        }
+    }
+}
