@@ -124,3 +124,15 @@ describe('parity with the 1.0.0 fixture', () => {
         expect(actual).toEqual(expected);
     });
 });
+
+describe('$base-class override on every mixin', () => {
+    const MIXINS = ['base', 'thin', 'rail', 'autohide', 'reduced-motion', 'css-mode', 'all', 'themes', 'themes-vars'];
+    for (const m of MIXINS) {
+        it(`sb.${m} leaves no stray default class`, () => {
+            const css = build(`@include sb.${m};`, "($base-class: 'x-sb')");
+            expect(css.length, `sb.${m} emits something`).toBeGreaterThan(0);
+            expect(css).not.toContain('c--scrollbar-a');
+            if (m !== 'themes-vars') expect(css, `sb.${m} uses the override`).toContain('.x-sb');
+        });
+    }
+});
