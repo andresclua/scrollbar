@@ -2,7 +2,7 @@
 // -- EXAMPLE IMPORTS (start) --
 import './gallery-x.js';
 import './themes.js';
-import './page-smooth.js';
+import './page-scrollbar.js';
 import './canvas-both.js';
 import './chat.js';
 import './table.js';
