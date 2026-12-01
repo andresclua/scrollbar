@@ -1,6 +1,7 @@
 import { defineConfig } from 'vite';
 import { resolve } from 'path';
 import { readFileSync } from 'fs';
+import { buildBlocks } from './src/js/site/styling/build-blocks.js';
 
 const partial = (name) => readFileSync(resolve(__dirname, `src/partials/${name}.html`), 'utf8');
 
@@ -29,10 +30,26 @@ const keepSiteSideEffects = {
   },
 };
 
+// virtual:scrollbar-styling: the Styling panel's catalogue, generated from scss/ with Sass at dev start and at build.
+const VIRTUAL = 'virtual:scrollbar-styling';
+const stylingData = {
+  name: 'scrollbar-styling-data',
+  resolveId(id) {
+    if (id === VIRTUAL) return `\0${VIRTUAL}`;
+  },
+  load(id) {
+    if (id !== `\0${VIRTUAL}`) return;
+    for (const f of ['_blocks', '_config', '_theme-data', '_theme-blocks', '_index']) {
+      this.addWatchFile(resolve(__dirname, `scss/${f}.scss`));
+    }
+    return `export default ${JSON.stringify(buildBlocks(__dirname))};`;
+  },
+};
+
 export default defineConfig({
   root: resolve(__dirname, 'src'),
   base: './',
-  plugins: [partials, keepSiteSideEffects],
+  plugins: [partials, keepSiteSideEffects, stylingData],
   build: {
     outDir: resolve(__dirname, 'dist-site'),
     emptyOutDir: true,
