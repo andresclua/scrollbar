@@ -290,11 +290,14 @@ export default class Scrollbar {
 
     _dragStart(axis, thumb, e) {
         if (this._disabled || this._destroyed) return;
+        // Primary button only (touch and pen contact report 0): a right/middle press opens menus that swallow pointerup.
+        if (e.button) return;
         this._dragEnd();
         this._cancelAnim();
         const { len, ts } = this._metrics(axis);
         this._drag = {
             axis,
+            thumb,
             start: axis === 'y' ? e.clientY : e.clientX,
             startScroll: this._getPos(axis),
             len,
@@ -303,6 +306,7 @@ export default class Scrollbar {
         if (typeof thumb.setPointerCapture === 'function' && e.pointerId !== undefined) {
             try { thumb.setPointerCapture(e.pointerId); } catch (_) { /* ignore */ }
         }
+        thumb.addEventListener('lostpointercapture', this._onUp);
         this.el.classList.add(this.options.draggingClass);
         document.addEventListener('pointermove', this._onMove);
         document.addEventListener('pointerup', this._onUp);
@@ -313,6 +317,8 @@ export default class Scrollbar {
     _dragMove(e) {
         const d = this._drag;
         if (!d) return;
+        // No button held: the pointerup never reached us (context menu, lost focus), so the drag is over.
+        if (e.buttons === 0) return this._dragEnd();
         const { axis } = d;
         const delta = (axis === 'y' ? e.clientY : e.clientX) - d.start;
         const { client, size } = this._metrics(axis);
@@ -323,7 +329,10 @@ export default class Scrollbar {
         document.removeEventListener('pointermove', this._onMove);
         document.removeEventListener('pointerup', this._onUp);
         document.removeEventListener('pointercancel', this._onUp);
-        if (this._drag) this.el.classList.remove(this.options.draggingClass);
+        if (this._drag) {
+            this._drag.thumb.removeEventListener('lostpointercapture', this._onUp);
+            this.el.classList.remove(this.options.draggingClass);
+        }
         this._drag = null;
     }
 

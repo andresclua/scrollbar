@@ -28,18 +28,18 @@ describe('dragging', () => {
         const thumb = el.querySelector('.c--scrollbar-a__thumb');
         ptr(thumb, 'pointerdown', { clientY: 10 });
         expect(el.classList.contains('c--scrollbar-a--is-dragging')).toBe(true);
-        ptr(document, 'pointermove', { clientY: 90 });
+        ptr(document, 'pointermove', { clientY: 90, buttons: 1 });
         expect(sc.scrollTop).toBe(400);
         ptr(document, 'pointerup', { clientY: 90 });
         expect(el.classList.contains('c--scrollbar-a--is-dragging')).toBe(false);
-        ptr(document, 'pointermove', { clientY: 190 });
+        ptr(document, 'pointermove', { clientY: 190, buttons: 1 });
         expect(sc.scrollTop).toBe(400);
     });
     it('drags the x axis', () => {
         const { el, sc } = make();
         new Scrollbar({ element: el, axis: 'x' });
         ptr(el.querySelector('.c--scrollbar-a__thumb'), 'pointerdown', { clientX: 0 });
-        ptr(document, 'pointermove', { clientX: 80 });
+        ptr(document, 'pointermove', { clientX: 80, buttons: 1 });
         expect(sc.scrollLeft).toBe(400);
     });
     it('destroy mid-drag removes drag listeners', () => {
@@ -47,7 +47,41 @@ describe('dragging', () => {
         const sb = new Scrollbar({ element: el });
         ptr(el.querySelector('.c--scrollbar-a__thumb'), 'pointerdown', { clientY: 0 });
         sb.destroy();
-        ptr(document, 'pointermove', { clientY: 80 });
+        ptr(document, 'pointermove', { clientY: 80, buttons: 1 });
+        expect(sc.scrollTop).toBe(0);
+    });
+});
+
+describe('drag buttons and stuck drags', () => {
+    it.each([[1, 'middle'], [2, 'right']])('ignores button %i (%s)', (button) => {
+        const { el, sc } = make();
+        new Scrollbar({ element: el });
+        const thumb = el.querySelector('.c--scrollbar-a__thumb');
+        ptr(thumb, 'pointerdown', { clientY: 10, button, buttons: button === 1 ? 4 : 2, cancelable: true });
+        expect(el.classList.contains('c--scrollbar-a--is-dragging')).toBe(false);
+        ptr(document, 'pointermove', { clientY: 90, buttons: 0 });
+        expect(sc.scrollTop).toBe(0);
+    });
+    it('a move with no button held ends the drag (pointerup was swallowed)', () => {
+        const { el, sc } = make();
+        new Scrollbar({ element: el });
+        ptr(el.querySelector('.c--scrollbar-a__thumb'), 'pointerdown', { clientY: 10, button: 0, buttons: 1 });
+        ptr(document, 'pointermove', { clientY: 50, buttons: 1 });
+        expect(sc.scrollTop).toBe(200);
+        ptr(document, 'pointermove', { clientY: 190, buttons: 0 });
+        expect(el.classList.contains('c--scrollbar-a--is-dragging')).toBe(false);
+        expect(sc.scrollTop).toBe(200);
+        ptr(document, 'pointermove', { clientY: 190, buttons: 1 });
+        expect(sc.scrollTop).toBe(200);
+    });
+    it('lostpointercapture ends the drag', () => {
+        const { el, sc } = make();
+        new Scrollbar({ element: el });
+        const thumb = el.querySelector('.c--scrollbar-a__thumb');
+        ptr(thumb, 'pointerdown', { clientY: 10, buttons: 1 });
+        thumb.dispatchEvent(new Event('lostpointercapture'));
+        expect(el.classList.contains('c--scrollbar-a--is-dragging')).toBe(false);
+        ptr(document, 'pointermove', { clientY: 90, buttons: 1 });
         expect(sc.scrollTop).toBe(0);
     });
 });

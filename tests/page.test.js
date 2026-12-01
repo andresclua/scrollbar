@@ -85,7 +85,7 @@ describe('page mode', () => {
         new Scrollbar({ element: 'body' });
         const thumb = document.body.querySelector('.c--scrollbar-a__thumb');
         thumb.dispatchEvent(new MouseEvent('pointerdown', { clientY: 0, bubbles: true, cancelable: true }));
-        document.dispatchEvent(new MouseEvent('pointermove', { clientY: 80, bubbles: true }));
+        document.dispatchEvent(new MouseEvent('pointermove', { clientY: 80, buttons: 1, bubbles: true }));
         expect(page.scrollTo).toHaveBeenCalled();
         expect(page.pos.top).toBeCloseTo(400, 0);
     });
