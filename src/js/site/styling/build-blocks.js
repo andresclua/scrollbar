@@ -21,12 +21,21 @@ export const VARIABLES = ['base-class', 'width', 'radius', 'thumb', 'thumb-hover
 const countLines = (text) => text.split('\n').filter((l) => l.trim()).length;
 
 // Cuts "// @block id "label" [required]" ... "// @end" sections and returns the nested body of each mixin.
-function parseBlocks(file) {
+// Strict: any marker that does not parse, a missing @end, a missing closing brace, a mixin whose name differs from its
+// id, or a number of required blocks other than one throws, so a broken marker can never drop a block silently.
+export function parseBlocks(file) {
+    const starts = (file.match(/^\/\/ @block\b/gm) || []).length;
+    const ends = (file.match(/^\/\/ @end\b/gm) || []).length;
+    const re = /^\/\/ @block (\S+) "([^"]*)"( required)?\n([\s\S]*?)\n\/\/ @end$/gm;
     const out = [];
-    const re = /\/\/ @block (\S+) "([^"]*)"( required)?\n([\s\S]*?)\n\/\/ @end/g;
     for (const m of file.matchAll(re)) {
+        if (/^\/\/ @block\b/m.test(m[4])) throw new Error(`Block "${m[1]}" has no @end before the next @block marker.`);
         const lines = m[4].split('\n');
+        const header = lines[0].match(/^@mixin ([\w-]+)/);
+        if (!header) throw new Error(`Block "${m[1]}": the line after the marker must be "@mixin ${m[1]}".`);
+        if (header[1] !== m[1]) throw new Error(`Block "${m[1]}": mixin name "${header[1]}" differs from the block id.`);
         const last = lines.lastIndexOf('}');
+        if (last < 1) throw new Error(`Block "${m[1]}": missing closing brace "}" at column 0 before @end.`);
         // lines[0] is "@mixin name(...) {"; the body is what sits between it and the closing brace.
         const source = lines
             .slice(1, last)
@@ -36,6 +45,11 @@ function parseBlocks(file) {
             .trimEnd();
         out.push({ id: m[1], label: m[2], required: Boolean(m[3]), source });
     }
+    if (starts !== out.length || ends !== out.length) {
+        throw new Error(`Malformed block markers: ${starts} "// @block", ${ends} "// @end", ${out.length} parsed. Expected: // @block <id> "<label>" [required] ... // @end`);
+    }
+    const required = out.filter((b) => b.required).length;
+    if (required !== 1) throw new Error(`Exactly one block must be marked required, found ${required}.`);
     return out;
 }
 
@@ -64,6 +78,14 @@ function defaultValues(root) {
     return values;
 }
 
+// The :root rule of the compiled src/scss/style.scss: the neutral defaults and the variable contract.
+function rootDefaults(root) {
+    const css = sass.compile(join(root, 'src/scss/style.scss'), { style: 'expanded' }).css;
+    const m = css.match(/(^|\n):root \{[^}]*\}/);
+    if (!m) throw new Error('src/scss/style.scss has no :root rule');
+    return m[0].trim();
+}
+
 export function buildBlocks(root = process.cwd()) {
     const parsed = parseBlocks(readFileSync(join(root, 'scss/_blocks.scss'), 'utf8'));
     const blocks = parsed.map((b) => {
@@ -78,5 +100,5 @@ export function buildBlocks(root = process.cwd()) {
     if (chunks.length !== themes.length) throw new Error('themes-vars output does not match the theme list');
     themes.forEach((t, i) => (t.vars = chunks[i]));
 
-    return { blocks, themes, defaults: defaultValues(root) };
+    return { blocks, themes, defaults: defaultValues(root), rootVars: rootDefaults(root) };
 }

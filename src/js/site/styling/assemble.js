@@ -29,12 +29,20 @@ export function assemble({ selected, theme = null, format, data }) {
         }
         text = [`// Configuration${theme ? ` (theme: ${theme})` : ''}`, ...vars, ...blocks.flatMap((b) => ['', `// ${b.label}`, b.source])].join('\n');
     } else {
-        const themeVars = theme ? data.themes.find((t) => t.name === theme)?.vars : null;
-        text = [
-            '/* Needs --scrollbar-thumb, --scrollbar-thumb-hover, --scrollbar-radius and --scrollbar-width defined (style.css or a theme). */',
-            blocks.map((b) => b.cssVars).join('\n\n'),
-            ...(themeVars ? ['', themeVars] : []),
-        ].join('\n');
+        const t = theme ? data.themes.find((x) => x.name === theme) : null;
+        const body = blocks.map((b) => b.cssVars).join('\n\n');
+        // Theme width and radius: themes-vars only carries colors, so they get their own rule with the same selectors.
+        const themeSize = t
+            ? `:root[data-scrollbar-theme=${t.name}],\n[data-scrollbar-theme=${t.name}] {\n  --scrollbar-width: ${t.values.width};\n  --scrollbar-radius: ${t.values.radius};\n}`
+            : null;
+        const out = [data.rootVars, body, ...(t ? [t.vars, themeSize] : [])].join('\n\n');
+        // Hint lines are derived from the text itself: which variables the rules read and which of them have no default.
+        const used = [...new Set([...body.matchAll(/var\((--scrollbar-[\w-]+)/g)].map((m) => m[1]))];
+        const rootDefined = new Set([...data.rootVars.matchAll(/(--scrollbar-[\w-]+):/g)].map((m) => m[1]));
+        const fallback = used.filter((v) => !rootDefined.has(v));
+        const hints = [`/* Variables read: ${used.join(', ')}.${fallback.length ? ` Without a default, with a fallback inside the rules: ${fallback.join(', ')}.` : ''} */`];
+        if (used.includes('--scrollbar-width')) hints.push('/* The JS writes --scrollbar-width inline unless you pass width: null, so a CSS width only applies with width: null. */');
+        text = [...hints, out].join('\n');
     }
     return { text, lines: countLines(text) };
 }
