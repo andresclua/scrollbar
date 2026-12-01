@@ -52,6 +52,7 @@
     &__check,
     &__radio {
         display: flex;
+        flex-wrap: wrap;
         align-items: center;
         gap: 0.6rem;
         min-height: 2.25rem;
@@ -73,7 +74,7 @@
     }
 
     &__name {
-        min-width: 0;
+        flex: none;
         white-space: nowrap;
     }
 
@@ -93,6 +94,38 @@
         font: 400 var(--fs-xs) var(--font-mono);
         color: var(--ink-3);
         white-space: nowrap;
+    }
+
+    &__bulk {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 0.5rem;
+    }
+
+    &__btn {
+        min-height: 2rem;
+        padding: 0 0.7rem;
+        border: 1px solid var(--line);
+        border-radius: 0.375rem;
+        background: var(--bg);
+        color: var(--ink-2);
+        font: 500 var(--fs-xs) var(--font-mono);
+        cursor: pointer;
+
+        &:hover {
+            color: var(--ink);
+            border-color: var(--ink-3);
+        }
+    }
+
+    &__format {
+        display: grid;
+
+        .c--styling-a__hint {
+            padding-left: 1.65rem;
+            margin-top: -0.35rem;
+            margin-bottom: 0.4rem;
+        }
     }
 
     &__radios {

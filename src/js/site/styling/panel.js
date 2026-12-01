@@ -9,9 +9,9 @@ function markup(data, uid) {
             (b) => `
             <li class="c--styling-a__item">
                 <label class="c--styling-a__check">
-                    <input type="checkbox" name="block" value="${esc(b.id)}" checked${b.required ? ' disabled' : ''}>
+                    <input type="checkbox" name="block" value="${esc(b.id)}"${b.required ? ` checked disabled aria-describedby="${uid}-base"` : ''}>
                     <span class="c--styling-a__name">${esc(b.label)}</span>
-                    ${b.required ? '<span class="c--styling-a__badge">minimum</span>' : ''}
+                    ${b.required ? `<span class="c--styling-a__badge">minimum</span><span class="u--visually-hidden" id="${uid}-base">Always included.</span>` : ''}
                     <span class="c--styling-a__count" data-count="${esc(b.id)}"></span>
                 </label>
             </li>`
@@ -20,19 +20,26 @@ function markup(data, uid) {
     const themes = ['<option value="">None</option>', ...data.themes.map((t) => `<option value="${esc(t.name)}">${esc(t.name)}</option>`)].join('');
     const formats = FORMATS.map(
         ([v, label, hint], i) => `
-            <label class="c--styling-a__radio" title="${esc(hint)}"><input type="radio" name="format" value="${v}"${i === 0 ? ' checked' : ''}><span>${esc(label)}</span></label>`
+            <div class="c--styling-a__format">
+                <label class="c--styling-a__radio"><input type="radio" name="format" value="${v}"${i === 0 ? ' checked' : ''} aria-describedby="${uid}-f-${v}"><span>${esc(label)}</span></label>
+                <span class="c--styling-a__hint" id="${uid}-f-${v}">${esc(hint)}</span>
+            </div>`
     ).join('');
     return `
         <div class="c--styling-a__layout">
             <form class="c--styling-a__controls" aria-label="Styling options" data-form>
                 <fieldset class="c--styling-a__group">
                     <legend class="c--styling-a__legend">Blocks</legend>
+                    <div class="c--styling-a__bulk">
+                        <button type="button" class="c--styling-a__btn" data-select-all>Select all</button>
+                        <button type="button" class="c--styling-a__btn" data-select-min>Minimum only</button>
+                    </div>
                     <ul class="c--styling-a__list">${blocks}</ul>
                 </fieldset>
                 <div class="c--styling-a__group">
                     <label class="c--styling-a__legend" for="${uid}-theme">Theme</label>
-                    <select class="c--styling-a__select" id="${uid}-theme" name="theme">${themes}</select>
-                    <p class="c--styling-a__hint" data-theme-note></p>
+                    <select class="c--styling-a__select" id="${uid}-theme" name="theme" aria-describedby="${uid}-note">${themes}</select>
+                    <p class="c--styling-a__hint" id="${uid}-note" data-theme-note></p>
                 </div>
                 <fieldset class="c--styling-a__group">
                     <legend class="c--styling-a__legend">Format</legend>
@@ -71,7 +78,7 @@ export function mountStylingPanel(root, data) {
         format: form.querySelector('input[name=format]:checked').value,
     });
 
-    const render = (announce) => {
+    const render = (announce, prefix = '') => {
         const state = read();
         const { text, lines } = assemble({ ...state, data });
         renderSnippet(out, text, { lang: 'scss' });
@@ -83,12 +90,21 @@ export function mountStylingPanel(root, data) {
             ? `${t.name} recommends the ${t.style} look: apply it from JS with update({ style: '${t.style}' }). Width is ${t.values.width}.`
             : '';
         // Polite and quiet: announce only when the total actually changes, never on the first render.
-        if (announce && lines !== lastLines) live.textContent = `${lines} lines in total`;
+        if (announce && (prefix || lines !== lastLines)) live.textContent = `${prefix}${lines} lines in total`;
         lastLines = lines;
     };
 
     const onChange = () => render(true);
     const onSubmit = (e) => e.preventDefault();
+    const setAll = (all) => {
+        form.querySelectorAll('input[name=block]').forEach((i) => (i.checked = all || i.disabled));
+        render(true, all ? 'All blocks selected. ' : 'Minimum only. ');
+    };
+    const onBulk = (e) => {
+        if (e.target.closest('[data-select-all]')) setAll(true);
+        else if (e.target.closest('[data-select-min]')) setAll(false);
+    };
+    form.addEventListener('click', onBulk);
     form.addEventListener('change', onChange);
     form.addEventListener('submit', onSubmit);
     render(false);
@@ -97,6 +113,7 @@ export function mountStylingPanel(root, data) {
     return () => {
         if (done) return;
         done = true;
+        form.removeEventListener('click', onBulk);
         form.removeEventListener('change', onChange);
         form.removeEventListener('submit', onSubmit);
         root.classList.remove('c--styling-a');

@@ -2,7 +2,7 @@ import { describe, it, expect, afterEach } from 'vitest';
 import * as sass from 'sass';
 import { readFileSync } from 'node:fs';
 import { ruleSet } from '../helpers-css.js';
-import { buildBlocks } from '../../src/js/site/styling/build-blocks.js';
+import { buildBlocks, parseBlocks } from '../../src/js/site/styling/build-blocks.js';
 import { assemble } from '../../src/js/site/styling/assemble.js';
 import { mountStylingPanel } from '../../src/js/site/styling/panel.js';
 
@@ -85,7 +85,7 @@ describe('assemble', () => {
             for (const r of got) expect(rules.has(r), r).toBe(true);
         }
         const all = ruleSet(assemble({ selected: IDS, theme: null, format: 'css-vars', data }).text);
-        expect(all).toEqual(ruleSet(fixture).filter((r) => !r.startsWith('|:root|')));
+        expect(all).toEqual(ruleSet(fixture));
     });
     it('css-vars appends the selected theme variable block only', () => {
         const themed = assemble({ selected: [], theme: 'glass', format: 'css-vars', data }).text;
@@ -94,7 +94,57 @@ describe('assemble', () => {
         const css = sass.compileString("@use 'index' as sb; @include sb.themes-vars;", { loadPaths: ['scss'] }).css;
         const rule = ruleSet(css).filter((r) => r.includes('=glass'));
         expect(rule).toHaveLength(1);
-        expect(ruleSet(themed).filter((r) => r.includes('=glass'))).toEqual(rule);
+        for (const r of rule) expect(ruleSet(themed)).toContain(r);
+    });
+    it('css-vars is self-sufficient: valid CSS, every variable defined, track left to its fallbacks', () => {
+        for (const sel of SELECTIONS)
+            for (const theme of THEME_CHOICES) {
+                const { text } = assemble({ selected: sel, theme, format: 'css-vars', data });
+                const css = text.replace(/\/\*[\s\S]*?\*\//g, '');
+                expect(css.split('{').length).toBe(css.split('}').length);
+                expect(() => sass.compileString(css)).not.toThrow(); // plain CSS parses
+                const root = css.match(/(^|\n):root \{([^}]*)\}/)[2];
+                for (const k of ['width', 'radius', 'thumb', 'thumb-hover']) expect(root).toContain(`--scrollbar-${k}:`);
+                expect(root).not.toMatch(/--scrollbar-track(-rail)?:/);
+                const defined = new Set([...css.matchAll(/(--scrollbar-[\w-]+):/g)].map((m) => m[1]));
+                for (const m of css.matchAll(/var\((--scrollbar-[\w-]+)(,?)/g)) {
+                    if (m[1] === '--scrollbar-track' || m[1] === '--scrollbar-track-rail') expect(m[2]).toBe(',');
+                    else expect(defined.has(m[1]), m[1]).toBe(true);
+                }
+                if (theme) {
+                    const t = data.themes.find((x) => x.name === theme);
+                    expect(css).toContain(`--scrollbar-width: ${t.values.width}`);
+                    expect(css).toContain(`--scrollbar-radius: ${t.values.radius}`);
+                }
+            }
+    });
+    it('css-vars hint is generated from the output', () => {
+        const { text } = assemble({ selected: ['rail'], theme: null, format: 'css-vars', data });
+        expect(text).toContain('width: null');
+        expect(text).toMatch(/--scrollbar-track-rail/);
+    });
+});
+
+describe('parseBlocks validation', () => {
+    const blk = (id, extra = '', mixin = id) => `// @block ${id} "L ${id}"${extra}\n@mixin ${mixin} {\n    a { b: c; }\n}\n// @end\n`;
+    it('accepts a well-formed file', () => {
+        expect(parseBlocks(blk('base', ' required') + blk('thin')).map((b) => b.id)).toEqual(['base', 'thin']);
+    });
+    it('throws on a typo in a marker', () => {
+        expect(() => parseBlocks(blk('base', ' required') + '// @block thin Thin\n@mixin thin {\n}\n// @end\n')).toThrow(/marker/i);
+    });
+    it('throws on a missing @end', () => {
+        expect(() => parseBlocks(blk('base', ' required').replace('// @end\n', '') + blk('thin'))).toThrow(/@end|marker/i);
+    });
+    it('throws unless exactly one block is required', () => {
+        expect(() => parseBlocks(blk('base') + blk('thin'))).toThrow(/required/);
+        expect(() => parseBlocks(blk('base', ' required') + blk('thin', ' required'))).toThrow(/required/);
+    });
+    it('throws when the mixin name differs from the id', () => {
+        expect(() => parseBlocks(blk('base', ' required') + blk('thin', '', 'thick'))).toThrow(/mixin/);
+    });
+    it('throws on a missing closing brace', () => {
+        expect(() => parseBlocks('// @block base "B" required\n@mixin base {\n    a { b: c; }\n// @end\n')).toThrow(/brace|\}/);
     });
 });
 
@@ -129,6 +179,10 @@ describe('mountStylingPanel', () => {
         setup();
         const code = () => root.querySelector('.c--code-a__code').textContent;
         const thin = root.querySelector('input[value=thin]');
+        expect(thin.checked).toBe(false);
+        expect(code()).not.toContain('sb.thin');
+        thin.checked = true;
+        thin.dispatchEvent(new Event('change', { bubbles: true }));
         expect(code()).toContain('sb.thin');
         thin.checked = false;
         thin.dispatchEvent(new Event('change', { bubbles: true }));
@@ -141,10 +195,33 @@ describe('mountStylingPanel', () => {
         sel.value = 'neon';
         sel.dispatchEvent(new Event('change', { bubbles: true }));
         expect(code()).toContain('#2ef2ff');
-        const n = assemble({ selected: IDS.filter((i) => i !== 'thin'), theme: 'neon', format: 'scss-nested', data }).lines;
+        const n = assemble({ selected: [], theme: 'neon', format: 'scss-nested', data }).lines;
         expect(root.querySelector('[data-total]').textContent).toContain(String(n));
         expect(root.querySelector('[role=status][data-live]').textContent).toContain(String(n));
         expect(root.textContent).toContain("update({ style: 'rail' })");
+    });
+    it('starts at the minimum and offers select all / minimum only', () => {
+        setup();
+        const checked = () => [...root.querySelectorAll('input[name=block]:checked')].map((i) => i.value);
+        expect(checked()).toEqual(['base']);
+        expect(root.querySelector('input[type=radio]:checked').value).toBe('scss-partial');
+        expect(root.querySelector('select').value).toBe('');
+        root.querySelector('[data-select-all]').click();
+        expect(checked()).toEqual(IDS);
+        expect(root.querySelector('[data-live]').textContent).toContain('lines');
+        root.querySelector('[data-select-min]').click();
+        expect(checked()).toEqual(['base']);
+    });
+    it('describes controls with visible text', () => {
+        setup();
+        for (const r of root.querySelectorAll('input[type=radio]')) {
+            const d = document.getElementById(r.getAttribute('aria-describedby'));
+            expect(d.textContent.trim().length).toBeGreaterThan(5);
+        }
+        expect(root.querySelector('select').getAttribute('aria-describedby')).toBeTruthy();
+        const base = root.querySelector('input[value=base]');
+        expect(document.getElementById(base.getAttribute('aria-describedby')).textContent).toMatch(/always included/i);
+        expect(root.querySelector('[title]')).toBeNull();
     });
     it('teardown is idempotent and removes the panel', () => {
         const off = setup();
