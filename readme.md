@@ -71,17 +71,17 @@ See [Page mode](#page-mode).
 
 | Option           | Type                              | Default                         | Description |
 | ---------------- | --------------------------------- | ------------------------------- | ----------- |
-| `element`        | `string \| HTMLElement`           | required                        | Container or selector. `body` / `document.body` / `document.documentElement` enables page mode. Throws if not found. |
+| `element`        | `string \| HTMLElement`           | required                        | Container or selector. `body` / `document.body` / `document.documentElement` enables page mode. Throws `Scrollbar: element not found` if it does not resolve, and, in container mode, `Scrollbar: missing .<baseClass>__content` if the container has no `__content` child. |
 | `mode`           | `'native' \| 'css' \| 'simulated'` | `'native'`                      | See [Modes](#modes). |
 | `axis`           | `'y' \| 'x' \| 'both'`            | `'y'`                           | Axis to decorate. |
 | `style`          | `'pill' \| 'thin' \| 'rail'`      | `'pill'`                        | Visual variant (needs `style.css`). In `css` mode `thin` maps to `scrollbar-width: thin`. |
 | `autoHide`       | `boolean`                         | `false`                         | Fade the bar out when idle. |
 | `autoHideDelay`  | `number` (ms)                     | `800`                           | Inactivity before the bar hides. |
-| `width`          | `number` (px)                     | `8`                             | Bar width. Sets `--scrollbar-width` inline on the container. |
+| `width`          | `number \| null` (px)            | `8`                             | Bar width. Sets `--scrollbar-width` inline on the container. `null` sets nothing, so the size comes from the CSS variable. |
 | `minThumbSize`   | `number` (px)                     | `32`                            | Minimum thumb length. |
 | `thumbColor`     | `string \| null`                  | `null`                          | Thumb color. `null` uses the `--scrollbar-thumb` CSS variable. |
 | `trackColor`     | `string \| null`                  | `null`                          | Track color. `null` uses the `--scrollbar-track` CSS variable. |
-| `lerp`           | `number` (0 to 1)                 | `0.1`                           | Smoothing factor for wheel scrolling and animated `scrollTo`. Values outside `(0, 1]` fall back to `0.1`. |
+| `lerp`           | `number` (0 to 1)                 | `0.1`                           | Smoothing factor for `simulated` wheel scrolling and for animated `scrollTo(..., true)` in every mode. Values outside `(0, 1]` fall back to `0.1`. |
 | `disableTouch`   | `boolean`                         | `true`                          | Do not initialize on coarse-pointer (touch) devices. |
 | `baseClass`      | `string`                          | `'c--scrollbar-a'`              | Base BEM class of the container. |
 | `activeClass`    | `string`                          | `'c--scrollbar-a--is-active'`   | Added to the container while scrolling (removed after `autoHideDelay`). |
@@ -164,12 +164,12 @@ In `simulated` page mode the wheel handler leaves the browser alone when the whe
 
 ## Compatibility
 
-If something is missing, the page keeps its native scrollbar.
+Each missing feature degrades as listed below. Touch devices (and `disableTouch`) are the case where the native bar is simply left alone.
 
 | Feature | When it is missing |
 | ------- | ------------------ |
 | `ResizeObserver` | Sizes are recalculated on window `resize` and on `update({})`. |
-| `scrollbar-width` / `scrollbar-color` | `css` mode falls back to `::-webkit-scrollbar` rules (they live in `style.css`). |
+| `scrollbar-width` / `scrollbar-color` | `css` mode keeps the native bar and styles it with `::-webkit-scrollbar` rules, which live in `style.css` (import it for the fallback). |
 | Touch devices (`pointer: coarse`) | Inert by default (`disableTouch: true`). Page mode therefore does not act on touch. |
 | `prefers-reduced-motion: reduce` | `simulated` turns off wheel easing and scrolls natively; `scrollTo(..., true)` becomes instant. |
 | Server-side rendering | Importing is safe. `window` and `document` are only used in the constructor. |
@@ -194,10 +194,11 @@ The module does not touch `window` or `document` at import time. Create instance
 - **`update()` does not observe added children.** After injecting content, call `update({})`.
 - **`scrollTo(..., true)` honors `prefers-reduced-motion`.** With the preference on, it scrolls instantly.
 - **CSS scroll-snap fights the animation.** Mandatory `scroll-snap-type` pulls the position back during the eased `scrollTo` animation. Turn snap off while animating, as the gallery example on the site does.
-- **`simulated` wheel handling.** It honors `defaultPrevented`, skips nested scrollers that still have room, respects `overscroll-behavior: contain | none` on nested scrollers that overflow, and ignores wheel events inside modal dialogs. Ctrl+wheel (zoom) is left alone.
+- **`simulated` wheel handling.** In both container and page mode it honors `defaultPrevented` and leaves Ctrl+wheel (zoom) alone. In page mode only, it also skips nested scrollers that still have room, respects `overscroll-behavior: contain | none` on nested scrollers that overflow, and ignores wheel events inside modal dialogs.
+- **Known limitation: nested scrollers in a `simulated` container.** In container mode a nested scroller gets no special handling: its wheel event bubbles to the container, which eases the outer scroller instead. To keep the nested scroller working, call `preventDefault()` in its own `wheel` handler (the library returns early when `defaultPrevented`).
 - **`simulated` does not use transforms.** It animates the real scroll position, so `position: sticky`, anchors and keyboard scrolling keep working.
 - **`destroy()` leaves the native bar visible.** The layout style stays in the document and keeps `overflow: auto` on `__content`, so the content remains scrollable with the native bar. The container still has `overflow: hidden` from that same style.
-- **`css` mode** applies `scrollbar-width` and `scrollbar-color` inline on the scroller (`html` in page mode) and uses the `::-webkit-scrollbar` fallback from `style.css` where those properties are not supported. Inline values are restored on `disable()`, `destroy()` and when switching mode.
+- **`css` mode** applies `scrollbar-width` and `scrollbar-color` inline on the scroller (`html` in page mode) and uses the `::-webkit-scrollbar` fallback from `style.css` where those properties are not supported. `scrollbar-width` is only ever `thin` (style `thin`) or `auto`, so the `width` option only affects the WebKit fallback. `scrollbar-color` is set inline only when `thumbColor` or `trackColor` is set; otherwise it comes from the `style.css` variables. Inline values are restored on `disable()`, `destroy()` and when switching mode.
 - **One instance per element.** Creating a new instance on an element that already has one (container or page mode) destroys the old one.
 
 ## TypeScript
