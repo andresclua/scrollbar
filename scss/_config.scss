@@ -1,0 +1,10 @@
+// @andresclua/scrollbar SCSS partial: configuration.
+// Override with: @use '@andresclua/scrollbar/scss' with ($thumb: #111, $width: 6px);
+// Values may be plain Sass values or CSS expressions such as var(--scrollbar-width).
+$base-class: 'c--scrollbar-a' !default;
+$width: 8px !default;
+$radius: 999px !default;
+$thumb: rgba(128, 128, 128, 0.55) !default;
+$thumb-hover: rgba(128, 128, 128, 0.8) !default;
+$track: transparent !default;
+$track-rail: rgba(128, 128, 128, 0.18) !default;

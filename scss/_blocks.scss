@@ -1,0 +1,166 @@
+// @andresclua/scrollbar SCSS partial: one mixin per visual block.
+// Blocks only style the scrollbar elements; layout, native-bar hiding and any :root variables are not emitted here.
+// Each block is delimited by "@block" / "@end" markers so its source can be extracted verbatim.
+@use 'config' as *;
+
+// @block base "Base look" required
+@mixin base {
+    $b: '.#{$base-class}';
+
+    #{$b} {
+        &__track--y,
+        &__track--x {
+            &[hidden] {
+                display: none;
+            }
+            background: $track;
+            border-radius: $radius;
+            transition: opacity 0.2s ease;
+        }
+
+        &__track--y {
+            width: $width;
+        }
+
+        &__track--x {
+            height: $width;
+        }
+
+        &__track--page {
+            z-index: 2147483000;
+        }
+
+        &__thumb {
+            background: $thumb;
+            border-radius: $radius;
+            cursor: grab;
+            transition: background-color 0.2s ease;
+
+            &:hover,
+            #{$b}--is-dragging & {
+                background: $thumb-hover;
+            }
+
+            #{$b}--is-dragging & {
+                cursor: grabbing;
+            }
+        }
+    }
+}
+// @end
+
+// @block thin "Thin"
+@mixin thin($fixed: false) {
+    $b: '.#{$base-class}';
+    $scope: "[data-scrollbar-style='thin'] > ";
+    @if $fixed {
+        $scope: '';
+    }
+
+    #{$scope}#{$b} {
+        &__track--y {
+            width: calc($width / 2);
+        }
+
+        &__track--x {
+            height: calc($width / 2);
+        }
+    }
+}
+// @end
+
+// @block rail "Rail"
+@mixin rail($fixed: false) {
+    $b: '.#{$base-class}';
+    $scope: "[data-scrollbar-style='rail'] > ";
+    @if $fixed {
+        $scope: '';
+    }
+
+    #{$scope}#{$b} {
+        &__track--y,
+        &__track--x {
+            background: $track-rail;
+        }
+    }
+}
+// @end
+
+// @block autohide "Auto hide"
+@mixin autohide {
+    $b: '.#{$base-class}';
+
+    // Tracks fade out; visible while scrolling (active class), hovering or dragging.
+    [data-scrollbar-autohide] > #{$b} {
+        &__track--y,
+        &__track--x {
+            opacity: 0;
+        }
+    }
+
+    // The host is the container, or body in page mode (no base class), so key off the state classes alone.
+    [data-scrollbar-autohide]:is(#{$b}--is-active, #{$b}--is-dragging) > :is(#{$b}__track--y, #{$b}__track--x),
+    [data-scrollbar-autohide] > :is(#{$b}__track--y, #{$b}__track--x):hover,
+    #{$b}[data-scrollbar-autohide]:hover > :is(#{$b}__track--y, #{$b}__track--x) {
+        opacity: 1;
+    }
+}
+// @end
+
+// @block reduced-motion "Reduced motion"
+@mixin reduced-motion {
+    $b: '.#{$base-class}';
+
+    @media (prefers-reduced-motion: reduce) {
+        #{$b}__track--y,
+        #{$b}__track--x,
+        #{$b}__thumb {
+            transition: none;
+        }
+    }
+}
+// @end
+
+// @block css-mode "CSS mode"
+@mixin css-mode {
+    $b: '.#{$base-class}';
+
+    // Native bar stays visible, tinted via the colors.
+    #{$b}[data-scrollbar-css] #{$b}__content,
+    html[data-scrollbar-css],
+    html:has(> body[data-scrollbar-css]) {
+        scrollbar-color: $thumb $track;
+    }
+
+    // Fallback for WebKit builds without scrollbar-color / scrollbar-width.
+    @supports not (scrollbar-color: auto) {
+        #{$b}[data-scrollbar-css] #{$b}__content,
+        html[data-scrollbar-css],
+        html:has(> body[data-scrollbar-css]) {
+            &::-webkit-scrollbar {
+                width: $width;
+                height: $width;
+            }
+
+            &::-webkit-scrollbar-track {
+                background: $track;
+            }
+
+            &::-webkit-scrollbar-thumb {
+                background: $thumb;
+                border-radius: $radius;
+            }
+        }
+    }
+}
+// @end
+
+// Every block in cascade order.
+@mixin all($fixed: false) {
+    @include base;
+    @include thin($fixed);
+    @include rail($fixed);
+    @include autohide;
+    @include reduced-motion;
+    @include css-mode;
+}
