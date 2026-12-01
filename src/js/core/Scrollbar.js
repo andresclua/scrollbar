@@ -376,7 +376,7 @@ export default class Scrollbar {
     }
 
     _wheel(e) {
-        if (this._destroyed || this._disabled || e.ctrlKey) return;
+        if (this._destroyed || this._disabled || e.ctrlKey || e.defaultPrevented) return;
         if (typeof window !== 'undefined' && window.matchMedia?.('(prefers-reduced-motion: reduce)')?.matches) return;
         if (this.page && this._nestedCanScroll(e)) return;
         const mult = e.deltaMode === 1 ? 40 : 1;

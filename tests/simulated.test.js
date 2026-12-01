@@ -54,6 +54,18 @@ describe('simulated mode', () => {
         expect(pos.top).toBeCloseTo(100, 0);
         expect(queue.size).toBe(0);
     });
+    it('ignores a wheel already default-prevented by a nested handler', () => {
+        const { el, sc, pos } = make();
+        sc.innerHTML = '<div id="inner"></div>';
+        new Scrollbar({ element: el, mode: 'simulated' });
+        const inner = document.getElementById('inner');
+        inner.addEventListener('wheel', (e) => e.preventDefault());
+        const e = new WheelEvent('wheel', { cancelable: true, bubbles: true, deltaY: 100 });
+        inner.dispatchEvent(e);
+        expect(queue.size).toBe(0);
+        flush();
+        expect(pos.top).toBe(0);
+    });
     it('does not prevent default with ctrlKey', () => {
         const { el, sc } = make();
         new Scrollbar({ element: el, mode: 'simulated' });

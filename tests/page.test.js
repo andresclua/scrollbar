@@ -106,6 +106,20 @@ describe('page mode', () => {
         flush();
         expect(page.pos.top).toBeCloseTo(100, 0);
     });
+    it('simulated wheel ignores an event default-prevented by a nested handler', () => {
+        document.body.innerHTML = '<div id="g"></div>';
+        new Scrollbar({ element: 'body', mode: 'simulated' });
+        const g = document.getElementById('g');
+        g.addEventListener('wheel', (e) => e.preventDefault());
+        const e = new WheelEvent('wheel', { cancelable: true, bubbles: true, deltaY: 100 });
+        const spy = vi.spyOn(e, 'preventDefault');
+        g.dispatchEvent(e);
+        expect(spy).toHaveBeenCalledTimes(1);
+        expect(queue.size).toBe(0);
+        flush();
+        expect(page.pos.top).toBe(0);
+        expect(wheel(document.body, { deltaY: 100 })).toHaveBeenCalled();
+    });
     it('simulated wheel does not hijack a nested scrollable with room', () => {
         document.body.innerHTML = '<div id="d" style="overflow:auto"><p id="p"></p></div>';
         const d = document.getElementById('d');
