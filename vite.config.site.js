@@ -58,6 +58,7 @@ export default defineConfig({
         index: resolve(__dirname, 'src/index.html'),
         api: resolve(__dirname, 'src/api.html'),
         examples: resolve(__dirname, 'src/examples.html'),
+        skill: resolve(__dirname, 'src/skill.html'),
       },
     },
   },
