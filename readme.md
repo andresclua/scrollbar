@@ -2,7 +2,7 @@
 
 Custom scrollbar for the web: native, CSS or smooth, vertical and horizontal. Vanilla JS, no runtime dependencies.
 
-**Live site:** TODO: site URL · [Repository](https://github.com/andresclua/scrollbar) · [Issues](https://github.com/andresclua/scrollbar/issues)
+[Repository](https://github.com/andresclua/scrollbar) · [Issues](https://github.com/andresclua/scrollbar/issues)
 
 ## Installation
 
@@ -211,4 +211,4 @@ Types ship with the package (`dist/index.d.ts`): `ScrollbarOptions`, `ScrollbarP
 
 ## License
 
-TODO: license (not set yet).
+[MIT](./LICENSE)
