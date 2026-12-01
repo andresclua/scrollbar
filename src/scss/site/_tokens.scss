@@ -1,0 +1,58 @@
+// Neutral, slightly warm-green stone palette with one restrained teal accent. Light by default, dark via prefers-color-scheme.
+:root {
+    color-scheme: light dark;
+
+    --bg: #f5f5f1;
+    --surface: #fcfcfa;
+    --sunken: #ecece6;
+    --ink: #1b1d1a;
+    --ink-2: #54584f;
+    --ink-3: #7b7f74;
+    --line: #dcdcd3;
+    --accent: #1b6b63;
+    --accent-ink: #f5f5f1;
+    --focus: #1b6b63;
+
+    --font-ui: 'Instrument Sans', ui-sans-serif, system-ui, -apple-system, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif;
+    --font-mono: 'JetBrains Mono', ui-monospace, 'SF Mono', Menlo, Consolas, 'Liberation Mono', monospace;
+
+    // Type scale (1.25 ratio, fluid at the top end)
+    --fs-xs: 0.78125rem;
+    --fs-sm: 0.875rem;
+    --fs-base: 1rem;
+    --fs-md: 1.25rem;
+    --fs-lg: 1.5625rem;
+    --fs-xl: clamp(1.9rem, 3.4vw, 2.6rem);
+    --fs-hero: clamp(2.6rem, 7.2vw, 5.6rem);
+
+    --space-1: 0.5rem;
+    --space-2: 1rem;
+    --space-3: 1.5rem;
+    --space-4: 2.5rem;
+    --space-5: 4rem;
+    --space-6: clamp(4rem, 9vw, 7.5rem);
+
+    --measure: 38rem;
+    --wrap: 70rem;
+    --gutter: clamp(1.25rem, 4vw, 3rem);
+    --radius: 0.5rem;
+    --nav-h: 3.75rem;
+
+    --scrollbar-thumb: color-mix(in srgb, var(--ink) 38%, transparent);
+    --scrollbar-thumb-hover: color-mix(in srgb, var(--ink) 62%, transparent);
+}
+
+@media (prefers-color-scheme: dark) {
+    :root {
+        --bg: #121311;
+        --surface: #191a18;
+        --sunken: #0e0f0d;
+        --ink: #ecede8;
+        --ink-2: #a8ab9f;
+        --ink-3: #7c8075;
+        --line: #2a2c28;
+        --accent: #6fc2b8;
+        --accent-ink: #0e0f0d;
+        --focus: #6fc2b8;
+    }
+}

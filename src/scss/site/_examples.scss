@@ -1,0 +1,50 @@
+// Example blocks rendered by src/js/site/examples/registry.js. The demo root (.c--example-a__demo) belongs to each example.
+.c--example-a {
+    padding-block: var(--space-5);
+    border-top: 1px solid var(--line);
+
+    &__header {
+        max-width: var(--measure);
+        margin-bottom: var(--space-3);
+    }
+
+    &__kicker {
+        font-family: var(--font-mono);
+        font-size: var(--fs-xs);
+        letter-spacing: 0.08em;
+        text-transform: uppercase;
+        color: var(--ink-3);
+        margin-bottom: var(--space-1);
+    }
+
+    &__title {
+        font-size: var(--fs-lg);
+    }
+
+    &__description {
+        margin-top: var(--space-1);
+        color: var(--ink-2);
+    }
+
+    &__demo {
+        position: relative;
+    }
+
+    &__tags {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 0.4rem;
+        margin: var(--space-2) 0;
+        padding: 0;
+        list-style: none;
+    }
+
+    &__tag {
+        display: inline-block;
+        padding: 0.2rem 0.55rem;
+        border: 1px solid var(--line);
+        border-radius: 999px;
+        font-size: var(--fs-xs);
+        color: var(--ink-2);
+    }
+}
