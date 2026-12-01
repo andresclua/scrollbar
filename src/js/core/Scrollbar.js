@@ -374,11 +374,11 @@ export default class Scrollbar {
             const cs = getComputedStyle(n);
             if (dy && scrolls(cs.overflowY || cs.overflow)) {
                 if (dy > 0 ? n.scrollTop + n.clientHeight < n.scrollHeight - 1 : n.scrollTop > 0) return true;
-                if (blocks(cs.overscrollBehaviorY || cs.overscrollBehavior)) return true;
+                if (hasOverflow(n.clientHeight, n.scrollHeight) && blocks(cs.overscrollBehaviorY || cs.overscrollBehavior)) return true;
             }
             if (dx && scrolls(cs.overflowX || cs.overflow)) {
                 if (dx > 0 ? n.scrollLeft + n.clientWidth < n.scrollWidth - 1 : n.scrollLeft > 0) return true;
-                if (blocks(cs.overscrollBehaviorX || cs.overscrollBehavior)) return true;
+                if (hasOverflow(n.clientWidth, n.scrollWidth) && blocks(cs.overscrollBehaviorX || cs.overscrollBehavior)) return true;
             }
             return false;
         };

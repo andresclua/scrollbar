@@ -141,10 +141,10 @@ describe('page mode', () => {
         expect(wheel(document.getElementById('p'), { deltaY: 100 })).toHaveBeenCalled();
     });
     describe('wheel: overscroll-behavior and modal dialogs', () => {
-        const setup = (cssFor) => {
+        const setup = (cssFor, layout = {}, axis = 'y') => {
             document.body.innerHTML = '<div id="d" style="overflow:auto"><p id="p"></p></div>';
             const d = document.getElementById('d');
-            mockLayout(d, { clientHeight: 100, scrollHeight: 500, clientWidth: 100, scrollWidth: 500 });
+            mockLayout(d, { clientHeight: 100, scrollHeight: 500, clientWidth: 100, scrollWidth: 500, ...layout });
             Object.defineProperty(d, 'scrollTop', { configurable: true, get: () => 400 });
             Object.defineProperty(d, 'scrollLeft', { configurable: true, get: () => 400 });
             const real = window.getComputedStyle.bind(window);
@@ -153,7 +153,7 @@ describe('page mode', () => {
                 calls.push(n);
                 return n === d ? { overflow: 'auto', overflowX: 'auto', overflowY: 'auto', ...cssFor } : real(n);
             });
-            new Scrollbar({ element: 'body', mode: 'simulated' });
+            new Scrollbar({ element: 'body', mode: 'simulated', axis });
             return { d, calls, p: document.getElementById('p') };
         };
         it.each(['contain', 'none'])('does not chain from a nested scroller at its end with overscroll-behavior-y: %s', (v) => {
@@ -176,6 +176,25 @@ describe('page mode', () => {
             const { p } = setup({ overscrollBehaviorX: 'contain', overscrollBehaviorY: 'auto' });
             expect(wheel(p, { deltaX: 100 })).not.toHaveBeenCalled();
             expect(wheel(p, { deltaY: 100 })).toHaveBeenCalled();
+        });
+        it('does not block when the contain ancestor does not overflow (vertical)', () => {
+            const { p } = setup({ overscrollBehaviorY: 'contain' }, { scrollHeight: 100 });
+            expect(wheel(p, { deltaY: 100 })).toHaveBeenCalled();
+            flush();
+            expect(page.pos.top).toBeCloseTo(100, 0);
+        });
+        it('still blocks when the contain ancestor overflows and is at its end (vertical)', () => {
+            const { p } = setup({ overscrollBehaviorY: 'contain' }, { scrollHeight: 500 });
+            expect(wheel(p, { deltaY: 100 })).not.toHaveBeenCalled();
+            expect(queue.size).toBe(0);
+        });
+        it('does not block when the contain ancestor does not overflow (horizontal)', () => {
+            const { p } = setup({ overscrollBehaviorX: 'contain' }, { scrollWidth: 100 }, 'both');
+            expect(wheel(p, { deltaX: 100 })).toHaveBeenCalled();
+        });
+        it('still blocks when the contain ancestor overflows and is at its end (horizontal)', () => {
+            const { p } = setup({ overscrollBehaviorX: 'contain' }, { scrollWidth: 500 }, 'both');
+            expect(wheel(p, { deltaX: 100 })).not.toHaveBeenCalled();
         });
         it('calls getComputedStyle once per ancestor per event', () => {
             const { p, calls } = setup({ overscrollBehaviorY: 'auto' });
