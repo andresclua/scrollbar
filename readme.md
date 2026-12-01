@@ -12,7 +12,7 @@ npm install @andresclua/scrollbar
 
 ## Quick Start
 
-A container with the `c--scrollbar-a` class and one `c--scrollbar-a__content` child. The container needs a size (a height for `axis: 'y'`, a width for `axis: 'x'`). The library creates the tracks and thumbs for you.
+A container with the `c--scrollbar-a` class and one `c--scrollbar-a__content` child. The container needs a size: a `height` or a `max-height` for `axis: 'y'`, a width for `axis: 'x'`. The library creates the tracks and thumbs for you.
 
 ```html
 <div class="c--scrollbar-a" style="height: 320px">
@@ -42,11 +42,11 @@ scrollbar.scrollTo({ y: 400 }, true);
 
 CommonJS works too: `const Scrollbar = require('@andresclua/scrollbar');` returns the class itself (no `.default`).
 
-`style.css` is optional. Without it the bars still work, they just have no colors or sizes (see [Styling](#styling)). The JS injects the layout rules it needs on its own.
+`style.css` is optional. Without it the bars still work, they just have no colors or sizes (see [Styling](#styling)). The JS injects the layout rules it needs on its own (the container is a `position: relative; overflow: hidden` flex column and `__content` fills it with `overflow: auto`). Those rules are wrapped in `:where()`, so they have zero specificity and any rule of yours on the same classes wins.
 
 ### Whole page
 
-Pass `body` (or `document.body`, or `document.documentElement`) as `element`. No markup is needed.
+Pass `body` (or `document.body`, or `document.documentElement`, which is treated as `body`) as `element`. No markup is needed.
 
 ```js
 const page = new Scrollbar({
@@ -71,7 +71,7 @@ See [Page mode](#page-mode).
 
 | Option           | Type                              | Default                         | Description |
 | ---------------- | --------------------------------- | ------------------------------- | ----------- |
-| `element`        | `string \| HTMLElement`           | required                        | Container or selector. `body` / `document.body` / `document.documentElement` enables page mode. Throws `Scrollbar: element not found` if it does not resolve, and, in container mode, `Scrollbar: missing .<baseClass>__content` if the container has no `__content` child. |
+| `element`        | `string \| HTMLElement`           | required                        | Container or selector. `body` / `document.body` / `document.documentElement` enables page mode (`html` is treated as `body`). Throws `Scrollbar: element not found` if it does not resolve, and, in container mode, `Scrollbar: missing .<baseClass>__content` if the container has no `__content` child. |
 | `mode`           | `'native' \| 'css' \| 'simulated'` | `'native'`                      | See [Modes](#modes). |
 | `axis`           | `'y' \| 'x' \| 'both'`            | `'y'`                           | Axis to decorate. |
 | `style`          | `'pill' \| 'thin' \| 'rail'`      | `'pill'`                        | Visual variant (needs `style.css`). In `css` mode `thin` maps to `scrollbar-width: thin`. |
@@ -96,7 +96,7 @@ Options passed as `undefined` are ignored and keep their default.
 
 | Method                   | Description |
 | ------------------------ | ----------- |
-| `update(newOptions = {})` | Merge new options and re-render. Also call `update({})` after injecting content (see [Known behaviors](#known-behaviors)). Changing `mode` rebuilds the instance; changing `axis` rebuilds the tracks. |
+| `update(newOptions = {})` | Merge new options and re-render. Also call `update({})` after injecting content (see [Known behaviors](#known-behaviors)). Changing `mode` rebuilds the instance; changing `axis` rebuilds the tracks. `element` and `baseClass` are fixed at construction and ignored here. A new `activeClass` / `draggingClass` replaces the old one on the element if it is currently applied. |
 | `scrollTo({ x, y }, smooth = false)` | Scroll to a position in px, clamped to the scrollable range. With `smooth = true` it eases using `lerp`. Axes you leave out are not touched. |
 | `disable()`              | Remove tracks, listeners and inline hooks, and show the native bar again. The instance is kept. |
 | `enable()`               | Re-enable after `disable()`. |
@@ -149,18 +149,19 @@ new Scrollbar({
 ```
 
 - **`style`**: `pill` (default, fully rounded thumb), `thin` (half the width), `rail` (visible track background).
-- **`thumbColor` / `trackColor`**: when `null` the CSS variables decide. When set, the option writes `--scrollbar-thumb` / `--scrollbar-track` inline on the container.
+- **`thumbColor` / `trackColor`**: when `null` the CSS variables decide. When set, the option writes `--scrollbar-thumb` / `--scrollbar-track` inline on the container. An inline value you set yourself (for example `style="--scrollbar-thumb: red"` or a framework style binding) is left alone while the option is `null`, and restored when the option goes back to `null`, on `disable()` and on `destroy()`.
 - **`width` vs `--scrollbar-width`**: the option sets the variable inline on the container, so it wins over values from a stylesheet. The default is `8`, so the inline value is present unless you pass `width: null`; pass `null` if you want to size the bar from CSS only.
 - **Custom `baseClass`**: `style.css` only targets `c--scrollbar-a`. If you change `baseClass`, you get layout and bar hiding from the JS but no default styling: write your own rules for `__track--y`, `__track--x` and `__thumb`.
 - **Hooks you can style**: `data-scrollbar-style`, `data-scrollbar-autohide`, `data-scrollbar-css` on the container, and the active and dragging classes.
+- **Which native bars are hidden**: only the `__content` that is a direct child of a container with an active instance (`data-scrollbar-style` set, not in `css` mode). Containers you have not initialized yet, disabled or destroyed ones, `css` mode ones and nested containers keep their native bar.
 
 ## Page mode
 
-`element: 'body'` (or `document.body`, `document.documentElement`) decorates the page scrollbar. The tracks are `position: fixed` and appended to `body`, the native bar is hidden with an injected `html` rule, and classes, hooks and callbacks live on the element you passed. Scroll position is read from `document.scrollingElement` and written with `window.scrollTo`. Page mode needs no `c--scrollbar-a__content` child.
+`element: 'body'` (or `document.body`, `document.documentElement`) decorates the page scrollbar. The tracks are `position: fixed` and appended to `body`, the native bar is hidden with an injected `html` rule, and classes, hooks and callbacks live on `body` (`document.documentElement` is treated as `body`, so `el` in the callbacks is `body`). Scroll position is read from `document.scrollingElement` and written with `window.scrollTo`. Page mode needs no `c--scrollbar-a__content` child.
 
-Creating a second page instance on the same element replaces the first one (the previous one is destroyed).
+Creating a second page instance replaces the first one (the previous one is destroyed), whether you pass `body` or `html`.
 
-In `simulated` page mode the wheel handler leaves the browser alone when the wheel started inside a nested scroller that can still scroll in that direction, or inside a modal dialog.
+In `simulated` page mode the wheel handler leaves the browser alone when the wheel started inside a nested scroller that can still scroll in that direction, inside a modal dialog, or when the page is scroll-locked on that axis (`overflow: hidden` or `clip` on `html` or `body`, as modal and drawer libraries do).
 
 ## Compatibility
 
@@ -194,9 +195,12 @@ The module does not touch `window` or `document` at import time. Create instance
 - **`update()` does not observe added children.** After injecting content, call `update({})`.
 - **`scrollTo(..., true)` honors `prefers-reduced-motion`.** With the preference on, it scrolls instantly.
 - **CSS scroll-snap fights the animation.** Mandatory `scroll-snap-type` pulls the position back during the eased `scrollTo` animation. Turn snap off while animating, as the gallery example on the site does.
-- **`simulated` wheel handling.** In both container and page mode it honors `defaultPrevented` and leaves Ctrl+wheel (zoom) alone. In page mode only, it also skips nested scrollers that still have room, respects `overscroll-behavior: contain | none` on nested scrollers that overflow, and ignores wheel events inside modal dialogs.
+- **`simulated` wheel handling.** In both container and page mode it honors `defaultPrevented` and leaves Ctrl+wheel (zoom) alone. In page mode only, it also skips nested scrollers that still have room, respects `overscroll-behavior: contain | none` on nested scrollers that overflow, ignores wheel events inside modal dialogs, and leaves a scroll-locked page alone (`overflow: hidden | clip` on `html` or `body` on the wheel's axis). Wheel deltas in lines move 40px per line, deltas in pages move one visible height (or width).
 - **Known limitation: nested scrollers in a `simulated` container.** In container mode a nested scroller gets no special handling: its wheel event bubbles to the container, which eases the outer scroller instead. To keep the nested scroller working, call `preventDefault()` in its own `wheel` handler (the library returns early when `defaultPrevented`).
 - **`simulated` does not use transforms.** It animates the real scroll position, so `position: sticky`, anchors and keyboard scrolling keep working.
+- **Library writes are instant.** Thumb drags, `scrollTo()` and each eased frame write with `behavior: 'instant'`, so a `scroll-behavior: smooth` on the scroller (or `* { scroll-behavior: smooth }`) does not add its own animation on top.
+- **Only the primary button drags a thumb.** Right and middle clicks are ignored, and a drag ends if the button is released outside the page (no button held on the next move) or pointer capture is lost.
+- **Callbacks that throw do not break the instance.** An error thrown by `onInit`, `onScroll` or `onDestroy` is reported with `reportError` (or rethrown asynchronously) and the instance keeps working.
 - **`destroy()` leaves the native bar visible.** The layout style stays in the document and keeps `overflow: auto` on `__content`, so the content remains scrollable with the native bar. The container still has `overflow: hidden` from that same style.
 - **`css` mode** applies `scrollbar-width` and `scrollbar-color` inline on the scroller (`html` in page mode) and uses the `::-webkit-scrollbar` fallback from `style.css` where those properties are not supported. `scrollbar-width` is only ever `thin` (style `thin`) or `auto`, so the `width` option only affects the WebKit fallback. `scrollbar-color` is set inline only when `thumbColor` or `trackColor` is set; otherwise it comes from the `style.css` variables. Inline values are restored on `disable()`, `destroy()` and when switching mode.
 - **One instance per element.** Creating a new instance on an element that already has one (container or page mode) destroys the old one.

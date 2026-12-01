@@ -51,7 +51,7 @@
             <table class="c--table-a__table">
               <thead><tr><th scope="col">Method</th><th scope="col">Description</th></tr></thead>
               <tbody>
-                <tr><td>update(newOptions)</td><td>Merge new options and re-measure. Call <code>update({})</code> after the content size changes.</td></tr>
+                <tr><td>update(newOptions)</td><td>Merge new options and re-measure. Call <code>update({})</code> after the content size changes. <code>element</code> and <code>baseClass</code> are fixed at construction.</td></tr>
                 <tr><td>scrollTo({ x, y }, smooth)</td><td>Scroll to a position. With <code>smooth</code> the movement is eased.</td></tr>
                 <tr><td>disable()</td><td>Pause the custom behaviour and restore the native bar.</td></tr>
                 <tr><td>enable()</td><td>Resume after <code>disable()</code>.</td></tr>
@@ -63,7 +63,7 @@
 
         <section class="c--section-a" aria-labelledby="markup-title">
           <h2 class="c--section-a__title" id="markup-title">Markup</h2>
-          <p class="c--section-a__text">A container with the <code>c--scrollbar-a</code> class and one <code>c--scrollbar-a__content</code> child. The container needs a height (or width, for <code>axis: 'x'</code>). The library creates the tracks and thumbs (<code>__track--y</code>, <code>__track--x</code>, <code>__thumb</code>); thumbs are <code>aria-hidden</code>. The default stylesheet is optional.</p>
+          <p class="c--section-a__text">A container with the <code>c--scrollbar-a</code> class and one <code>c--scrollbar-a__content</code> child. The container needs a <code>height</code> or <code>max-height</code> (or a width, for <code>axis: 'x'</code>). The injected layout rules use <code>:where()</code>, so your own CSS on the same classes wins. The library creates the tracks and thumbs (<code>__track--y</code>, <code>__track--x</code>, <code>__thumb</code>); thumbs are <code>aria-hidden</code>. The default stylesheet is optional.</p>
           <div class="c--chapter-a__snippet" data-snippet="markup" data-lang="html"></div>
           <div class="c--chapter-a__snippet" data-snippet="quickstart"></div>
         </section>

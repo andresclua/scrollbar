@@ -12,7 +12,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - **Axes**: `y`, `x` and `both`, with a corner inset when both bars are visible
 - **Styles**: `pill`, `thin` and `rail`
 - **Auto-hide** with `autoHide` and `autoHideDelay`
-- **Page mode**: `element: 'body'` (or `document.body` / `document.documentElement`) decorates the page scrollbar
+- **Page mode**: `element: 'body'` (or `document.body` / `document.documentElement`, treated as `body`) decorates the page scrollbar
 - **Draggable thumbs** with pointer events, and `minThumbSize`
 - **Methods**: `update()`, `scrollTo({ x, y }, smooth)`, `disable()`, `enable()`, `destroy()` and the `active` property
 - **Callbacks**: `onInit`, `onScroll` (`{ x, y, progressX, progressY }`) and `onDestroy`
