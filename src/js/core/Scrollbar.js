@@ -44,6 +44,7 @@ export default class Scrollbar {
         this._destroyed = false;
         this._tracks = {};
         this._cssPrev = null;
+        this._vars = {};
         this._disabled = false;
         this._drag = null;
         this._hideTimer = null;
@@ -112,12 +113,27 @@ export default class Scrollbar {
         if (autoHide) this.el.setAttribute('data-scrollbar-autohide', 'true');
         else this.el.removeAttribute('data-scrollbar-autohide');
         [['--scrollbar-width', width == null ? null : `${width}px`], ['--scrollbar-thumb', thumbColor], ['--scrollbar-track', trackColor]]
-            .forEach(([k, v]) => (v ? s.setProperty(k, v) : s.removeProperty(k)));
+            .forEach(([k, v]) => this._setVar(k, v));
+    }
+
+    // Sets an inline CSS variable, snapshotting the developer's own inline value the first time; a null value restores
+    // that snapshot. Variables the instance never set are not touched, so "null = the CSS variable decides" holds.
+    _setVar(k, v) {
+        const s = this.el.style;
+        if (v) {
+            if (!(k in this._vars)) this._vars[k] = [s.getPropertyValue(k), s.getPropertyPriority(k)];
+            s.setProperty(k, v);
+        } else if (k in this._vars) {
+            const [prev, priority] = this._vars[k];
+            delete this._vars[k];
+            if (prev) s.setProperty(k, prev, priority);
+            else s.removeProperty(k);
+        }
     }
 
     _clearHooks() {
         ['data-scrollbar-style', 'data-scrollbar-autohide', 'data-scrollbar-both'].forEach((a) => this.el.removeAttribute(a));
-        ['--scrollbar-width', '--scrollbar-thumb', '--scrollbar-track'].forEach((k) => this.el.style.removeProperty(k));
+        ['--scrollbar-width', '--scrollbar-thumb', '--scrollbar-track'].forEach((k) => this._setVar(k, null));
     }
 
     _start() {
