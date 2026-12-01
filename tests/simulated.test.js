@@ -207,3 +207,71 @@ describe('scrollTo', () => {
         expect(pos.top).toBe(0);
     });
 });
+
+describe('animation robustness', () => {
+    it('terminates when content shrinks mid-animation', () => {
+        const { el, sc, pos } = make();
+        new Scrollbar({ element: el, mode: 'simulated' });
+        wheel(sc, { deltaY: 700 });
+        flush(3);
+        mockLayout(sc, { clientHeight: 200, scrollHeight: 400, clientWidth: 100, scrollWidth: 500 });
+        // seam-level clamp like a browser would do
+        Object.defineProperty(sc, 'scrollTop', { configurable: true, get: () => pos.top, set: (v) => { pos.top = Math.min(200, v); } });
+        flush(100);
+        expect(queue.size).toBe(0);
+        expect(pos.top).toBe(200);
+    });
+    it('drag start cancels the animation and the position follows the drag', () => {
+        const { el, sc, pos } = make();
+        new Scrollbar({ element: el, mode: 'simulated' });
+        wheel(sc, { deltaY: 500 });
+        flush(2);
+        el.querySelector('.c--scrollbar-a__thumb').dispatchEvent(new Event('pointerdown', { cancelable: true }));
+        expect(queue.size).toBe(0);
+        const at = pos.top;
+        flush();
+        expect(pos.top).toBe(at);
+        document.dispatchEvent(new Event('pointerup'));
+    });
+    it('an external scroll during animation is not yanked back', () => {
+        const { el, sc, pos } = make();
+        new Scrollbar({ element: el, mode: 'simulated' });
+        wheel(sc, { deltaY: 500 });
+        flush(2);
+        pos.top = 700;
+        sc.dispatchEvent(new Event('scroll'));
+        expect(queue.size).toBe(0);
+        flush();
+        expect(pos.top).toBe(700);
+        wheel(sc, { deltaY: 50 });
+        flush();
+        expect(pos.top).toBeCloseTo(750, 0);
+    });
+    it('its own writes are not mistaken for external scrolls', () => {
+        const { el, sc, pos } = make();
+        new Scrollbar({ element: el, mode: 'simulated' });
+        wheel(sc, { deltaY: 500 });
+        for (let i = 0; i < 3; i++) { flush(1); sc.dispatchEvent(new Event('scroll')); }
+        flush();
+        expect(pos.top).toBeCloseTo(500, 0);
+    });
+    it('scrollTo after disable, destroy, and on an inert instance does nothing', () => {
+        const a = make();
+        const sb = new Scrollbar({ element: a.el });
+        sb.disable();
+        sb.scrollTo({ y: 300 });
+        sb.scrollTo({ y: 300 }, true);
+        expect(a.pos.top).toBe(0);
+        expect(queue.size).toBe(0);
+        sb.destroy();
+        sb.scrollTo({ y: 300 }, true);
+        expect(queue.size).toBe(0);
+        window.matchMedia = () => ({ matches: true });
+        const b = make();
+        const inert = new Scrollbar({ element: b.el });
+        inert.scrollTo({ y: 300 });
+        inert.scrollTo({ y: 300 }, true);
+        expect(b.pos.top).toBe(0);
+        expect(queue.size).toBe(0);
+    });
+});

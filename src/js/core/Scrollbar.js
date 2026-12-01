@@ -39,6 +39,7 @@ export default class Scrollbar {
         this._drag = null;
         this._hideTimer = null;
         this._onScroll = () => {
+            if (this._raf !== null && this._external()) this._cancelAnim();
             this._render();
             this._markActive();
             this._emitScroll();
@@ -192,6 +193,7 @@ export default class Scrollbar {
     _dragStart(axis, thumb, e) {
         if (this._disabled || this._destroyed) return;
         this._dragEnd();
+        this._cancelAnim();
         const { len, ts } = this._metrics(axis);
         this._drag = {
             axis,
@@ -241,6 +243,12 @@ export default class Scrollbar {
     _seed() {
         if (this._raf !== null) return;
         this._target = { x: this._getPos('x'), y: this._getPos('y') };
+        this._written = { ...this._target };
+    }
+
+    // True when the position moved away from where the loop last left it (keyboard, anchor, native scroll).
+    _external() {
+        return Object.keys(this._target).some((axis) => Math.abs(this._getPos(axis) - this._written[axis]) > 1.5);
     }
 
     _animate() {
@@ -256,14 +264,18 @@ export default class Scrollbar {
         let moving = false;
         Object.keys(this._target).forEach((axis) => {
             const pos = this._getPos(axis);
-            const diff = this._target[axis] - pos;
+            // Re-clamp: content may have shrunk mid-animation, which would otherwise stall the loop short of the target.
+            const t = (this._target[axis] = this._clamp(axis, this._target[axis]));
+            const diff = t - pos;
             if (Math.abs(diff) <= 0.5) {
-                this._setPos(axis, this._target[axis]);
+                this._setPos(axis, t);
+                this._written[axis] = this._getPos(axis);
                 return;
             }
             // At least 1px per frame so integer-rounding browsers cannot stall short of the target.
             const step = diff * lerp;
             this._setPos(axis, pos + (Math.abs(step) < 1 ? Math.sign(diff) * Math.min(1, Math.abs(diff)) : step));
+            this._written[axis] = this._getPos(axis);
             moving = true;
         });
         if (moving) this._animate();
@@ -290,7 +302,7 @@ export default class Scrollbar {
     }
 
     scrollTo({ x, y } = {}, smooth = false) {
-        if (this._destroyed) return;
+        if (this._destroyed || this._disabled) return;
         const wanted = { x, y };
         if (!smooth) {
             this._cancelAnim();
