@@ -1,6 +1,7 @@
 import { defineConfig } from 'vite';
 import { resolve } from 'path';
-import { copyFileSync } from 'fs';
+import { copyFileSync, writeFileSync } from 'fs';
+import * as sass from 'sass';
 
 const root = resolve(__dirname, 'src');
 const outDir = resolve(__dirname, 'dist');
@@ -15,6 +16,15 @@ export default defineConfig({
         apply: 'build',
         closeBundle() {
           copyFileSync(resolve(__dirname, 'src/types/index.d.ts'), resolve(outDir, 'index.d.ts'));
+        },
+      },
+      {
+        // Written in closeBundle so it lands after emptyOutDir has cleaned dist.
+        name: 'build-themes-css',
+        apply: 'build',
+        closeBundle() {
+          const { css } = sass.compile(resolve(__dirname, 'scss/themes.scss'));
+          writeFileSync(resolve(outDir, 'themes.css'), css);
         },
       },
     ],

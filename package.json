@@ -17,10 +17,18 @@
             "require": "./dist/Scrollbar.umd.cjs"
         },
         "./style.css": "./dist/style.css",
+        "./themes.css": "./dist/themes.css",
+        "./scss": {
+            "sass": "./scss/_index.scss",
+            "default": "./scss/_index.scss"
+        },
+        "./scss/*": "./scss/*",
         "./package.json": "./package.json"
     },
     "files": [
-        "dist"
+        "dist",
+        "scss",
+        "skill"
     ],
     "keywords": [
         "scrollbar",
