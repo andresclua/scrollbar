@@ -10,7 +10,7 @@ const KEYS = ['thumb', 'thumb-hover', 'track', 'track-rail', 'width', 'radius', 
 const B = '.c--scrollbar-a';
 
 const compile = (body, withArgs = '') =>
-    sass.compileString(`@use 'sass:map'; @use 'index' as sb${withArgs ? ' with ' + withArgs : ''}; ${body}`, { loadPaths: ['scss'] }).css;
+    sass.compileString(`@use 'sass:map'; @use 'sass:meta'; @use 'index' as sb${withArgs ? ' with ' + withArgs : ''}; ${body}`, { loadPaths: ['scss'] }).css;
 
 // Normalizes any color notation to "r,g,b,a" so Sass output and the JS data compare equal.
 function norm(v) {
@@ -25,6 +25,31 @@ function norm(v) {
     return [nums[0], nums[1], nums[2], nums[3] ?? 1].join(',');
 }
 
+// Specificity [a, b, c] of a simple selector (ids, classes/attributes/pseudo-classes, types).
+function specificity(sel) {
+    const t = sel.replace(/\[[^\]]*\]/g, '.a').replace(/::?[\w-]+/g, (m) => (m === ':root' ? '.r' : m.startsWith('::') ? '*' : '.p'));
+    return [(t.match(/#[\w-]+/g) || []).length, (t.match(/\.[\w-]+/g) || []).length, (t.match(/(^|[\s>+~])[a-z][\w-]*/gi) || []).length + (t.match(/\*/g) || []).length];
+}
+
+// Value of a custom property on `html[data-scrollbar-theme=<theme>]`: flat rules only (no at-rules, no combinators).
+function resolveVar(css, prop, theme) {
+    let best = null;
+    css.replace(/\/\*[\s\S]*?\*\//g, '').replace(/([^{}@]+)\{([^{}]*)\}/g, (_, selectors, body) => {
+        const m = body.match(new RegExp(`${prop}\\s*:\\s*([^;]+)`));
+        if (!m) return;
+        selectors.split(',').map((x) => x.trim()).forEach((sel, i, all) => {
+            if (/[\s>+~()]/.test(sel)) return;
+            const tokens = sel.match(/:root|html|\[[^\]]*\]/g) || [];
+            if (tokens.join('') !== sel) return;
+            const ok = tokens.every((tk) => tk === ':root' || tk === 'html' || tk.replace(/["']/g, '') === `[data-scrollbar-theme=${theme}]`);
+            if (!ok) return;
+            const sp = specificity(sel);
+            if (!best || sp[0] > best.sp[0] || (sp[0] === best.sp[0] && (sp[1] > best.sp[1] || (sp[1] === best.sp[1] && sp[2] >= best.sp[2])))) best = { sp, value: m[1].trim() };
+        });
+    });
+    return best && best.value;
+}
+
 describe('$themes map', () => {
     it('has the five names and the seven keys per theme', () => {
         const out = compile(`.x { names: map.keys(sb.$themes); }`);
@@ -32,7 +57,7 @@ describe('$themes map', () => {
         expect(names).toEqual(NAMES);
         NAMES.forEach((n) => {
             KEYS.forEach((k) => {
-                const css = compile(`.x { v: inspect(map.get(sb.theme(${n}), '${k}')); }`);
+                const css = compile(`.x { v: meta.inspect(map.get(sb.theme(${n}), '${k}')); }`);
                 expect(css).not.toMatch(/v: null/);
             });
             const keys = compile(`.x { k: map.keys(sb.theme(${n})); }`).match(/k: ([^;]+);/)[1];
@@ -75,15 +100,39 @@ describe('themes mixin (literal values)', () => {
             });
         });
     });
-    it('thumb carries the theme thumb value; hover carries thumb-hover', () => {
-        const t = THEMES.find((x) => x.id === 'neon');
-        const thumb = rules.find((r) => r.split('|')[1] === `[data-scrollbar-theme=neon] ${B}__thumb`);
-        expect(norm(thumb.match(/background: ([^;]+)/)[1])).toBe(norm(t.vars['--scrollbar-thumb']));
-        const hov = rules.find((r) => r.split('|')[1] === `[data-scrollbar-theme=neon] ${B}__thumb:hover`);
-        expect(norm(hov.match(/background: ([^;]+)/)[1])).toBe(norm(t.vars['--scrollbar-thumb-hover']));
+    const bg = (sel) => {
+        const r = rules.find((x) => x.split('|')[1].split(', ').includes(sel));
+        return r && norm(r.match(/background: ([^;]+)/)[1]);
+    };
+    it('carries the literal thumb, thumb-hover, track and track-rail values of all five themes', () => {
+        THEMES.forEach((t) => {
+            const a = `[data-scrollbar-theme=${t.id}]`;
+            const v = (k) => norm(t.vars[k]);
+            expect(bg(`${a} ${B}__thumb`), t.id).toBe(v('--scrollbar-thumb'));
+            expect(bg(`${a} ${B}__thumb:hover`), t.id).toBe(v('--scrollbar-thumb-hover'));
+            ['y', 'x', 'page'].forEach((k) => expect(bg(`${a} ${B}__track--${k}`), t.id).toBe(v('--scrollbar-track')));
+            // dragging keeps the hover color (descendant and same-element forms)
+            expect(bg(`${a} ${B}--is-dragging ${B}__thumb`), t.id).toBe(v('--scrollbar-thumb-hover'));
+            expect(bg(`${a}${B}--is-dragging ${B}__thumb`), t.id).toBe(v('--scrollbar-thumb-hover'));
+            // rail keeps track-rail (descendant and same-element forms)
+            ['y', 'x'].forEach((k) => {
+                expect(bg(`${a} [data-scrollbar-style=rail] > ${B}__track--${k}`), t.id).toBe(v('--scrollbar-track-rail'));
+                expect(bg(`${a}[data-scrollbar-style=rail] > ${B}__track--${k}`), t.id).toBe(v('--scrollbar-track-rail'));
+            });
+        });
+    });
+    it('themed dragging and rail rules outrank the base ones and the themed track/thumb rules', () => {
+        expect(specificity(`[data-scrollbar-theme=x] ${B}--is-dragging ${B}__thumb`)).toEqual([0, 3, 0]);
+        expect(specificity(`[data-scrollbar-theme=x] [data-scrollbar-style=rail] > ${B}__track--y`)).toEqual([0, 3, 0]);
+        expect(specificity(`[data-scrollbar-theme=x]${B}--is-dragging ${B}__thumb`)).toEqual([0, 3, 0]);
+        expect(specificity(`[data-scrollbar-theme=x][data-scrollbar-style=rail] > ${B}__track--y`)).toEqual([0, 3, 0]);
+        // base: dragging (0,2,0), rail (0,2,0); themed track (0,2,0)
+        expect(specificity(`${B}--is-dragging ${B}__thumb`)).toEqual([0, 2, 0]);
+        expect(specificity(`[data-scrollbar-style=rail] > ${B}__track--y`)).toEqual([0, 2, 0]);
     });
     it('does not generate anything from the style field', () => {
-        expect(css).not.toMatch(/data-scrollbar-style/);
+        // rail rules key on the host's style attribute (a runtime choice); the theme's own style value emits nothing
+        expect([...new Set(css.match(/data-scrollbar-style=\w+/g))]).toEqual(['data-scrollbar-style=rail']);
     });
 });
 
@@ -120,6 +169,25 @@ describe('themes-vars and scss/themes.scss', () => {
             expect(src).toContain(`w: ${t.width}px`);
             expect(src).toContain(`s: "${t.style}"`);
         });
+    });
+});
+
+describe('cascade: html[data-scrollbar-theme] vs :root defaults', () => {
+    const style = sass.compile('src/scss/style.scss').css;
+    const themes = sass.compile('scss/themes.scss').css;
+    const neon = THEMES.find((t) => t.id === 'neon').vars;
+    it('emits the :root form in the selector list', () => {
+        NAMES.forEach((n) => expect(themes).toContain(`:root[data-scrollbar-theme=${n}],\n[data-scrollbar-theme=${n}] {`));
+    });
+    it.each([
+        ['style.css then themes.css', style + '\n' + themes],
+        ['themes.css then style.css', themes + '\n' + style],
+    ])('theme wins on <html> regardless of order (%s)', (_, css) => {
+        expect(norm(resolveVar(css, '--scrollbar-thumb', 'neon'))).toBe(norm(neon['--scrollbar-thumb']));
+        expect(norm(resolveVar(css, '--scrollbar-thumb-hover', 'neon'))).toBe(norm(neon['--scrollbar-thumb-hover']));
+    });
+    it('the resolver does see the :root default when no theme applies', () => {
+        expect(resolveVar(style, '--scrollbar-thumb', 'neon')).toMatch(/128/);
     });
 });
 

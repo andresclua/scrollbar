@@ -11,11 +11,15 @@
     @return map.get(data.$themes, $name);
 }
 
+// radius is data-only for the hot-swap routes: it applies only through `$theme` (the config default).
+// width is not emitted by any theme mixin (themes, themes-vars) either: apply it through `$theme` or the JS width option.
 @mixin themes {
     $b: '.#{$base-class}';
 
     @each $name, $t in data.$themes {
-        [data-scrollbar-theme='#{$name}'] #{$b} {
+        $attr: "[data-scrollbar-theme='#{$name}']";
+
+        #{$attr} #{$b} {
             &__thumb {
                 background: map.get($t, 'thumb');
 
@@ -30,12 +34,31 @@
                 background: map.get($t, 'track');
             }
         }
+
+        // Dragging keeps the hover color (the base dragging rule ties with the themed thumb rule).
+        // Descendant form: attribute on the host or an ancestor (page mode: <html>), state class on the host.
+        // Same-element form: the host carries both the attribute and the class.
+        #{$attr} #{$b}--is-dragging #{$b}__thumb,
+        #{$attr}#{$b}--is-dragging #{$b}__thumb {
+            background: map.get($t, 'thumb-hover');
+        }
+
+        // The rail look keeps its track-rail color (0,3,0 beats the base rail rule and the themed track rule).
+        #{$attr} [data-scrollbar-style='rail'] > #{$b}__track--y,
+        #{$attr} [data-scrollbar-style='rail'] > #{$b}__track--x,
+        #{$attr}[data-scrollbar-style='rail'] > #{$b}__track--y,
+        #{$attr}[data-scrollbar-style='rail'] > #{$b}__track--x {
+            background: map.get($t, 'track-rail');
+        }
     }
 }
 
+// Selector list: ":root[...]" outranks the ":root" defaults in style.css, so load order does not matter;
+// "[...]" alone covers containers and any other ancestor.
 // The width is not set here: JS writes --scrollbar-width inline, so it would never apply.
 @mixin themes-vars {
     @each $name, $t in data.$themes {
+        :root[data-scrollbar-theme='#{$name}'],
         [data-scrollbar-theme='#{$name}'] {
             --scrollbar-thumb: #{map.get($t, 'thumb')};
             --scrollbar-thumb-hover: #{map.get($t, 'thumb-hover')};
