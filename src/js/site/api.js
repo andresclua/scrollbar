@@ -1,6 +1,7 @@
 import Scrollbar from '../core/Scrollbar.js';
 import { renderSnippet } from './code.js';
 import { MARKUP, QUICKSTART } from './snippets.js';
+import { mountPlayground } from './examples/playground.js';
 
 const SNIPPETS = { markup: MARKUP, quickstart: QUICKSTART };
 document.querySelectorAll('[data-snippet]').forEach((el) => {
@@ -8,3 +9,4 @@ document.querySelectorAll('[data-snippet]').forEach((el) => {
 });
 
 new Scrollbar({ element: 'body', mode: 'native', style: 'thin', autoHide: true });
+mountPlayground(document.querySelector('[data-playground-mount]'));

@@ -91,8 +91,11 @@
           </div>
         </section>
 
-        <!-- Task 11 mounts the live options playground here. Keep this empty: no heading until it renders. -->
-        <section class="c--section-a" data-playground hidden></section>
+        <section class="c--section-a" aria-labelledby="playground-title" data-playground>
+          <h2 class="c--section-a__title" id="playground-title">Playground</h2>
+          <p class="c--section-a__text">Change any option and watch one live instance pick it up through <code>update()</code>, with the matching constructor call written out below.</p>
+          <div data-playground-mount></div>
+        </section>
       </div>
     </main>
     <script type="module" src="./js/site/api.js"></script>

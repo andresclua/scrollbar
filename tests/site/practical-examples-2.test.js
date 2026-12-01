@@ -105,3 +105,71 @@ describe('dynamic content example', () => {
         expect(vi.getTimerCount()).toBe(0);
     });
 });
+
+describe('playground', () => {
+    const fire = (form, name, set) => {
+        const el = form.elements.namedItem(name);
+        set(el);
+        form.dispatchEvent(new Event('input', { bubbles: true }));
+    };
+    const radio = (form, name, value) => {
+        form.querySelector(`input[name="${name}"][value="${value}"]`).checked = true;
+        form.dispatchEvent(new Event('input', { bubbles: true }));
+    };
+
+    it('applies every change to the same instance via update() and rewrites the snippet', async () => {
+        const { mountPlayground } = await import('../../src/js/site/examples/playground.js');
+        const Scrollbar = (await import('../../src/js/core/Scrollbar.js')).default;
+        const spy = vi.spyOn(Scrollbar.prototype, 'update');
+        const root = document.createElement('div');
+        document.body.append(root);
+        const teardown = mountPlayground(root);
+        const form = root.querySelector('form');
+        const preview = root.querySelector('.c--scrollbar-a');
+        const code = () => root.querySelector('[data-code] code').textContent;
+        expect(code()).toContain("element: '.preview',\n});");
+
+        radio(form, 'axis', 'both');
+        expect(preview.querySelector(':scope > .c--scrollbar-a__track--x')).not.toBeNull();
+        radio(form, 'mode', 'css');
+        expect(preview.hasAttribute('data-scrollbar-css')).toBe(true);
+        expect(preview.querySelector('[class*="__track--"]')).toBeNull();
+        expect(form.elements.namedItem('lerp').disabled).toBe(true);
+        radio(form, 'mode', 'simulated');
+        expect(form.elements.namedItem('lerp').disabled).toBe(false);
+        fire(form, 'lerp', (el) => { el.value = '0.25'; });
+        fire(form, 'thumbNull', (el) => { el.checked = false; });
+        expect(preview.style.getPropertyValue('--scrollbar-thumb')).toBe('#6b4bd6');
+        expect(code()).toContain("mode: 'simulated',\n  axis: 'both',\n  thumbColor: '#6b4bd6',\n  lerp: 0.25,");
+
+        const instances = new Set(spy.mock.instances);
+        expect(spy).toHaveBeenCalledTimes(5);
+        expect(instances.size).toBe(1);
+
+        root.querySelector('[data-reset]').click();
+        expect(code()).toContain("element: '.preview',\n});");
+        expect(preview.style.getPropertyValue('--scrollbar-thumb')).toBe('');
+        expect(new Set(spy.mock.instances).size).toBe(1);
+
+        teardown();
+        expect(root.children).toHaveLength(0);
+        expect(() => teardown()).not.toThrow();
+        spy.mockRestore();
+    });
+
+    it('keeps two mounts independent', async () => {
+        const { mountPlayground } = await import('../../src/js/site/examples/playground.js');
+        const a = document.createElement('div');
+        const b = document.createElement('div');
+        document.body.append(a, b);
+        const ta = mountPlayground(a);
+        const tb = mountPlayground(b);
+        radio(a.querySelector('form'), 'style', 'rail');
+        expect(a.querySelector('.c--scrollbar-a').getAttribute('data-scrollbar-style')).toBe('rail');
+        expect(b.querySelector('.c--scrollbar-a').getAttribute('data-scrollbar-style')).toBe('pill');
+        expect(b.querySelector('input[name="style"][value="pill"]').checked).toBe(true);
+        ta();
+        expect(b.querySelector('.c--scrollbar-a__track--y')).not.toBeNull();
+        tb();
+    });
+});
