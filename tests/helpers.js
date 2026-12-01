@@ -1,3 +1,5 @@
+import { vi } from 'vitest';
+
 const define = (el, prop, value) =>
     Object.defineProperty(el, prop, { configurable: true, get: () => value });
 
@@ -27,4 +29,26 @@ export const mockTrackLength = (len) => {
             else delete proto[p];
         });
     };
+};
+
+// Mocks the page scroller: documentElement as document.scrollingElement with fake layout and a
+// window.scrollTo that writes the position. Returns { pos, restore }.
+export const mockPage = ({ clientHeight = 200, scrollHeight = 1000, clientWidth = 100, scrollWidth = 500 } = {}) => {
+    const root = document.documentElement;
+    mockLayout(root, { clientHeight, scrollHeight, clientWidth, scrollWidth });
+    const pos = { top: 0, left: 0 };
+    Object.defineProperty(root, 'scrollTop', { configurable: true, get: () => pos.top });
+    Object.defineProperty(root, 'scrollLeft', { configurable: true, get: () => pos.left });
+    Object.defineProperty(document, 'scrollingElement', { configurable: true, get: () => root });
+    const scrollTo = vi.fn((o) => {
+        if (o.top !== undefined) pos.top = o.top;
+        if (o.left !== undefined) pos.left = o.left;
+    });
+    window.scrollTo = scrollTo;
+    const restore = () => {
+        ['clientHeight', 'scrollHeight', 'clientWidth', 'scrollWidth', 'scrollTop', 'scrollLeft'].forEach((p) => delete root[p]);
+        delete document.scrollingElement;
+        delete window.scrollTo;
+    };
+    return { pos, scrollTo, restore };
 };

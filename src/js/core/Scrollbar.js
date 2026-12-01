@@ -5,6 +5,9 @@ const instances = new WeakMap();
 
 const clean = (o) => Object.fromEntries(Object.entries(o || {}).filter(([, v]) => v !== undefined));
 
+// Page mode: one shared hide-native-bar sheet, reference-counted across page instances.
+const pageHide = { node: null, count: 0 };
+
 const AXES = {
     y: { client: 'clientHeight', size: 'scrollHeight', pos: 'scrollTop', dim: 'height', move: 'translateY' },
     x: { client: 'clientWidth', size: 'scrollWidth', pos: 'scrollLeft', dim: 'width', move: 'translateX' },
@@ -16,7 +19,11 @@ export default class Scrollbar {
         const { element, baseClass } = this.options;
         this.el = typeof element === 'string' ? document.querySelector(element) : element;
         if (!this.el) throw new Error('Scrollbar: element not found');
-        this.scroller = this.el.querySelector(`.${baseClass}__content`);
+        // Page mode: this.el stays the resolved body/html (classes and callbacks go there); the scroller is the document's.
+        this.page = this.el === document.body || this.el === document.documentElement;
+        this.scroller = this.page
+            ? document.scrollingElement || document.documentElement
+            : this.el.querySelector(`.${baseClass}__content`);
         if (!this.scroller) throw new Error(`Scrollbar: missing .${baseClass}__content`);
 
         // Touch opt-out: inert instance (no DOM, no listeners, no callbacks); matchMedia is absent in jsdom/SSR.
@@ -57,18 +64,50 @@ export default class Scrollbar {
     }
 
     // Scroller adapter: the only place that touches the scrolling element.
-    // Later modes (page) can override these to use window/document.scrollingElement.
+    // Page mode reads document.scrollingElement, writes through window.scrollTo and listens on window.
     _client(axis) { return this.scroller[AXES[axis].client]; }
     _size(axis) { return this.scroller[AXES[axis].size]; }
     _getPos(axis) { return this.scroller[AXES[axis].pos]; }
-    _setPos(axis, v) { this.scroller[AXES[axis].pos] = v; }
-    _scrollTarget() { return this.scroller; }
+    _setPos(axis, v) {
+        if (this.page) window.scrollTo({ [axis === 'y' ? 'top' : 'left']: v });
+        else this.scroller[AXES[axis].pos] = v;
+    }
+    _scrollTarget() { return this.page ? window : this.scroller; }
+    _host() { return this.page ? document.body : this.el; }
+    _cssTarget() { return this.page ? document.documentElement : this.scroller; }
+
+    _hideNative() {
+        if (this._pageHidden) return;
+        if (!pageHide.node || !pageHide.node.isConnected) {
+            const node = document.createElement('style');
+            node.setAttribute('data-scrollbar-page', '');
+            node.textContent = 'html{scrollbar-width:none}html::-webkit-scrollbar{display:none}';
+            document.head.appendChild(node);
+            pageHide.node = node;
+            pageHide.count = 0;
+        }
+        pageHide.count++;
+        this._pageHidden = pageHide.node;
+    }
+
+    _showNative() {
+        const node = this._pageHidden;
+        if (!node) return;
+        this._pageHidden = null;
+        if (pageHide.node !== node) return;
+        if (--pageHide.count <= 0) {
+            node.remove();
+            pageHide.node = null;
+            pageHide.count = 0;
+        }
+    }
 
     _start() {
         if (this.options.mode === 'css') {
             this._applyCss();
             return;
         }
+        if (this.page) this._hideNative();
         this._build();
         this._bind();
         this._render();
@@ -77,7 +116,7 @@ export default class Scrollbar {
     // css mode: native bar stays visible; no tracks and no scroll listener, so onScroll never fires.
     _applyCss() {
         const { style, thumbColor, trackColor } = this.options;
-        const s = this.scroller.style;
+        const s = this._cssTarget().style;
         if (!this._cssPrev) this._cssPrev = { width: s.scrollbarWidth, color: s.scrollbarColor };
         s.scrollbarWidth = style === 'thin' ? 'thin' : 'auto';
         // Both null: no inline color, so the stylesheet's CSS variables decide. Otherwise fill the missing one.
@@ -89,8 +128,8 @@ export default class Scrollbar {
 
     _restoreCss() {
         if (!this._cssPrev) return;
-        this.scroller.style.scrollbarWidth = this._cssPrev.width;
-        this.scroller.style.scrollbarColor = this._cssPrev.color;
+        this._cssTarget().style.scrollbarWidth = this._cssPrev.width;
+        this._cssTarget().style.scrollbarColor = this._cssPrev.color;
         this._cssPrev = null;
         this.el.removeAttribute('data-scrollbar-css');
     }
@@ -114,6 +153,7 @@ export default class Scrollbar {
             `${b}__track--y,${b}__track--x{position:absolute}` +
             `${b}__track--y{top:0;right:0;bottom:0}` +
             `${b}__track--x{left:0;bottom:0;right:0}` +
+            `${b}__track--page{position:fixed;z-index:2147483000}` +
             `${b}__thumb{position:absolute;top:0;left:0}` +
             `${b}__track--y ${b}__thumb{width:100%}` +
             `${b}__track--x ${b}__thumb{height:100%}`;
@@ -124,13 +164,13 @@ export default class Scrollbar {
         const { baseClass } = this.options;
         this._axes().forEach((axis) => {
             const track = document.createElement('div');
-            track.className = `${baseClass}__track--${axis}`;
+            track.className = `${baseClass}__track--${axis}${this.page ? ` ${baseClass}__track--page` : ''}`;
             const thumb = document.createElement('div');
             thumb.className = `${baseClass}__thumb`;
             thumb.setAttribute('aria-hidden', 'true');
             thumb.addEventListener('pointerdown', (e) => this._dragStart(axis, thumb, e));
             track.appendChild(thumb);
-            this.el.appendChild(track);
+            this._host().appendChild(track);
             this._tracks[axis] = { track, thumb };
         });
     }
@@ -144,9 +184,12 @@ export default class Scrollbar {
         }
         if (typeof ResizeObserver !== 'undefined') {
             this._ro = new ResizeObserver(this._onResize);
-            this._ro.observe(this.el);
-            this._ro.observe(this.scroller);
-        } else if (typeof window !== 'undefined') {
+            const watched = this.page ? [document.documentElement, document.body] : [this.el, this.scroller];
+            watched.forEach((n) => this._ro.observe(n));
+        }
+        // Page mode always listens to window resize; containers only without ResizeObserver.
+        if (this.page || !this._ro) {
+            this._winResize = true;
             window.addEventListener('resize', this._onResize);
         }
     }
@@ -160,7 +203,8 @@ export default class Scrollbar {
             this._scrollTarget().removeEventListener('wheel', this._onWheel);
         }
         if (this._ro) this._ro.disconnect();
-        else if (typeof window !== 'undefined') window.removeEventListener('resize', this._onResize);
+        if (this._winResize) window.removeEventListener('resize', this._onResize);
+        this._winResize = false;
         this._ro = null;
     }
 
@@ -282,9 +326,29 @@ export default class Scrollbar {
         else this._target = {};
     }
 
+    // Page mode: true when the wheel started inside a nested scroller that still has room in that direction.
+    _nestedCanScroll(e) {
+        const room = (n, dy, dx) => {
+            const cs = getComputedStyle(n);
+            const scrolls = (v) => v === 'auto' || v === 'scroll' || v === 'overlay';
+            if (dy && scrolls(cs.overflowY || cs.overflow)) {
+                if (dy > 0 ? n.scrollTop + n.clientHeight < n.scrollHeight - 1 : n.scrollTop > 0) return true;
+            }
+            if (dx && scrolls(cs.overflowX || cs.overflow)) {
+                if (dx > 0 ? n.scrollLeft + n.clientWidth < n.scrollWidth - 1 : n.scrollLeft > 0) return true;
+            }
+            return false;
+        };
+        for (let n = e.target; n instanceof Element && n !== document.body && n !== document.documentElement; n = n.parentElement) {
+            if (room(n, e.deltaY, e.deltaX)) return true;
+        }
+        return false;
+    }
+
     _wheel(e) {
         if (this._destroyed || this._disabled || e.ctrlKey) return;
         if (typeof window !== 'undefined' && window.matchMedia?.('(prefers-reduced-motion: reduce)')?.matches) return;
+        if (this.page && this._nestedCanScroll(e)) return;
         const mult = e.deltaMode === 1 ? 40 : 1;
         this._seed();
         let changed = false;
@@ -331,6 +395,7 @@ export default class Scrollbar {
         Object.values(this._tracks).forEach(({ track }) => track.remove());
         this._tracks = {};
         this._restoreCss();
+        this._showNative();
     }
 
     disable() {

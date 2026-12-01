@@ -1,0 +1,164 @@
+import { describe, it, expect, afterEach, beforeEach, vi } from 'vitest';
+import Scrollbar from '../src/js/core/Scrollbar.js';
+import { mockLayout, mockPage, mockTrackLength } from './helpers.js';
+
+let queue;
+let page;
+let restoreTrack;
+const flush = (n = 500) => {
+    for (let i = 0; i < n && queue.size; i++) {
+        const [id, cb] = queue.entries().next().value;
+        queue.delete(id);
+        cb(0);
+    }
+};
+const pageStyle = () => document.querySelectorAll('style[data-scrollbar-page]').length;
+const trackCount = (host) => host.querySelectorAll(':scope > [class*="__track"]').length;
+const wheel = (target, init) => {
+    const e = new WheelEvent('wheel', { cancelable: true, bubbles: true, ...init });
+    const spy = vi.spyOn(e, 'preventDefault');
+    target.dispatchEvent(e);
+    return spy;
+};
+
+beforeEach(() => {
+    document.body.innerHTML = '';
+    page = mockPage();
+    restoreTrack = mockTrackLength(200);
+    queue = new Map();
+    let id = 0;
+    vi.stubGlobal('requestAnimationFrame', vi.fn((cb) => { queue.set(++id, cb); return id; }));
+    vi.stubGlobal('cancelAnimationFrame', vi.fn((i) => { queue.delete(i); }));
+});
+afterEach(() => {
+    document.head.innerHTML = '';
+    document.body.innerHTML = '';
+    document.documentElement.style.scrollbarWidth = '';
+    document.documentElement.style.scrollbarColor = '';
+    delete window.matchMedia;
+    restoreTrack();
+    page.restore();
+    vi.unstubAllGlobals();
+    vi.restoreAllMocks();
+});
+
+describe('page mode', () => {
+    it('accepts body without __content and manages the hide style', () => {
+        let sb;
+        expect(() => { sb = new Scrollbar({ element: 'body' }); }).not.toThrow();
+        expect(pageStyle()).toBe(1);
+        expect(document.querySelector('style[data-scrollbar-page]').textContent).toContain('scrollbar-width:none');
+        sb.disable();
+        expect(pageStyle()).toBe(0);
+        sb.enable();
+        expect(pageStyle()).toBe(1);
+        sb.destroy();
+        expect(pageStyle()).toBe(0);
+    });
+    it('accepts html, document.body and documentElement', () => {
+        ['html', document.body, document.documentElement].forEach((element) => {
+            const sb = new Scrollbar({ element });
+            expect(trackCount(document.body)).toBe(1);
+            sb.destroy();
+        });
+    });
+    it('appends fixed tracks to body and positions the thumb on window scroll', () => {
+        const sb = new Scrollbar({ element: 'body', axis: 'both' });
+        expect(trackCount(document.body)).toBe(2);
+        expect(document.head.querySelector('style[data-scrollbar-base]').textContent).toContain('position:fixed');
+        page.pos.top = 400;
+        window.dispatchEvent(new Event('scroll'));
+        const thumb = document.body.querySelector('.c--scrollbar-a__track--y .c--scrollbar-a__thumb');
+        expect(thumb.style.height).toBe('40px');
+        expect(thumb.style.transform).toBe('translateY(80px)');
+        sb.destroy();
+        expect(trackCount(document.body)).toBe(0);
+    });
+    it('emits onScroll from window scroll', () => {
+        const onScroll = vi.fn();
+        new Scrollbar({ element: 'body', onScroll });
+        page.pos.top = 400;
+        window.dispatchEvent(new Event('scroll'));
+        expect(onScroll).toHaveBeenCalledWith({ x: 0, y: 400, progressX: 0, progressY: 0.5 }, document.body);
+    });
+    it('drag moves window scroll', () => {
+        new Scrollbar({ element: 'body' });
+        const thumb = document.body.querySelector('.c--scrollbar-a__thumb');
+        thumb.dispatchEvent(new MouseEvent('pointerdown', { clientY: 0, bubbles: true, cancelable: true }));
+        document.dispatchEvent(new MouseEvent('pointermove', { clientY: 80, bubbles: true }));
+        expect(page.scrollTo).toHaveBeenCalled();
+        expect(page.pos.top).toBeCloseTo(400, 0);
+    });
+    it('scrollTo works instantly and smoothly', () => {
+        const sb = new Scrollbar({ element: 'body' });
+        sb.scrollTo({ y: 300 });
+        expect(page.pos.top).toBe(300);
+        sb.scrollTo({ y: 5000 });
+        expect(page.pos.top).toBe(800);
+        sb.scrollTo({ y: 0 }, true);
+        flush();
+        expect(page.pos.top).toBe(0);
+    });
+    it('simulated wheel animates the page', () => {
+        new Scrollbar({ element: 'body', mode: 'simulated' });
+        const spy = wheel(document.body, { deltaY: 100 });
+        expect(spy).toHaveBeenCalled();
+        flush();
+        expect(page.pos.top).toBeCloseTo(100, 0);
+    });
+    it('simulated wheel does not hijack a nested scrollable with room', () => {
+        document.body.innerHTML = '<div id="d" style="overflow:auto"><p id="p"></p></div>';
+        const d = document.getElementById('d');
+        mockLayout(d, { clientHeight: 100, scrollHeight: 500 });
+        Object.defineProperty(d, 'scrollTop', { configurable: true, get: () => 50 });
+        new Scrollbar({ element: 'body', mode: 'simulated' });
+        const spy = wheel(document.getElementById('p'), { deltaY: 100 });
+        expect(spy).not.toHaveBeenCalled();
+        expect(queue.size).toBe(0);
+        // at the inner bottom edge the page takes over
+        Object.defineProperty(d, 'scrollTop', { configurable: true, get: () => 400 });
+        expect(wheel(document.getElementById('p'), { deltaY: 100 })).toHaveBeenCalled();
+    });
+    it('css mode sets and restores documentElement and keeps the native bar', () => {
+        document.documentElement.style.scrollbarWidth = 'auto';
+        const sb = new Scrollbar({ element: 'body', mode: 'css', style: 'thin' });
+        expect(document.documentElement.style.scrollbarWidth).toBe('thin');
+        expect(pageStyle()).toBe(0);
+        expect(trackCount(document.body)).toBe(0);
+        sb.destroy();
+        expect(document.documentElement.style.scrollbarWidth).toBe('auto');
+    });
+    it('touch opt-out is inert', () => {
+        window.matchMedia = () => ({ matches: true });
+        new Scrollbar({ element: 'body' });
+        expect(pageStyle()).toBe(0);
+        expect(trackCount(document.body)).toBe(0);
+    });
+    it('coexists with a container instance', () => {
+        document.body.innerHTML = '<div id="d" class="c--scrollbar-a"><div class="c--scrollbar-a__content"></div></div>';
+        const d = document.getElementById('d');
+        mockLayout(d.firstElementChild, { clientHeight: 100, scrollHeight: 400 });
+        const inner = new Scrollbar({ element: d });
+        const outer = new Scrollbar({ element: 'body' });
+        expect(trackCount(d)).toBe(1);
+        expect(trackCount(document.body)).toBe(1);
+        page.pos.top = 400;
+        window.dispatchEvent(new Event('scroll'));
+        expect(document.body.querySelector(':scope > .c--scrollbar-a__track--y .c--scrollbar-a__thumb').style.transform).toBe('translateY(80px)');
+        expect(d.querySelector('.c--scrollbar-a__thumb').style.transform).toBe('translateY(0px)');
+        outer.destroy();
+        expect(trackCount(d)).toBe(1);
+        expect(trackCount(document.body)).toBe(0);
+        inner.destroy();
+        expect(trackCount(d)).toBe(0);
+    });
+    it('keeps the hide style until the last page instance is gone', () => {
+        const a = new Scrollbar({ element: 'body' });
+        const b = new Scrollbar({ element: 'html' });
+        expect(pageStyle()).toBe(1);
+        a.destroy();
+        expect(pageStyle()).toBe(1);
+        b.destroy();
+        expect(pageStyle()).toBe(0);
+    });
+});
