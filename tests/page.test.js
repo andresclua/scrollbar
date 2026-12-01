@@ -260,6 +260,33 @@ describe('page mode', () => {
         inner.destroy();
         expect(trackCount(d)).toBe(0);
     });
+    it('documentElement is treated as body: hooks, classes and tracks share one element', () => {
+        const onInit = vi.fn();
+        new Scrollbar({ element: document.documentElement, autoHide: true, onInit });
+        expect(onInit).toHaveBeenCalledWith(document.body);
+        expect(document.documentElement.hasAttribute('data-scrollbar-autohide')).toBe(false);
+        expect(document.body.getAttribute('data-scrollbar-autohide')).toBe('true');
+        const track = document.body.querySelector(':scope > .c--scrollbar-a__track--y');
+        expect(track.matches('[data-scrollbar-autohide] > .c--scrollbar-a__track--y')).toBe(true);
+        page.pos.top = 100;
+        window.dispatchEvent(new Event('scroll'));
+        expect(document.body.classList.contains('c--scrollbar-a--is-active')).toBe(true);
+        expect(document.documentElement.classList.contains('c--scrollbar-a--is-active')).toBe(false);
+    });
+    it('body and documentElement instances replace each other (one set of tracks, one wheel handler)', () => {
+        const onDestroy = vi.fn();
+        const a = new Scrollbar({ element: 'body', mode: 'simulated', onDestroy });
+        const b = new Scrollbar({ element: document.documentElement, mode: 'simulated' });
+        expect(onDestroy).toHaveBeenCalledTimes(1);
+        expect(trackCount(document.body)).toBe(1);
+        const spy = vi.spyOn(b, '_wheel');
+        const spyA = vi.spyOn(a, '_wheel');
+        wheel(document.body, { deltaY: 100 });
+        expect(spy).toHaveBeenCalledTimes(1);
+        expect(spyA).not.toHaveBeenCalled();
+        new Scrollbar({ element: 'html' });
+        expect(trackCount(document.body)).toBe(1);
+    });
     it('keeps the hide style until the last page instance is gone', () => {
         const a = new Scrollbar({ element: 'body' });
         const b = new Scrollbar({ element: 'html' });

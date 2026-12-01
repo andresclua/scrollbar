@@ -20,7 +20,9 @@ export default class Scrollbar {
         const { element, baseClass } = this.options;
         this.el = typeof element === 'string' ? document.querySelector(element) : element;
         if (!this.el) throw new Error('Scrollbar: element not found');
-        // Page mode: this.el stays the resolved body/html (classes and callbacks go there); the scroller is the document's.
+        // html is treated as body: hooks, classes and tracks must share one element, and one instance per page.
+        if (this.el === document.documentElement && document.body) this.el = document.body;
+        // Page mode: this.el is body (classes, hooks and callbacks go there); the scroller is the document's.
         this.page = this.el === document.body || this.el === document.documentElement;
         this.scroller = this.page
             ? document.scrollingElement || document.documentElement
