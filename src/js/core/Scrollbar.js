@@ -4,6 +4,23 @@ import { hasOverflow, thumbSize, thumbOffset, scrollFromThumb, progress } from '
 
 const instances = new WeakMap();
 
+// baseClass goes into selectors and <style> text: escape it where CSS.escape exists (raw value otherwise).
+const esc = (s) => (typeof CSS !== 'undefined' && typeof CSS.escape === 'function' ? CSS.escape(s) : s);
+
+// True when <head> already holds the style injected for this baseClass (compared by value, no selector escaping).
+const hasStyle = (attr, value) => [...document.head.querySelectorAll(`style[${attr}]`)].some((n) => n.getAttribute(attr) === value);
+
+// User callbacks must not corrupt the instance: a throw is reported asynchronously instead of propagating.
+const call = (fn, ...args) => {
+    if (typeof fn !== 'function') return;
+    try {
+        fn(...args);
+    } catch (e) {
+        if (typeof reportError === 'function') reportError(e);
+        else setTimeout(() => { throw e; });
+    }
+};
+
 const clean = (o) => Object.fromEntries(Object.entries(o || {}).filter(([, v]) => v !== undefined));
 
 // Page mode: one shared hide-native-bar sheet, reference-counted across page instances.
@@ -26,7 +43,7 @@ export default class Scrollbar {
         this.page = this.el === document.body || this.el === document.documentElement;
         this.scroller = this.page
             ? document.scrollingElement || document.documentElement
-            : this.el.querySelector(`.${baseClass}__content`);
+            : this.el.querySelector(`.${esc(baseClass)}__content`);
         if (!this.scroller) throw new Error(`Scrollbar: missing .${baseClass}__content`);
 
         // Touch opt-out: inert instance (no DOM, no listeners, no callbacks); matchMedia is absent in jsdom/SSR.
@@ -65,7 +82,7 @@ export default class Scrollbar {
 
         this._injectBaseStyle();
         this._start();
-        if (typeof this.options.onInit === 'function') this.options.onInit(this.el);
+        call(this.options.onInit, this.el);
     }
 
     // Scroller adapter: the only place that touches the scrolling element.
@@ -182,8 +199,8 @@ export default class Scrollbar {
     // Layout-only rules (no bar hiding): injected for every container instance, including inert touch ones.
     _injectLayoutStyle() {
         const { baseClass } = this.options;
-        if (this.page || document.head.querySelector(`style[data-scrollbar-layout="${baseClass}"]`)) return;
-        const b = `.${baseClass}`;
+        if (this.page || hasStyle('data-scrollbar-layout', baseClass)) return;
+        const b = `.${esc(baseClass)}`;
         const style = document.createElement('style');
         style.setAttribute('data-scrollbar-layout', baseClass);
         // :where() keeps these at zero specificity so any developer rule on the same classes wins. The flex column
@@ -196,8 +213,8 @@ export default class Scrollbar {
 
     _injectBaseStyle() {
         const { baseClass } = this.options;
-        if (document.head.querySelector(`style[data-scrollbar-base="${baseClass}"]`)) return;
-        const b = `.${baseClass}`;
+        if (hasStyle('data-scrollbar-base', baseClass)) return;
+        const b = `.${esc(baseClass)}`;
         const style = document.createElement('style');
         style.setAttribute('data-scrollbar-base', baseClass);
         style.textContent =
@@ -279,7 +296,7 @@ export default class Scrollbar {
         clearTimeout(this._hideTimer);
         this._hideTimer = setTimeout(() => {
             this._hideTimer = null;
-            this.el.classList.remove(activeClass);
+            this.el.classList.remove(this.options.activeClass);
         }, autoHideDelay);
     }
 
@@ -288,7 +305,7 @@ export default class Scrollbar {
         if (typeof onScroll !== 'function') return;
         const pr = (axis) =>
             this._axes().includes(axis) ? progress(this._getPos(axis), this._client(axis), this._size(axis)) : 0;
-        onScroll({ x: this._getPos('x'), y: this._getPos('y'), progressX: pr('x'), progressY: pr('y') }, this.el);
+        call(onScroll, { x: this._getPos('x'), y: this._getPos('y'), progressX: pr('x'), progressY: pr('y') }, this.el);
     }
 
     _dragStart(axis, thumb, e) {
@@ -534,9 +551,19 @@ export default class Scrollbar {
 
     update(newOptions = {}) {
         if (this._destroyed) return;
-        const prevAxis = this.options.axis;
-        const prevMode = this.options.mode;
-        this.options = { ...this.options, ...clean(newOptions) };
+        const prev = this.options;
+        // element and baseClass are fixed at construction (the scroller, tracks and injected styles depend on them).
+        const { element, baseClass, ...rest } = clean(newOptions);
+        this.options = { ...prev, ...rest };
+        const prevAxis = prev.axis;
+        const prevMode = prev.mode;
+        // A renamed state class that is currently applied moves to its new name (the timer/drag end remove the new one).
+        ['activeClass', 'draggingClass'].forEach((k) => {
+            if (prev[k] !== this.options[k] && this.el.classList.contains(prev[k])) {
+                this.el.classList.remove(prev[k]);
+                this.el.classList.add(this.options[k]);
+            }
+        });
         if (this._disabled) return;
         if (this.options.mode !== prevMode) {
             this._teardown();
@@ -562,6 +589,6 @@ export default class Scrollbar {
         this._teardown();
         this.el.setAttribute('data-scrollbar-disabled', '');
         if (instances.get(this.el) === this) instances.delete(this.el);
-        if (typeof this.options.onDestroy === 'function') this.options.onDestroy(this.el);
+        call(this.options.onDestroy, this.el);
     }
 }

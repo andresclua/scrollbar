@@ -55,7 +55,7 @@ export default class Scrollbar {
     /** Merge new options and re-render. */
     update(newOptions?: Partial<ScrollbarOptions>): void;
     /** Scroll to a position in px, optionally animated with lerp. */
-    scrollTo(position: { x?: number; y?: number }, smooth?: boolean): void;
+    scrollTo(position?: { x?: number; y?: number }, smooth?: boolean): void;
     /** Remove tracks and listeners and restore the native bar, keeping the instance. */
     disable(): void;
     /** Re-enable after disable(). */
