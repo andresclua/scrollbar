@@ -3,7 +3,7 @@ import { readdirSync, readFileSync, statSync } from 'fs';
 import { join, relative, resolve } from 'path';
 import { unzipSync, strFromU8 } from 'fflate';
 import { buildSkillZip, SKILL_FILES } from '../../src/js/site/skill-zip.js';
-import { mountSkillPage, workflowSteps, GITHUB_SKILL_URL, REVOKE_DELAY } from '../../src/js/site/skill.js';
+import { mountSkillPage, workflowSteps, GITHUB_SKILL_URL, REVOKE_DELAY, INSTALL_CMD } from '../../src/js/site/skill.js';
 
 const ROOT = resolve(__dirname, '../..');
 const SKILL_DIR = join(ROOT, 'skill');
@@ -62,7 +62,10 @@ describe('mountSkillPage', () => {
         const items = [...root.querySelectorAll('[data-skill-files] li')].map((li) => li.textContent);
         for (const k of Object.keys(SKILL_FILES)) expect(items.some((t) => t.includes(k))).toBe(true);
         expect(items.every((t) => /\d/.test(t) && /(B|KB)/.test(t))).toBe(true);
-        expect(root.textContent).toContain('cp -r node_modules/@andresclua/scrollbar/skill .claude/skills/scrollbar');
+        expect(INSTALL_CMD).toBe('mkdir -p .claude/skills/scrollbar && cp -R node_modules/@andresclua/scrollbar/skill/. .claude/skills/scrollbar/');
+        expect(root.textContent).toContain(INSTALL_CMD);
+        expect(root.textContent).toMatch(/re-running (it )?updates the files in place/i);
+        expect(root.textContent).toMatch(/delete the folder first/i);
         const steps = [...root.querySelectorAll('[data-skill-steps] li')].map((li) => li.textContent);
         // Independent of the page's parser: a plain line scan of the real SKILL.md.
         const headings = readFileSync(join(SKILL_DIR, 'SKILL.md'), 'utf8').split('\n').filter((l) => l.startsWith('### ')).map((l) => l.slice(4));

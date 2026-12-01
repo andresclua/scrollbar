@@ -354,8 +354,10 @@ The package ships a Claude Code skill, `scrollbar`, that installs and configures
 Install it from the package into your project:
 
 ```bash
-cp -r node_modules/@andresclua/scrollbar/skill .claude/skills/scrollbar
+mkdir -p .claude/skills/scrollbar && cp -R node_modules/@andresclua/scrollbar/skill/. .claude/skills/scrollbar/
 ```
+
+Re-running it updates the files in place. When you upgrade from an older version, delete the folder first if you want files that were removed to go away too.
 
 The site's Skill page also offers the same files as a zip to unzip inside `.claude/skills/`.
 

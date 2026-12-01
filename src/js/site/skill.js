@@ -5,7 +5,7 @@ import { SKILL_FILES, buildSkillZip } from './skill-zip.js';
 
 export const GITHUB_SKILL_URL = 'https://github.com/andresclua/scrollbar/tree/main/skill';
 export const ZIP_NAME = 'scrollbar-skill.zip';
-export const INSTALL_CMD = 'cp -r node_modules/@andresclua/scrollbar/skill .claude/skills/scrollbar';
+export const INSTALL_CMD = 'mkdir -p .claude/skills/scrollbar && cp -R node_modules/@andresclua/scrollbar/skill/. .claude/skills/scrollbar/';
 
 const el = (tag, className, text) => {
     const node = document.createElement(tag);
@@ -78,6 +78,7 @@ export function mountSkillPage(root, files = SKILL_FILES) {
     const snippet = el('div', 'c--skill-a__snippet');
     renderSnippet(snippet, INSTALL_CMD, { lang: 'sh' });
     install.append(snippet);
+    install.append(el('p', 'c--section-a__text', 'Re-running it updates the files in place. When you upgrade from an older version, delete the folder first if you want files that were removed to go away too.'));
     install.append(el('p', 'c--section-a__text', 'Or download the zip and unzip it inside .claude/skills/, which gives .claude/skills/scrollbar/SKILL.md.'));
 
     const button = el('button', 'c--btn-a c--skill-a__download', 'Download skill (.zip)');
