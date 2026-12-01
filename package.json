@@ -7,7 +7,7 @@
     "main": "./dist/Scrollbar.umd.js",
     "module": "./dist/Scrollbar.es.js",
     "types": "./dist/index.d.ts",
-    "sideEffects": ["*.css"],
+    "sideEffects": ["*.css", "./src/js/site/examples/*.js"],
     "exports": {
         ".": {
             "types": "./dist/index.d.ts",
