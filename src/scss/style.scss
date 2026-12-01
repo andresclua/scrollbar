@@ -1,11 +1,20 @@
 // @andresclua/scrollbar default visuals. Layout and native-bar hiding come from the JS-injected base style.
+// The rules themselves come from the scss/ partial (@use '../../scss'); this file supplies the
+// CSS-variable values and the :root defaults.
 // Variable contract (consumer-facing): --scrollbar-width, --scrollbar-thumb, --scrollbar-thumb-hover,
 // --scrollbar-radius have :root defaults. --scrollbar-track has NO :root default so it can win over the rail
 // look: tracks use var(--scrollbar-track, transparent); style 'rail' uses
 // var(--scrollbar-track, var(--scrollbar-track-rail, <neutral>)). The trackColor option sets --scrollbar-track inline.
 // Hooks: --scrollbar-width / --scrollbar-thumb / --scrollbar-track (inline, set by JS only when the option is set),
 // [data-scrollbar-style], [data-scrollbar-autohide], [data-scrollbar-css], --is-active, --is-dragging.
-$b: '.c--scrollbar-a';
+@use '../../scss' as sb with (
+    $thumb: var(--scrollbar-thumb),
+    $thumb-hover: var(--scrollbar-thumb-hover),
+    $radius: var(--scrollbar-radius),
+    $width: var(--scrollbar-width),
+    $track: var(--scrollbar-track, transparent),
+    $track-rail: var(--scrollbar-track, var(--scrollbar-track-rail, rgba(128, 128, 128, 0.18)))
+);
 
 :root {
     --scrollbar-width: 8px;
@@ -15,114 +24,4 @@ $b: '.c--scrollbar-a';
     --scrollbar-radius: 999px;
 }
 
-#{$b} {
-    &__track--y,
-    &__track--x {
-        &[hidden] {
-            display: none;
-        }
-        background: var(--scrollbar-track, transparent);
-        border-radius: var(--scrollbar-radius);
-        transition: opacity 0.2s ease;
-    }
-
-    &__track--y {
-        width: var(--scrollbar-width);
-    }
-
-    &__track--x {
-        height: var(--scrollbar-width);
-    }
-
-    &__track--page {
-        z-index: 2147483000;
-    }
-
-    &__thumb {
-        background: var(--scrollbar-thumb);
-        border-radius: var(--scrollbar-radius);
-        cursor: grab;
-        transition: background-color 0.2s ease;
-
-        &:hover,
-        #{$b}--is-dragging & {
-            background: var(--scrollbar-thumb-hover);
-        }
-
-        #{$b}--is-dragging & {
-            cursor: grabbing;
-        }
-    }
-}
-
-// thin: half-width, always a pill.
-[data-scrollbar-style='thin'] > #{$b} {
-    &__track--y {
-        width: calc(var(--scrollbar-width) / 2);
-    }
-
-    &__track--x {
-        height: calc(var(--scrollbar-width) / 2);
-    }
-}
-
-// rail: visible track background.
-[data-scrollbar-style='rail'] > #{$b} {
-    &__track--y,
-    &__track--x {
-        background: var(--scrollbar-track, var(--scrollbar-track-rail, rgba(128, 128, 128, 0.18)));
-    }
-}
-
-// pill is the default look (fully rounded thumb) and needs no extra rules.
-
-// autoHide: tracks fade out; visible while scrolling (activeClass), hovering or dragging.
-[data-scrollbar-autohide] > #{$b} {
-    &__track--y,
-    &__track--x {
-        opacity: 0;
-    }
-}
-
-// The host is the container, or body in page mode (no base class), so key off the state classes alone.
-[data-scrollbar-autohide]:is(#{$b}--is-active, #{$b}--is-dragging) > :is(#{$b}__track--y, #{$b}__track--x),
-[data-scrollbar-autohide] > :is(#{$b}__track--y, #{$b}__track--x):hover,
-#{$b}[data-scrollbar-autohide]:hover > :is(#{$b}__track--y, #{$b}__track--x) {
-    opacity: 1;
-}
-
-@media (prefers-reduced-motion: reduce) {
-    #{$b}__track--y,
-    #{$b}__track--x,
-    #{$b}__thumb {
-        transition: none;
-    }
-}
-
-// css mode: native bar stays visible, tinted via the variables (only effective when JS set no inline colors).
-#{$b}[data-scrollbar-css] #{$b}__content,
-html[data-scrollbar-css],
-html:has(> body[data-scrollbar-css]) {
-    scrollbar-color: var(--scrollbar-thumb) var(--scrollbar-track, transparent);
-}
-
-// Fallback for WebKit builds without scrollbar-color / scrollbar-width.
-@supports not (scrollbar-color: auto) {
-    #{$b}[data-scrollbar-css] #{$b}__content,
-    html[data-scrollbar-css],
-    html:has(> body[data-scrollbar-css]) {
-        &::-webkit-scrollbar {
-            width: var(--scrollbar-width);
-            height: var(--scrollbar-width);
-        }
-
-        &::-webkit-scrollbar-track {
-            background: var(--scrollbar-track, transparent);
-        }
-
-        &::-webkit-scrollbar-thumb {
-            background: var(--scrollbar-thumb);
-            border-radius: var(--scrollbar-radius);
-        }
-    }
-}
+@include sb.all;
