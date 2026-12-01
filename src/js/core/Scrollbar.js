@@ -1,5 +1,5 @@
 import defaults from './defaults.js';
-import { hasOverflow, thumbSize, thumbOffset } from './geometry.js';
+import { hasOverflow, thumbSize, thumbOffset, scrollFromThumb, progress } from './geometry.js';
 
 const instances = new WeakMap();
 
@@ -25,13 +25,23 @@ export default class Scrollbar {
 
         this._destroyed = false;
         this._tracks = {};
-        this._onScroll = () => this._render();
+        this._disabled = false;
+        this._drag = null;
+        this._hideTimer = null;
+        this._onScroll = () => {
+            this._render();
+            this._markActive();
+            this._emitScroll();
+        };
         this._onResize = () => this._render();
+        this._onMove = (e) => this._dragMove(e);
+        this._onUp = () => this._dragEnd();
 
         this._injectBaseStyle();
         this._build();
         this._bind();
         this._render();
+        if (typeof this.options.onInit === 'function') this.options.onInit(this.el);
     }
 
     // Scroller adapter: the only place that touches the scrolling element.
@@ -75,6 +85,7 @@ export default class Scrollbar {
             const thumb = document.createElement('div');
             thumb.className = `${baseClass}__thumb`;
             thumb.setAttribute('aria-hidden', 'true');
+            thumb.addEventListener('pointerdown', (e) => this._dragStart(axis, thumb, e));
             track.appendChild(thumb);
             this.el.appendChild(track);
             this._tracks[axis] = { track, thumb };
@@ -90,6 +101,103 @@ export default class Scrollbar {
         } else if (typeof window !== 'undefined') {
             window.addEventListener('resize', this._onResize);
         }
+    }
+
+    _unbind() {
+        this._scrollTarget().removeEventListener('scroll', this._onScroll);
+        if (this._ro) this._ro.disconnect();
+        else if (typeof window !== 'undefined') window.removeEventListener('resize', this._onResize);
+        this._ro = null;
+    }
+
+    _metrics(axis) {
+        const { track } = this._tracks[axis];
+        const client = this._client(axis);
+        const size = this._size(axis);
+        const len = axis === 'y' ? track.clientHeight : track.clientWidth;
+        return { client, size, len, ts: thumbSize(client, size, len, this.options.minThumbSize) };
+    }
+
+    _markActive() {
+        const { activeClass, autoHideDelay } = this.options;
+        this.el.classList.add(activeClass);
+        clearTimeout(this._hideTimer);
+        this._hideTimer = setTimeout(() => {
+            this._hideTimer = null;
+            this.el.classList.remove(activeClass);
+        }, autoHideDelay);
+    }
+
+    _emitScroll() {
+        const { onScroll } = this.options;
+        if (typeof onScroll !== 'function') return;
+        const pr = (axis) =>
+            this._axes().includes(axis) ? progress(this._getPos(axis), this._client(axis), this._size(axis)) : 0;
+        onScroll({ x: this._getPos('x'), y: this._getPos('y'), progressX: pr('x'), progressY: pr('y') }, this.el);
+    }
+
+    _dragStart(axis, thumb, e) {
+        if (this._disabled || this._destroyed) return;
+        this._dragEnd();
+        const { len, ts } = this._metrics(axis);
+        this._drag = {
+            axis,
+            start: axis === 'y' ? e.clientY : e.clientX,
+            startScroll: this._getPos(axis),
+            len,
+            ts,
+        };
+        if (typeof thumb.setPointerCapture === 'function' && e.pointerId !== undefined) {
+            try { thumb.setPointerCapture(e.pointerId); } catch (_) { /* ignore */ }
+        }
+        this.el.classList.add(this.options.draggingClass);
+        document.addEventListener('pointermove', this._onMove);
+        document.addEventListener('pointerup', this._onUp);
+        document.addEventListener('pointercancel', this._onUp);
+        if (e.cancelable) e.preventDefault();
+    }
+
+    _dragMove(e) {
+        const d = this._drag;
+        if (!d) return;
+        const { axis } = d;
+        const delta = (axis === 'y' ? e.clientY : e.clientX) - d.start;
+        const { client, size } = this._metrics(axis);
+        this._setPos(axis, scrollFromThumb(d.startScroll, delta, client, size, d.len, d.ts));
+    }
+
+    _dragEnd() {
+        document.removeEventListener('pointermove', this._onMove);
+        document.removeEventListener('pointerup', this._onUp);
+        document.removeEventListener('pointercancel', this._onUp);
+        if (this._drag) this.el.classList.remove(this.options.draggingClass);
+        this._drag = null;
+    }
+
+    _teardown() {
+        this._dragEnd();
+        clearTimeout(this._hideTimer);
+        this._hideTimer = null;
+        this.el.classList.remove(this.options.activeClass);
+        this._unbind();
+        Object.values(this._tracks).forEach(({ track }) => track.remove());
+        this._tracks = {};
+    }
+
+    disable() {
+        if (this._destroyed || this._disabled) return;
+        this._disabled = true;
+        this._teardown();
+        this.el.setAttribute('data-scrollbar-disabled', '');
+    }
+
+    enable() {
+        if (this._destroyed || !this._disabled) return;
+        this._disabled = false;
+        this.el.removeAttribute('data-scrollbar-disabled');
+        this._build();
+        this._bind();
+        this._render();
     }
 
     _render() {
@@ -113,6 +221,7 @@ export default class Scrollbar {
         if (this._destroyed) return;
         const prevAxis = this.options.axis;
         this.options = { ...this.options, ...clean(newOptions) };
+        if (this._disabled) return;
         if (this.options.axis !== prevAxis) {
             Object.values(this._tracks).forEach(({ track }) => track.remove());
             this._tracks = {};
@@ -124,11 +233,9 @@ export default class Scrollbar {
     destroy() {
         if (this._destroyed) return;
         this._destroyed = true;
-        this._scrollTarget().removeEventListener('scroll', this._onScroll);
-        if (this._ro) this._ro.disconnect();
-        else if (typeof window !== 'undefined') window.removeEventListener('resize', this._onResize);
-        Object.values(this._tracks).forEach(({ track }) => track.remove());
-        this._tracks = {};
+        this._teardown();
+        this.el.removeAttribute('data-scrollbar-disabled');
         if (instances.get(this.el) === this) instances.delete(this.el);
+        if (typeof this.options.onDestroy === 'function') this.options.onDestroy(this.el);
     }
 }
