@@ -227,6 +227,52 @@ describe('page mode', () => {
             expect(wheel(document.getElementById('q'), { deltaY: 100 })).toHaveBeenCalled();
         });
     });
+    describe('wheel: scroll-locked page (overflow hidden/clip on html or body)', () => {
+        afterEach(() => {
+            document.documentElement.removeAttribute('style');
+            document.body.removeAttribute('style');
+        });
+        it.each([
+            ['html', 'overflow', 'hidden'],
+            ['body', 'overflow', 'hidden'],
+            ['html', 'overflowY', 'clip'],
+            ['body', 'overflowY', 'hidden'],
+        ])('leaves a vertical wheel alone when %s has %s: %s', (who, prop, value) => {
+            new Scrollbar({ element: 'body', mode: 'simulated' });
+            (who === 'html' ? document.documentElement : document.body).style[prop] = value;
+            expect(wheel(document.body, { deltaY: 100 })).not.toHaveBeenCalled();
+            expect(queue.size).toBe(0);
+            flush();
+            expect(page.pos.top).toBe(0);
+        });
+        it('still eases when the page is not locked', () => {
+            new Scrollbar({ element: 'body', mode: 'simulated' });
+            document.body.style.overflow = 'visible';
+            document.documentElement.style.overflow = 'auto';
+            expect(wheel(document.body, { deltaY: 100 })).toHaveBeenCalled();
+            flush();
+            expect(page.pos.top).toBeCloseTo(100, 0);
+        });
+        it('checks the wheel axis only: overflow-x hidden blocks x, not y', () => {
+            new Scrollbar({ element: 'body', mode: 'simulated', axis: 'both' });
+            document.body.style.overflowX = 'hidden';
+            expect(wheel(document.body, { deltaX: 100 })).not.toHaveBeenCalled();
+            expect(queue.size).toBe(0);
+            expect(wheel(document.body, { deltaY: 100 })).toHaveBeenCalled();
+            flush();
+            expect(page.pos.top).toBeCloseTo(100, 0);
+            expect(page.pos.left).toBe(0);
+        });
+        it('overflow-y hidden on html blocks y but not x', () => {
+            new Scrollbar({ element: 'body', mode: 'simulated', axis: 'both' });
+            document.documentElement.style.overflowY = 'hidden';
+            expect(wheel(document.body, { deltaY: 100 })).not.toHaveBeenCalled();
+            expect(wheel(document.body, { deltaX: 100 })).toHaveBeenCalled();
+            flush();
+            expect(page.pos.left).toBeCloseTo(100, 0);
+            expect(page.pos.top).toBe(0);
+        });
+    });
     it('css mode sets and restores documentElement and keeps the native bar', () => {
         document.documentElement.style.scrollbarWidth = 'auto';
         const sb = new Scrollbar({ element: 'body', mode: 'css', style: 'thin' });

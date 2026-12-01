@@ -412,6 +412,18 @@ export default class Scrollbar {
         return false;
     }
 
+    // Page mode: true when a modal/drawer library locked the page on this axis (overflow hidden or clip on html or
+    // body). window.scrollTo would still move such a page, so the wheel must be left to the browser.
+    _locked(axis) {
+        const prop = axis === 'y' ? 'overflowY' : 'overflowX';
+        return [document.documentElement, document.body].some((n) => {
+            if (!n) return false;
+            const cs = getComputedStyle(n);
+            const v = cs[prop] || cs.overflow;
+            return v === 'hidden' || v === 'clip';
+        });
+    }
+
     _wheel(e) {
         if (this._destroyed || this._disabled || e.ctrlKey || e.defaultPrevented) return;
         if (typeof window !== 'undefined' && window.matchMedia?.('(prefers-reduced-motion: reduce)')?.matches) return;
@@ -422,6 +434,7 @@ export default class Scrollbar {
         this._axes().forEach((axis) => {
             const d = (axis === 'y' ? e.deltaY : e.deltaX) * mult;
             if (!Number.isFinite(d) || d === 0) return;
+            if (this.page && this._locked(axis)) return;
             const next = this._clamp(axis, this._target[axis] + d);
             if (next === this._target[axis]) return;
             this._target[axis] = next;
