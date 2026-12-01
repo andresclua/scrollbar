@@ -1,0 +1,211 @@
+// Code panel: an "Ember" editor. Warm charcoal, amber keywords, a sticky gutter and an amber status bar.
+.c--code-x {
+    --cx-bg: #18171b;
+    --cx-chrome: #111014;
+    --cx-gutter: #141317;
+    --cx-ink: #dcd6cc;
+    --cx-ink-2: #8d8893;
+    --cx-rule: #2a282e;
+    --cx-amber: #e5a65a;
+    --cx-line-h: 20px;
+    --cx-gutter-w: 3.25rem;
+    --scrollbar-width: 10px;
+    --scrollbar-thumb: rgb(229 166 90 / 0.55);
+    --scrollbar-thumb-hover: rgb(229 166 90 / 0.85);
+    --scrollbar-track-rail: rgb(220 214 204 / 0.07);
+    --scrollbar-radius: 2px;
+
+    color-scheme: dark;
+    color: var(--cx-ink);
+
+    &__window {
+        overflow: hidden;
+        border-radius: 10px;
+        background: var(--cx-bg);
+        box-shadow: 0 0 0 1px #000, 0 0 0 2px rgb(255 255 255 / 0.04) inset, 0 24px 48px -28px #000;
+    }
+
+    &__titlebar {
+        display: flex;
+        background: var(--cx-chrome);
+        border-bottom: 1px solid var(--cx-rule);
+        overflow: hidden;
+    }
+
+    &__tabs {
+        display: flex;
+        margin: 0;
+        padding: 0;
+        list-style: none;
+        font: 400 0.78rem var(--font-ui);
+        min-width: 0;
+    }
+
+    &__tab {
+        display: flex;
+        align-items: center;
+        gap: 0.45rem;
+        padding: 0.65rem 1rem;
+        border-right: 1px solid var(--cx-rule);
+        color: var(--cx-ink-2);
+        white-space: nowrap;
+
+        &--on {
+            background: var(--cx-bg);
+            color: #f4efe6;
+            box-shadow: inset 0 2px 0 var(--cx-amber);
+            margin-bottom: -1px;
+        }
+    }
+
+    &__lang {
+        font: 600 0.62rem var(--font-mono);
+        color: #e8c66a;
+
+        &--css { color: #8fc1e3; }
+    }
+
+    &__crumbs {
+        padding: 0.35rem 1rem;
+        font: 400 0.72rem var(--font-mono);
+        color: var(--cx-ink-2);
+        border-bottom: 1px solid var(--cx-rule);
+
+        i {
+            margin: 0 0.35rem;
+            font-style: normal;
+            opacity: 0.6;
+        }
+    }
+
+    &__editor {
+        height: clamp(20rem, 58vh, 31rem);
+
+        // Horizontal track starts after the gutter, vertical one hugs the right edge.
+        > .c--scrollbar-a__track--x {
+            left: calc(var(--cx-gutter-w) + 4px);
+            bottom: 2px;
+        }
+
+        > .c--scrollbar-a__track--y {
+            top: 4px;
+            right: 2px;
+        }
+    }
+
+    &__content {
+        &:focus-visible {
+            outline: none;
+        }
+    }
+
+    // Focus ring above the sticky gutter (an outline on __content would sit underneath it).
+    &__editor:has(> .c--code-x__content:focus-visible)::after {
+        content: '';
+        position: absolute;
+        inset: 0;
+        z-index: 3;
+        border: 2px solid var(--cx-amber);
+        pointer-events: none;
+    }
+
+    @supports not selector(:has(*)) {
+        &__content:focus-visible {
+            outline: 2px solid var(--cx-amber);
+            outline-offset: -2px;
+        }
+    }
+
+    &__grid {
+        position: relative; // offsetParent for the line counter
+        display: flex;
+        width: max-content;
+        min-width: 100%;
+        padding: 10px 0 24px;
+    }
+
+    &__gutter {
+        position: sticky;
+        left: 0;
+        z-index: 2;
+        flex: none;
+        width: var(--cx-gutter-w);
+        margin: -10px 0 -24px; // fill the grid's padding so the gutter runs edge to edge
+        padding: 10px 0.9rem 24px 0;
+        background: var(--cx-gutter);
+        border-right: 1px solid var(--cx-rule);
+        box-sizing: border-box;
+        text-align: right;
+        font: 400 0.75rem/var(--cx-line-h) var(--font-mono);
+        color: #7a7580;
+        user-select: none;
+
+        span {
+            display: block;
+        }
+    }
+
+    &__ln--top {
+        color: var(--cx-amber);
+    }
+
+    &__code {
+        flex: 1;
+        margin: 0;
+        padding: 0 2rem 0 1.1rem;
+        font: 400 0.8125rem/var(--cx-line-h) var(--font-mono);
+        tab-size: 2;
+        white-space: pre;
+        font-variant-ligatures: none; // show => and <= as typed
+        color: var(--cx-ink);
+        background: none;
+
+        code {
+            font: inherit;
+        }
+    }
+
+    &__t-keyword { color: var(--cx-amber); }
+    &__t-string { color: #a9c98a; }
+    &__t-number { color: #ee9a8c; }
+    &__t-fn { color: #8fc1e3; }
+    &__t-prop { color: #cdb8ea; }
+    &__t-class { color: #f0d58a; }
+    &__t-comment { color: #8a8590; font-style: italic; }
+
+    &__status {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        gap: 0.1rem 1.1rem;
+        min-height: 1.75rem;
+        padding: 0.2rem 0.9rem;
+        background: var(--cx-amber);
+        color: #1e1a14;
+        font: 500 0.72rem var(--font-ui);
+    }
+
+    &__branch {
+        display: inline-flex;
+        align-items: center;
+        gap: 0.35rem;
+    }
+
+    &__spacer {
+        flex: 1;
+    }
+
+    &__pos {
+        font-family: var(--font-mono);
+        font-variant-numeric: tabular-nums;
+        font-weight: 600;
+    }
+
+    @media (max-width: 30rem) {
+        --cx-gutter-w: 2.75rem;
+
+        &__meta { display: none; }
+        &__tab:not(.c--code-x__tab--on) { display: none; }
+        &__gutter { padding-right: 0.6rem; }
+    }
+}
