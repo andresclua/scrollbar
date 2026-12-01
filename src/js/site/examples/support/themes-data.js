@@ -107,7 +107,7 @@ export const THEMES = [
             '--t-thumb-glow': '0 0 10px #2ef2ff, 0 0 2px #ffffff',
             '--scrollbar-thumb': '#2ef2ff',
             '--scrollbar-thumb-hover': '#a6fbff',
-            '--scrollbar-track': 'transparent',
+            '--scrollbar-track': 'rgb(255 47 178 / 0.28)', // rail theme: --scrollbar-track wins over --scrollbar-track-rail
             '--scrollbar-track-rail': 'rgb(255 47 178 / 0.28)',
         },
     },

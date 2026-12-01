@@ -7,7 +7,7 @@ import '@andresclua/scrollbar/style.css';
 
 // A theme is CSS variables on the demo root, plus the two non-color options.
 const themes = {
-  neon: { style: 'rail', width: 6, vars: { '--panel': '#09041a', '--scrollbar-thumb': '#2ef2ff', '--scrollbar-track-rail': 'rgb(255 47 178 / .28)' } },
+  neon: { style: 'rail', width: 6, vars: { '--panel': '#09041a', '--scrollbar-thumb': '#2ef2ff', '--scrollbar-track': 'rgb(255 47 178 / .28)' } },
   paper: { style: 'thin', width: 10, vars: { '--panel': '#f3ecdc', '--scrollbar-thumb': 'rgb(42 32 23 / .6)', '--scrollbar-track': 'rgb(42 32 23 / .08)' } },
 };
 

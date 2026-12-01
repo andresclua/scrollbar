@@ -283,6 +283,11 @@
         --scrollbar-track: rgb(36 38 42 / 0.07);
         --scrollbar-track-rail: rgb(36 38 42 / 0.12);
 
+        // --scrollbar-track beats --scrollbar-track-rail, so the rail style needs its own value.
+        &[data-scrollbar-style='rail'] {
+            --scrollbar-track: rgb(36 38 42 / 0.12);
+        }
+
         > .c--scrollbar-a__track--y {
             top: 4px;
             right: 4px;
