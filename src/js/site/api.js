@@ -1,0 +1,10 @@
+import Scrollbar from '../core/Scrollbar.js';
+import { renderSnippet } from './code.js';
+import { MARKUP, QUICKSTART } from './snippets.js';
+
+const SNIPPETS = { markup: MARKUP, quickstart: QUICKSTART };
+document.querySelectorAll('[data-snippet]').forEach((el) => {
+  renderSnippet(el, SNIPPETS[el.dataset.snippet], { lang: el.dataset.lang || 'js' });
+});
+
+new Scrollbar({ element: 'body', mode: 'native', style: 'thin', autoHide: true });

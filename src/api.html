@@ -1,0 +1,100 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <!-- @head -->
+    <title>API · @andresclua/scrollbar</title>
+    <meta name="description" content="Options, methods, markup, page mode and browser compatibility for @andresclua/scrollbar." />
+  </head>
+  <body data-page="api">
+    <!-- @nav -->
+    <main id="main">
+      <div class="u--wrap">
+        <header class="c--page-a">
+          <p class="c--page-a__kicker">Reference</p>
+          <h1 class="c--page-a__title">API</h1>
+          <p class="c--page-a__lead">One class, one options object, five methods. Everything below is the real behaviour of the library.</p>
+        </header>
+
+        <section class="c--section-a" aria-labelledby="options-title">
+          <h2 class="c--section-a__title" id="options-title">Options</h2>
+          <p class="c--section-a__text">Pass them to the constructor, or change them later with <code>update(newOptions)</code>.</p>
+          <div class="c--table-a" tabindex="0" role="region" aria-label="Options table">
+            <table class="c--table-a__table">
+              <thead><tr><th scope="col">Option</th><th scope="col">Default</th><th scope="col">Description</th></tr></thead>
+              <tbody>
+                <tr><td>element</td><td><code>required</code></td><td>Selector string or <code>HTMLElement</code>. <code>'body'</code> or <code>document.body</code> enables page mode.</td></tr>
+                <tr><td>mode</td><td><code>'native'</code></td><td><code>'native'</code>, <code>'css'</code> or <code>'simulated'</code>.</td></tr>
+                <tr><td>axis</td><td><code>'y'</code></td><td><code>'y'</code>, <code>'x'</code> or <code>'both'</code>.</td></tr>
+                <tr><td>style</td><td><code>'pill'</code></td><td><code>'pill'</code>, <code>'thin'</code> or <code>'rail'</code> (visible track).</td></tr>
+                <tr><td>autoHide</td><td><code>false</code></td><td>Show the track only while scrolling, hovering or dragging.</td></tr>
+                <tr><td>autoHideDelay</td><td><code>800</code></td><td>Milliseconds before the track fades out.</td></tr>
+                <tr><td>width</td><td><code>8</code></td><td>Track thickness in px.</td></tr>
+                <tr><td>minThumbSize</td><td><code>32</code></td><td>Smallest thumb length in px.</td></tr>
+                <tr><td>thumbColor</td><td><code>null</code></td><td>Thumb color. <code>null</code> uses the CSS variable <code>--scrollbar-thumb</code>.</td></tr>
+                <tr><td>trackColor</td><td><code>null</code></td><td>Track color. <code>null</code> uses <code>--scrollbar-track</code>.</td></tr>
+                <tr><td>lerp</td><td><code>0.1</code></td><td>Easing factor from 0 to 1 for wheel scrolling. <code>simulated</code> only.</td></tr>
+                <tr><td>disableTouch</td><td><code>true</code></td><td>Do nothing on touch devices, which already have overlay bars.</td></tr>
+                <tr><td>baseClass</td><td><code>'c--scrollbar-a'</code></td><td>BEM block for the container, content, tracks and thumbs.</td></tr>
+                <tr><td>activeClass</td><td><code>'c--scrollbar-a--is-active'</code></td><td>Added while scrolling.</td></tr>
+                <tr><td>draggingClass</td><td><code>'c--scrollbar-a--is-dragging'</code></td><td>Added while a thumb is dragged.</td></tr>
+                <tr><td>onInit</td><td><code>null</code></td><td><code>(el) =&gt; void</code>, called once after setup.</td></tr>
+                <tr><td>onScroll</td><td><code>null</code></td><td><code>({ x, y, progressX, progressY }, el) =&gt; void</code>. Progress goes from 0 to 1.</td></tr>
+                <tr><td>onDestroy</td><td><code>null</code></td><td><code>(el) =&gt; void</code>, called by <code>destroy()</code>.</td></tr>
+              </tbody>
+            </table>
+          </div>
+        </section>
+
+        <section class="c--section-a" aria-labelledby="methods-title">
+          <h2 class="c--section-a__title" id="methods-title">Methods</h2>
+          <div class="c--table-a" tabindex="0" role="region" aria-label="Methods table">
+            <table class="c--table-a__table">
+              <thead><tr><th scope="col">Method</th><th scope="col">Description</th></tr></thead>
+              <tbody>
+                <tr><td>update(newOptions)</td><td>Merge new options and re-measure. Call <code>update({})</code> after the content size changes.</td></tr>
+                <tr><td>scrollTo({ x, y }, smooth)</td><td>Scroll to a position. With <code>smooth</code> the movement is eased.</td></tr>
+                <tr><td>disable()</td><td>Pause the custom behaviour and restore the native bar.</td></tr>
+                <tr><td>enable()</td><td>Resume after <code>disable()</code>.</td></tr>
+                <tr><td>destroy()</td><td>Remove tracks and listeners, restore the native bar, then call <code>onDestroy</code>.</td></tr>
+              </tbody>
+            </table>
+          </div>
+        </section>
+
+        <section class="c--section-a" aria-labelledby="markup-title">
+          <h2 class="c--section-a__title" id="markup-title">Markup</h2>
+          <p class="c--section-a__text">A container with the <code>c--scrollbar-a</code> class and one <code>c--scrollbar-a__content</code> child. The container needs a height (or width, for <code>axis: 'x'</code>). The library creates the tracks and thumbs (<code>__track--y</code>, <code>__track--x</code>, <code>__thumb</code>); thumbs are <code>aria-hidden</code>. The default stylesheet is optional.</p>
+          <div class="c--chapter-a__snippet" data-snippet="markup" data-lang="html"></div>
+          <div class="c--chapter-a__snippet" data-snippet="quickstart"></div>
+        </section>
+
+        <section class="c--section-a" aria-labelledby="page-title">
+          <h2 class="c--section-a__title" id="page-title">Page mode</h2>
+          <p class="c--section-a__text">With <code>element: 'body'</code> there is no markup to write. The library listens to <code>window</code>, measures <code>document.scrollingElement</code>, hides the system bar on <code>html</code> and shows a fixed overlay track that does not reserve space. <code>destroy()</code> restores the system bar. Safari on iOS and other touch devices keep their overlay bars, so page mode does nothing there.</p>
+        </section>
+
+        <section class="c--section-a" aria-labelledby="compat-title">
+          <h2 class="c--section-a__title" id="compat-title">Compatibility</h2>
+          <p class="c--section-a__text">If something is missing, the page keeps its native scrollbar.</p>
+          <div class="c--table-a" tabindex="0" role="region" aria-label="Compatibility table">
+            <table class="c--table-a__table">
+              <thead><tr><th scope="col">Feature</th><th scope="col">When it is missing</th></tr></thead>
+              <tbody>
+                <tr><td>ResizeObserver</td><td>Sizes are recalculated on <code>resize</code> and on <code>update({})</code>.</td></tr>
+                <tr><td>Pointer events</td><td>The native bar is left in place.</td></tr>
+                <tr><td>scrollbar-width / scrollbar-color</td><td><code>css</code> mode falls back to <code>::-webkit-scrollbar</code> rules.</td></tr>
+                <tr><td>Touch devices</td><td>Inert by default (<code>disableTouch: true</code>).</td></tr>
+                <tr><td>prefers-reduced-motion</td><td><code>simulated</code> turns off wheel easing and scrolls natively.</td></tr>
+                <tr><td>Server-side rendering</td><td>Importing is safe. <code>window</code> and <code>document</code> are only used in the constructor.</td></tr>
+              </tbody>
+            </table>
+          </div>
+        </section>
+
+        <!-- Task 11 mounts the live options playground here. Keep this empty: no heading until it renders. -->
+        <section class="c--section-a" data-playground hidden></section>
+      </div>
+    </main>
+    <script type="module" src="./js/site/api.js"></script>
+  </body>
+</html>
