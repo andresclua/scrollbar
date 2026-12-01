@@ -398,6 +398,7 @@ export default class Scrollbar {
     scrollTo({ x, y } = {}, smooth = false) {
         if (this._destroyed || this._disabled) return;
         const wanted = { x, y };
+        if (typeof window !== 'undefined' && window.matchMedia?.('(prefers-reduced-motion: reduce)')?.matches) smooth = false;
         if (!smooth) {
             this._cancelAnim();
             ['x', 'y'].forEach((axis) => {

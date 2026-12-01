@@ -66,6 +66,25 @@ describe('simulated mode', () => {
         flush();
         expect(pos.top).toBe(0);
     });
+    it('smooth scrollTo is immediate with reduced motion', () => {
+        const { el, pos } = make();
+        const sb = new Scrollbar({ element: el, mode: 'simulated' });
+        window.matchMedia = (q) => ({ matches: q.includes('prefers-reduced-motion') });
+        sb.scrollTo({ y: 300 }, true);
+        expect(pos.top).toBe(300);
+        expect(queue.size).toBe(0);
+        sb.scrollTo({ y: 5000 }, true);
+        expect(pos.top).toBe(800);
+    });
+    it('smooth scrollTo still animates without reduced motion', () => {
+        const { el, pos } = make();
+        const sb = new Scrollbar({ element: el, mode: 'simulated' });
+        sb.scrollTo({ y: 300 }, true);
+        expect(pos.top).toBe(0);
+        expect(queue.size).toBe(1);
+        flush();
+        expect(pos.top).toBe(300);
+    });
     it('does not prevent default with ctrlKey', () => {
         const { el, sc } = make();
         new Scrollbar({ element: el, mode: 'simulated' });

@@ -120,6 +120,13 @@ describe('page mode', () => {
         expect(page.pos.top).toBe(0);
         expect(wheel(document.body, { deltaY: 100 })).toHaveBeenCalled();
     });
+    it('smooth scrollTo is immediate with reduced motion', () => {
+        const sb = new Scrollbar({ element: 'body', mode: 'simulated' });
+        window.matchMedia = (q) => ({ matches: q.includes('prefers-reduced-motion') });
+        sb.scrollTo({ y: 300 }, true);
+        expect(page.pos.top).toBe(300);
+        expect(queue.size).toBe(0);
+    });
     it('simulated wheel does not hijack a nested scrollable with room', () => {
         document.body.innerHTML = '<div id="d" style="overflow:auto"><p id="p"></p></div>';
         const d = document.getElementById('d');
