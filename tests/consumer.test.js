@@ -33,7 +33,8 @@ let tmp, nm, pkgDir, files, pkgJson;
 
 beforeAll(() => {
     tmp = mkdtempSync(join(tmpdir(), 'scrollbar-consumer-'));
-    execFileSync('npm', ['pack', '--pack-destination', tmp, '--silent'], { cwd: ROOT, stdio: 'pipe' });
+    // npm_config_dry_run is inherited when this runs inside `npm publish --dry-run` (prepublishOnly) and would make pack write no tarball.
+    execFileSync('npm', ['pack', '--pack-destination', tmp, '--silent'], { cwd: ROOT, stdio: 'pipe', env: { ...process.env, npm_config_dry_run: 'false' } });
     const tarball = readdirSync(tmp).find((f) => f.endsWith('.tgz'));
     nm = join(tmp, 'node_modules');
     pkgDir = join(nm, PKG);
