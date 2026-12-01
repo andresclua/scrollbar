@@ -7,6 +7,7 @@ import './canvas-both.js';
 import './chat.js';
 import './table.js';
 import './code-panel.js';
+import './drawer.js';
 // -- EXAMPLE IMPORTS (end) --
 
 export { mountExamples } from './registry.js';

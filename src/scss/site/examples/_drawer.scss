@@ -1,0 +1,485 @@
+// Drawer: Nordlys Line, a ferry booking under the polar night. Fjord navy, aurora green, signal yellow, a paper drawer.
+.c--drawer-x {
+    --dx-night: #0b1b2c;
+    --dx-fjord: #123553;
+    --dx-aurora: #6fe0b4;
+    --dx-signal: #f3c13a;
+    --dx-paper: #f6f3ec;
+    --dx-card: #fffdf8;
+    --dx-ink: #13202d;
+    --dx-ink-2: #55606b;
+    --dx-rule: #e2ddd1;
+    --dx-ease: cubic-bezier(0.22, 0.8, 0.24, 1);
+
+    color-scheme: light;
+    color: var(--dx-ink);
+
+    :focus-visible {
+        outline: 2px solid var(--dx-fjord);
+        outline-offset: 2px;
+    }
+
+    // The "page" behind the drawer: night sky, aurora, ridges, and the booking ticket.
+    &__page {
+        position: relative;
+        display: grid;
+        justify-items: start;
+        align-content: end;
+        gap: var(--space-3);
+        min-height: 24rem;
+        padding: clamp(1.1rem, 3vw, 2rem);
+        overflow: hidden;
+        border-radius: 14px;
+        background: linear-gradient(180deg, #06111d 0%, var(--dx-night) 45%, var(--dx-fjord) 100%);
+        box-shadow: 0 0 0 1px rgb(255 255 255 / 0.08);
+    }
+
+    &__fjord {
+        position: absolute;
+        inset: 0;
+        width: 100%;
+        height: 100%;
+    }
+
+    &__aurora {
+        fill: none;
+        stroke: var(--dx-aurora);
+        stroke-width: 26;
+        stroke-linecap: round;
+        opacity: 0.22;
+        filter: blur(10px);
+
+        &--2 {
+            stroke: #7fb6ff;
+            stroke-width: 18;
+            opacity: 0.16;
+        }
+    }
+
+    &__ridge {
+        fill: #0f2a42;
+
+        &--near {
+            fill: #091827;
+        }
+    }
+
+    &__brand {
+        position: absolute;
+        top: clamp(1.1rem, 3vw, 2rem);
+        left: clamp(1.1rem, 3vw, 2rem);
+        display: flex;
+        align-items: center;
+        gap: 0.55rem;
+        font: 600 0.95rem/1 var(--font-ui);
+        letter-spacing: 0.02em;
+        color: #e9f1f5;
+    }
+
+    &__brand-mark {
+        display: grid;
+        place-items: center;
+        width: 1.8rem;
+        height: 1.8rem;
+        border-radius: 50%;
+        background: var(--dx-signal);
+        color: var(--dx-night);
+        font-weight: 700;
+    }
+
+    // Ticket: a stub with a perforated left edge.
+    &__ticket {
+        position: relative;
+        display: grid;
+        gap: 0.65rem;
+        width: min(100%, 30rem);
+        padding: 1.15rem 1.3rem 1.25rem 1.6rem;
+        border-radius: 10px;
+        background:
+            radial-gradient(circle at 0 50%, transparent 0.42rem, var(--dx-card) 0.45rem) left / 0.9rem 1.2rem repeat-y,
+            linear-gradient(var(--dx-card), var(--dx-card)) 0.9rem 0 / 100% 100% no-repeat;
+        box-shadow: 0 20px 40px -18px rgb(0 0 0 / 0.6);
+    }
+
+    &__ticket-kicker,
+    &__head-kicker {
+        font: 500 var(--fs-xs) / 1.3 var(--font-mono);
+        letter-spacing: 0.06em;
+        text-transform: uppercase;
+        color: var(--dx-ink-2);
+    }
+
+    &__route {
+        display: grid;
+        grid-template-columns: auto minmax(2rem, 1fr) auto;
+        align-items: center;
+        gap: 0.9rem;
+        font-size: var(--fs-sm);
+        color: var(--dx-ink-2);
+
+        > span:not(.c--drawer-x__route-line) {
+            display: grid;
+        }
+
+        > span:last-child {
+            text-align: right;
+        }
+
+        b {
+            font: 600 clamp(1.6rem, 5vw, 2.1rem) / 1.1 var(--font-ui);
+            font-variant-numeric: tabular-nums;
+            letter-spacing: -0.02em;
+            color: var(--dx-ink);
+        }
+    }
+
+    &__route-line {
+        display: grid;
+        place-items: center;
+        color: var(--dx-fjord);
+        background: linear-gradient(90deg, transparent, var(--dx-rule) 15%, var(--dx-rule) 85%, transparent) center / 100% 2px no-repeat;
+
+        svg {
+            padding-inline: 0.3rem;
+            background: var(--dx-card);
+        }
+    }
+
+    &__ticket-meta {
+        font-size: var(--fs-sm);
+        color: var(--dx-ink-2);
+    }
+
+    &__open,
+    &__done {
+        justify-self: start;
+        padding: 0.7rem 1.2rem;
+        border: 0;
+        border-radius: 999px;
+        background: var(--dx-night);
+        color: #fff;
+        font: 600 var(--fs-sm) / 1 var(--font-ui);
+        cursor: pointer;
+        transition: background-color 0.15s ease;
+
+        &:hover {
+            background: var(--dx-fjord);
+        }
+    }
+
+    // The drawer: a modal <dialog> in the top layer, pinned to the right edge.
+    &__dialog {
+        position: fixed;
+        inset: 0 0 0 auto;
+        width: min(27rem, 100vw);
+        height: 100%;
+        max-width: 100vw;
+        max-height: 100%;
+        margin: 0;
+        padding: 0;
+        border: 0;
+        background: var(--dx-paper);
+        color: var(--dx-ink);
+        box-shadow: -24px 0 60px -20px rgb(0 0 0 / 0.55);
+        transform: translateX(100%);
+        transition:
+            transform 0.36s var(--dx-ease),
+            overlay 0.36s allow-discrete,
+            display 0.36s allow-discrete;
+
+        &[open] {
+            transform: none;
+
+            @starting-style {
+                transform: translateX(100%);
+            }
+        }
+
+        &::backdrop {
+            background: rgb(6 17 29 / 0);
+            transition:
+                background-color 0.36s ease,
+                overlay 0.36s allow-discrete,
+                display 0.36s allow-discrete;
+        }
+
+        &[open]::backdrop {
+            background: rgb(6 17 29 / 0.58);
+
+            @starting-style {
+                background: rgb(6 17 29 / 0);
+            }
+        }
+
+        @media (prefers-reduced-motion: reduce) {
+            transition: none;
+
+            &::backdrop {
+                transition: none;
+            }
+        }
+    }
+
+    &__panel {
+        display: flex;
+        flex-direction: column;
+        height: 100%;
+    }
+
+    &__head {
+        display: flex;
+        align-items: flex-start;
+        justify-content: space-between;
+        gap: 1rem;
+        padding: 1.25rem 1.25rem 1.1rem 1.5rem;
+        background: var(--dx-night);
+        color: #e9f1f5;
+        box-shadow: inset 0 -3px 0 var(--dx-signal);
+
+        :focus-visible {
+            outline-color: var(--dx-signal);
+        }
+    }
+
+    &__head-kicker {
+        color: #a9bccb;
+    }
+
+    &__title {
+        margin-top: 0.3rem;
+        font-size: var(--fs-md);
+        color: #fff;
+    }
+
+    &__head-meta {
+        margin-top: 0.2rem;
+        font-size: var(--fs-sm);
+        color: #c3d1dc;
+    }
+
+    &__close {
+        display: grid;
+        place-items: center;
+        flex: none;
+        width: 2.5rem;
+        height: 2.5rem;
+        padding: 0;
+        border: 1px solid rgb(233 241 245 / 0.35);
+        border-radius: 50%;
+        background: transparent;
+        color: #fff;
+        cursor: pointer;
+        transition: background-color 0.15s ease;
+
+        &:hover {
+            background: rgb(233 241 245 / 0.14);
+        }
+    }
+
+    &__scroller {
+        flex: 1;
+        min-height: 0;
+        --scrollbar-width: 6px;
+        --scrollbar-thumb: rgb(18 53 83 / 0.42);
+        --scrollbar-thumb-hover: rgb(18 53 83 / 0.7);
+
+        > .c--scrollbar-a__track--y {
+            top: 8px;
+            right: 4px;
+            bottom: 8px;
+        }
+    }
+
+    &__content {
+        padding: 0.5rem 1.5rem 1.75rem;
+        overscroll-behavior: contain;
+
+        &:focus-visible {
+            outline-offset: -3px;
+        }
+    }
+
+    &__block {
+        padding-block: 1.25rem;
+
+        + .c--drawer-x__block {
+            border-top: 1px solid var(--dx-rule);
+        }
+    }
+
+    &__h {
+        margin: 0 0 0.85rem;
+        font: 600 var(--fs-xs) / 1.3 var(--font-mono);
+        letter-spacing: 0.08em;
+        text-transform: uppercase;
+        color: var(--dx-fjord);
+    }
+
+    // Sailing timeline: a vertical route line with stops; departure and arrival get the signal dot.
+    &__stops {
+        margin: 0;
+        padding: 0;
+        list-style: none;
+    }
+
+    &__stop {
+        position: relative;
+        display: grid;
+        grid-template-columns: 3.2rem 1fr;
+        column-gap: 1.1rem;
+        padding-bottom: 0.9rem;
+
+        &::before {
+            content: '';
+            position: absolute;
+            top: 0.45rem;
+            bottom: -0.45rem;
+            left: 3.85rem;
+            width: 2px;
+            background: var(--dx-rule);
+        }
+
+        &:last-child::before {
+            display: none;
+        }
+
+        &::after {
+            content: '';
+            position: absolute;
+            top: 0.42rem;
+            left: calc(3.85rem - 3px);
+            width: 8px;
+            height: 8px;
+            border-radius: 50%;
+            background: var(--dx-paper);
+            box-shadow: 0 0 0 2px var(--dx-fjord);
+        }
+
+        &--key::after {
+            left: calc(3.85rem - 5px);
+            width: 12px;
+            height: 12px;
+            top: 0.3rem;
+            background: var(--dx-signal);
+            box-shadow: 0 0 0 2px var(--dx-night);
+        }
+    }
+
+    &__stop-time {
+        grid-row: span 2;
+        font: 500 var(--fs-sm) / 1.6 var(--font-mono);
+        font-variant-numeric: tabular-nums;
+        color: var(--dx-ink-2);
+    }
+
+    &__stop-place {
+        padding-left: 0.6rem;
+        font-weight: 600;
+    }
+
+    &__stop-note {
+        padding-left: 0.6rem;
+        font-size: var(--fs-sm);
+        color: var(--dx-ink-2);
+    }
+
+    &__people {
+        display: grid;
+        gap: 0.5rem;
+        margin: 0;
+        padding: 0;
+        list-style: none;
+
+        li {
+            display: grid;
+            grid-template-columns: 1fr auto;
+            gap: 0 0.75rem;
+            padding: 0.7rem 0.85rem;
+            border-radius: 8px;
+            background: var(--dx-card);
+            box-shadow: 0 0 0 1px var(--dx-rule);
+            font-size: var(--fs-sm);
+            color: var(--dx-ink-2);
+        }
+
+        b {
+            grid-row: 1 / span 2;
+            grid-column: 2;
+            align-self: center;
+            font: 600 var(--fs-xs) / 1 var(--font-mono);
+            padding: 0.4rem 0.5rem;
+            border-radius: 4px;
+            background: var(--dx-night);
+            color: var(--dx-signal);
+        }
+    }
+
+    &__person {
+        font-weight: 600;
+        color: var(--dx-ink);
+    }
+
+    &__facts {
+        margin: 0;
+
+        > div {
+            display: flex;
+            justify-content: space-between;
+            gap: 1rem;
+            padding: 0.45rem 0;
+            border-bottom: 1px dashed var(--dx-rule);
+            font-size: var(--fs-sm);
+        }
+
+        dt {
+            color: var(--dx-ink-2);
+        }
+
+        dd {
+            margin: 0;
+            font-weight: 500;
+            text-align: right;
+        }
+    }
+
+    &__notes p {
+        margin-bottom: 0.9rem;
+        font-size: var(--fs-sm);
+        color: var(--dx-ink-2);
+    }
+
+    &__note-title {
+        margin: 0 0 0.2rem;
+        font-size: var(--fs-sm);
+        font-weight: 600;
+    }
+
+    &__fine {
+        padding-top: 0.5rem;
+        font: 400 var(--fs-xs) / 1.5 var(--font-mono);
+        color: var(--dx-ink-2);
+    }
+
+    &__foot {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 1rem;
+        padding: 0.9rem 1.25rem 0.9rem 1.5rem;
+        border-top: 1px solid var(--dx-rule);
+        background: var(--dx-card);
+    }
+
+    &__total {
+        font-weight: 600;
+        font-variant-numeric: tabular-nums;
+
+        span {
+            margin-right: 0.35rem;
+            font: 500 var(--fs-xs) var(--font-mono);
+            text-transform: uppercase;
+            letter-spacing: 0.06em;
+            color: var(--dx-ink-2);
+        }
+    }
+}
