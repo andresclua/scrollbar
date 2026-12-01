@@ -3,6 +3,8 @@ import * as sass from 'sass';
 import { readFileSync, mkdirSync, symlinkSync, rmSync, rmdirSync, lstatSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { parseGuide, mountInstallGuide } from '../src/js/site/install-guide.js';
+import { buildBlocks } from '../src/js/site/styling/build-blocks.js';
+import { assemble } from '../src/js/site/styling/assemble.js';
 
 const ROOT = resolve(__dirname, '..');
 const guide = readFileSync(resolve(ROOT, 'skill/references/install.md'), 'utf8');
@@ -106,6 +108,31 @@ describe('install.md examples', () => {
     });
     it('every scss and css block appears verbatim in readme.md', () => {
         for (const b of [...scss, ...css]) expect(readme, b.code.slice(0, 60)).toContain('```' + b.lang + '\n' + b.code + '\n```');
+    });
+});
+
+describe('Copy the minimum', () => {
+    const data = buildBlocks();
+    const minimum = (format) => assemble({ selected: [], theme: null, format, data }).text;
+    it('shows exactly what the Styling panel generates for the minimum selection (nested SCSS, then CSS variables)', () => {
+        const nested = scss.find((b) => b.code.startsWith('// Configuration'));
+        const vars = css.find((b) => b.code.startsWith('/* Variables read'));
+        expect(nested?.code).toBe(minimum('scss-nested'));
+        expect(vars?.code).toBe(minimum('css-vars'));
+        expect(guide.indexOf(nested.code)).toBeLessThan(guide.indexOf(vars.code));
+    });
+});
+
+describe('no-bundler example', () => {
+    it('imports the module by relative path and links ./style.css', () => {
+        const html = blocks.find((b) => b.lang === 'html' && b.code.includes('<script type="module">'));
+        expect(html).toBeTruthy();
+        expect(html.code).toContain("import Scrollbar from './Scrollbar.es.js';");
+        expect(html.code).toContain('<link rel="stylesheet" href="./style.css" />');
+        expect(html.code).not.toMatch(/from '@andresclua/);
+    });
+    it('says a bare specifier needs a bundler', () => {
+        expect(guide).toMatch(/bare `@andresclua\/scrollbar` import only works with a bundler/);
     });
 });
 

@@ -75,6 +75,30 @@ import '@andresclua/scrollbar/themes.css'; // optional
 new Scrollbar({ element: '.c--scrollbar-a', width: null });
 ```
 
+Without a bundler, copy `Scrollbar.es.js` and `style.css` from `node_modules/@andresclua/scrollbar/dist/` next to your page, serve the folder with any static server, and import the module by relative path. A bare `@andresclua/scrollbar` import only works with a bundler.
+
+```html
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <link rel="stylesheet" href="./style.css" />
+  </head>
+  <body>
+    <div class="c--scrollbar-a" style="height: 200px">
+      <div class="c--scrollbar-a__content">
+        <p style="height: 900px">Long content...</p>
+      </div>
+    </div>
+    <script type="module">
+      import Scrollbar from './Scrollbar.es.js';
+
+      new Scrollbar({ element: '.c--scrollbar-a', width: null });
+    </script>
+  </body>
+</html>
+```
+
 ```css
 .my-panel {
   --scrollbar-width: 10px;
@@ -93,7 +117,7 @@ Variables set on `:root` must load after `style.css`:
 }
 ```
 
-`themes.css` sets the thumb and track variables for `light`, `dark`, `neon`, `paper` and `glass` when `data-scrollbar-theme` is present. It needs `style.css` too. For a page scrollbar put the attribute on `<html>`:
+`themes.css` sets the thumb and track variables for `light`, `dark`, `neon`, `paper` and `glass` when `data-scrollbar-theme` is present. It needs `style.css` too. `light` and `dark` set a transparent `--scrollbar-track`, which `style.css` reads before `--scrollbar-track-rail`, so `style: 'rail'` is invisible with those two themes: use each theme's recommended style (`pill` for `light`, `dark` and `glass`, `rail` for `neon`, `thin` for `paper`) or the SCSS `sb.themes` mixin. For a page scrollbar put the attribute on `<html>`:
 
 ```html
 <html lang="en" data-scrollbar-theme="neon">
@@ -153,7 +177,7 @@ Configuration variables: `$base-class`, `$theme`, `$width`, `$radius`, `$thumb`,
 @include sb.all;
 ```
 
-`@include sb.themes` emits one rule set per theme keyed on `[data-scrollbar-theme='name']`, so you can switch at runtime (thumb and track colors only; width and radius come from `$theme`):
+`@include sb.themes` must come after `@include sb.all` (or the block mixins), because its hover, dragging and rail rules tie in specificity with the base ones. It emits one rule set per theme keyed on `[data-scrollbar-theme='name']`, so you can switch at runtime (thumb and track colors only; width and radius come from `$theme`):
 
 ```scss
 @use '@andresclua/scrollbar/scss' as sb;
@@ -188,45 +212,98 @@ How to check it: the compiled CSS contains your values, the container gets `data
 
 ### Copy the minimum
 
-If you want no package styles at all, paste the `base` block (the only required one) into your own file. You do not need to write layout or hide the native bar: the JS injects both, with zero-specificity `:where()` rules. The Styling panel on the site's API page generates the other blocks.
+If you want no package styles and no Sass in your build, paste the always-included `base` block into your own file. The blocks below are exactly what the Styling panel on the site's API page generates for the minimum selection, in its "Nested SCSS" and "CSS variables" formats. You do not need to write layout, native-bar hiding or track positioning: the JS injects them. `base` repeats the page tracks' `z-index`, a harmless duplicate.
+
+```scss
+// Configuration
+$base-class: 'c--scrollbar-a';
+$width: 8px;
+$radius: 999px;
+$thumb: rgba(128, 128, 128, 0.55);
+$thumb-hover: rgba(128, 128, 128, 0.8);
+$track: transparent;
+$track-rail: rgba(128, 128, 128, 0.18);
+
+// Base look
+$b: '.#{$base-class}';
+
+#{$b} {
+    &__track--y,
+    &__track--x {
+        &[hidden] {
+            display: none;
+        }
+        background: $track;
+        border-radius: $radius;
+        transition: opacity 0.2s ease;
+    }
+
+    &__track--y {
+        width: $width;
+    }
+
+    &__track--x {
+        height: $width;
+    }
+
+    &__track--page {
+        z-index: 2147483000;
+    }
+
+    &__thumb {
+        background: $thumb;
+        border-radius: $radius;
+        cursor: grab;
+        transition: background-color 0.2s ease;
+
+        &:hover,
+        #{$b}--is-dragging & {
+            background: $thumb-hover;
+        }
+
+        #{$b}--is-dragging & {
+            cursor: grabbing;
+        }
+    }
+}
+```
 
 ```css
-.c--scrollbar-a__track--y[hidden],
-.c--scrollbar-a__track--x[hidden] {
+/* Variables read: --scrollbar-track, --scrollbar-radius, --scrollbar-width, --scrollbar-thumb, --scrollbar-thumb-hover. Without a default, with a fallback inside the rules: --scrollbar-track. */
+/* The JS writes --scrollbar-width inline unless you pass width: null, so a CSS width only applies with width: null. */
+:root {
+  --scrollbar-width: 8px;
+  --scrollbar-thumb: rgba(128, 128, 128, 0.55);
+  --scrollbar-thumb-hover: rgba(128, 128, 128, 0.8);
+  --scrollbar-radius: 999px;
+}
+
+.c--scrollbar-a__track--y[hidden], .c--scrollbar-a__track--x[hidden] {
   display: none;
 }
-
-.c--scrollbar-a__track--y,
-.c--scrollbar-a__track--x {
-  background: transparent;
-  border-radius: 999px;
+.c--scrollbar-a__track--y, .c--scrollbar-a__track--x {
+  background: var(--scrollbar-track, transparent);
+  border-radius: var(--scrollbar-radius);
   transition: opacity 0.2s ease;
 }
-
 .c--scrollbar-a__track--y {
-  width: 8px;
+  width: var(--scrollbar-width);
 }
-
 .c--scrollbar-a__track--x {
-  height: 8px;
+  height: var(--scrollbar-width);
 }
-
 .c--scrollbar-a__track--page {
   z-index: 2147483000;
 }
-
 .c--scrollbar-a__thumb {
-  background: rgba(128, 128, 128, 0.55);
-  border-radius: 999px;
+  background: var(--scrollbar-thumb);
+  border-radius: var(--scrollbar-radius);
   cursor: grab;
   transition: background-color 0.2s ease;
 }
-
-.c--scrollbar-a__thumb:hover,
-.c--scrollbar-a--is-dragging .c--scrollbar-a__thumb {
-  background: rgba(128, 128, 128, 0.8);
+.c--scrollbar-a__thumb:hover, .c--scrollbar-a--is-dragging .c--scrollbar-a__thumb {
+  background: var(--scrollbar-thumb-hover);
 }
-
 .c--scrollbar-a--is-dragging .c--scrollbar-a__thumb {
   cursor: grabbing;
 }

@@ -9,10 +9,11 @@ Use this when you want the default look, or want to change it from a stylesheet 
 ### Steps
 
 1. Install the package with `npm install @andresclua/scrollbar`.
-2. Load the stylesheet. With a bundler, import it from your entry file. Without one, copy `node_modules/@andresclua/scrollbar/dist/style.css` next to your site and link to that copy. There is no CDN build.
+2. Load the stylesheet. With a bundler, import it from your entry file. Without a bundler, copy `Scrollbar.es.js` and `style.css` from `node_modules/@andresclua/scrollbar/dist/` next to your page, link the CSS and import the module by relative path, as in the second example below. A bare `@andresclua/scrollbar` import only works with a bundler: a plain `<script type="module">` fails with "Failed to resolve module specifier". There is no CDN build yet.
 3. Create the instance. `width` defaults to `8` and writes `--scrollbar-width` inline on the container, which beats your stylesheet, so pass `width: null` if you want to size the bar from CSS.
 4. Override the variables in your own CSS. Variables set on an element apply to the containers inside it. Variables set on `:root` must load after `style.css`, because both rules have the same specificity.
-5. Optional: load `themes.css` and set `data-scrollbar-theme` to `light`, `dark`, `neon`, `paper` or `glass`. `themes.css` only sets `--scrollbar-thumb`, `--scrollbar-thumb-hover`, `--scrollbar-track` and `--scrollbar-track-rail`, so it needs `style.css` too, in any order. It does not set the width or the radius.
+5. Optional: load `themes.css` (copy it from the same `dist/` folder when you have no bundler) and set `data-scrollbar-theme` to `light`, `dark`, `neon`, `paper` or `glass`. `themes.css` only sets `--scrollbar-thumb`, `--scrollbar-thumb-hover`, `--scrollbar-track` and `--scrollbar-track-rail`, so it needs `style.css` too, in any order. It does not set the width or the radius.
+6. Use each theme's recommended style. `style.css` draws the `rail` track from `--scrollbar-track` first and `--scrollbar-track-rail` only when `--scrollbar-track` is not set. `light` and `dark` set `--scrollbar-track: transparent`, so with `style: 'rail'` their rail is invisible. `paper`, `neon` and `glass` set a visible track, so their rail shows that color, not `--scrollbar-track-rail`. The recommended styles are `pill` for `light`, `dark` and `glass`, `rail` for `neon` and `thin` for `paper`. To use `rail` with every theme, use the SCSS route with `sb.themes`, which also emits themed rail rules.
 
 ### Example
 
@@ -26,13 +27,31 @@ import '@andresclua/scrollbar/themes.css'; // optional
 new Scrollbar({ element: '.c--scrollbar-a', width: null });
 ```
 
-Without a bundler, link the copy you made (the path is yours):
+Without a bundler, put `index.html`, `Scrollbar.es.js` and `style.css` in one folder and serve it with any static server (modules do not load from `file://`):
 
 ```html
-<link rel="stylesheet" href="/css/scrollbar.css" />
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <link rel="stylesheet" href="./style.css" />
+  </head>
+  <body>
+    <div class="c--scrollbar-a" style="height: 200px">
+      <div class="c--scrollbar-a__content">
+        <p style="height: 900px">Long content...</p>
+      </div>
+    </div>
+    <script type="module">
+      import Scrollbar from './Scrollbar.es.js';
+
+      new Scrollbar({ element: '.c--scrollbar-a', width: null });
+    </script>
+  </body>
+</html>
 ```
 
-Markup. The container needs a `height` or a `max-height`, otherwise nothing overflows and no bar appears:
+Markup for the bundler example. The container needs a `height` or a `max-height`, otherwise nothing overflows and no bar appears:
 
 ```html
 <div class="c--scrollbar-a" style="height: 320px">
@@ -146,7 +165,7 @@ Each block is a mixin. Include only what you use:
 ### Themes
 
 - **Fixed at compile time.** `with ($theme: neon)` sets the default values of the variables above to that theme. This is the only route that also applies the theme's width and radius.
-- **Switchable at runtime.** `@include sb.themes` emits one rule set per theme, keyed on `[data-scrollbar-theme='name']` and written with literal values. It sets the thumb, thumb hover, track and rail track colors, not the width or radius. The attribute can sit on the container or on any ancestor. For a page scrollbar put it on `<html>`.
+- **Switchable at runtime.** `@include sb.themes` must come after `@include sb.all` (or after the individual block mixins): the themed hover, dragging and rail rules have the same specificity as the base ones, so the later rule wins. It emits one rule set per theme, keyed on `[data-scrollbar-theme='name']` and written with literal values. It sets the thumb, thumb hover, track and rail track colors, not the width or radius. The attribute can sit on the container or on any ancestor. For a page scrollbar put it on `<html>`.
 - **Recommended style.** Each theme names a `style` (for example `rail` for `neon`). No CSS is generated from it. Apply it from JS with `scrollbar.update({ style: 'rail' })`.
 
 ### Example
@@ -230,62 +249,118 @@ Those options only write `--scrollbar-thumb`, `--scrollbar-track` and `--scrollb
 
 ## Copy the minimum
 
-Use this when you want no dependency on the package styles, Sass or a CSS variable contract: paste a few rules into your own file.
+Use this when you want no package styles and no Sass in your build: paste a few rules into your own file. The text below is exactly what the Styling panel generates for the minimum selection (the always-included `base` block, no theme), in two of its formats. A test compares them to the panel's output, so they cannot drift.
 
 ### Steps
 
-1. Copy the `base` block below into your own stylesheet. It is the only required block.
-2. Add other blocks only if you need them. The Styling panel on the API page of the site generates them: tick the blocks, pick a theme, and copy the result as the partial, as standalone nested SCSS, or as compiled CSS variables. "Minimum only" resets the selection to `base`.
-3. Edit the values. They are plain literals, so no variables are needed.
+1. Open the Styling panel in the API page of the site, press "Minimum only" (it keeps just `base`, which is always included), and choose a format: "Nested SCSS" or "CSS variables". Or copy one of the two blocks below, which are the same text.
+2. Paste it into your own stylesheet. Nested SCSS: edit the `$` variables at the top and compile it with your Sass. CSS variables: edit the `:root` values, or override the `--scrollbar-*` variables elsewhere, and pass `width: null` so the JS does not write `--scrollbar-width` inline.
+3. Add other blocks only if you need them, from the same panel.
 
 What you do not need to write:
 
 - **Layout.** The JS injects `position: relative; overflow: hidden` and a flex column on the container, and makes `__content` fill it with `overflow: auto`. The rules use `:where()`, so yours still win.
 - **Hiding the native bar.** The JS hides it on the active container (and on `html` in page mode).
 - **Track and thumb positioning.** The JS injects `position: absolute` for the tracks and thumbs, and `position: fixed` for the page tracks.
-- **`:root` variables.** Your literals replace them.
+
+`base` still includes `z-index` for `__track--page`, which the JS also injects. It is a harmless duplicate, kept so the partial works on its own. The `transition: opacity` on the tracks only matters with `autoHide`.
 
 ### Example
 
-The `base` block compiled with the default values:
+Nested SCSS (the Styling panel's "Nested SCSS", minimum selection):
+
+```scss
+// Configuration
+$base-class: 'c--scrollbar-a';
+$width: 8px;
+$radius: 999px;
+$thumb: rgba(128, 128, 128, 0.55);
+$thumb-hover: rgba(128, 128, 128, 0.8);
+$track: transparent;
+$track-rail: rgba(128, 128, 128, 0.18);
+
+// Base look
+$b: '.#{$base-class}';
+
+#{$b} {
+    &__track--y,
+    &__track--x {
+        &[hidden] {
+            display: none;
+        }
+        background: $track;
+        border-radius: $radius;
+        transition: opacity 0.2s ease;
+    }
+
+    &__track--y {
+        width: $width;
+    }
+
+    &__track--x {
+        height: $width;
+    }
+
+    &__track--page {
+        z-index: 2147483000;
+    }
+
+    &__thumb {
+        background: $thumb;
+        border-radius: $radius;
+        cursor: grab;
+        transition: background-color 0.2s ease;
+
+        &:hover,
+        #{$b}--is-dragging & {
+            background: $thumb-hover;
+        }
+
+        #{$b}--is-dragging & {
+            cursor: grabbing;
+        }
+    }
+}
+```
+
+CSS variables (the Styling panel's "CSS variables", minimum selection):
 
 ```css
-.c--scrollbar-a__track--y[hidden],
-.c--scrollbar-a__track--x[hidden] {
+/* Variables read: --scrollbar-track, --scrollbar-radius, --scrollbar-width, --scrollbar-thumb, --scrollbar-thumb-hover. Without a default, with a fallback inside the rules: --scrollbar-track. */
+/* The JS writes --scrollbar-width inline unless you pass width: null, so a CSS width only applies with width: null. */
+:root {
+  --scrollbar-width: 8px;
+  --scrollbar-thumb: rgba(128, 128, 128, 0.55);
+  --scrollbar-thumb-hover: rgba(128, 128, 128, 0.8);
+  --scrollbar-radius: 999px;
+}
+
+.c--scrollbar-a__track--y[hidden], .c--scrollbar-a__track--x[hidden] {
   display: none;
 }
-
-.c--scrollbar-a__track--y,
-.c--scrollbar-a__track--x {
-  background: transparent;
-  border-radius: 999px;
+.c--scrollbar-a__track--y, .c--scrollbar-a__track--x {
+  background: var(--scrollbar-track, transparent);
+  border-radius: var(--scrollbar-radius);
   transition: opacity 0.2s ease;
 }
-
 .c--scrollbar-a__track--y {
-  width: 8px;
+  width: var(--scrollbar-width);
 }
-
 .c--scrollbar-a__track--x {
-  height: 8px;
+  height: var(--scrollbar-width);
 }
-
 .c--scrollbar-a__track--page {
   z-index: 2147483000;
 }
-
 .c--scrollbar-a__thumb {
-  background: rgba(128, 128, 128, 0.55);
-  border-radius: 999px;
+  background: var(--scrollbar-thumb);
+  border-radius: var(--scrollbar-radius);
   cursor: grab;
   transition: background-color 0.2s ease;
 }
-
-.c--scrollbar-a__thumb:hover,
-.c--scrollbar-a--is-dragging .c--scrollbar-a__thumb {
-  background: rgba(128, 128, 128, 0.8);
+.c--scrollbar-a__thumb:hover, .c--scrollbar-a--is-dragging .c--scrollbar-a__thumb {
+  background: var(--scrollbar-thumb-hover);
 }
-
 .c--scrollbar-a--is-dragging .c--scrollbar-a__thumb {
   cursor: grabbing;
 }
@@ -296,6 +371,8 @@ import Scrollbar from '@andresclua/scrollbar';
 
 new Scrollbar({ element: '.c--scrollbar-a', width: null });
 ```
+
+Without a bundler, import the module by relative path as in the CSS section.
 
 ### How to check it works
 
@@ -313,6 +390,7 @@ Answer the questions in order and stop at the first yes.
 | Question | Path |
 | --- | --- |
 | Do you want no Sass and no package stylesheet at all? | Copy the minimum |
+| Do you have no bundler at all (a plain HTML page)? | CSS with variables, with `Scrollbar.es.js` and `style.css` copied and imported by relative path |
 | Does your project already compile Sass, and do you want the rules in your own SCSS? | SCSS (nested, partial) |
 | Do you want to change colors from CSS, or per container with an inline style? | CSS with variables |
 | Do you want the default look as fast as possible? | CSS with variables |
@@ -344,7 +422,8 @@ Look for the symptom, then apply the fix.
 | Scrolling works but no bar is visible. | The JS hides the native bar and draws the tracks, but without a style they have no size or color. Import `style.css`, compile the SCSS partial, or paste the minimum block. |
 | Styles are missing after setting `baseClass`. | `style.css` only targets `c--scrollbar-a`. With SCSS set `$base-class` to the same string as `baseClass`. Pass `activeClass` and `draggingClass` too: their defaults do not follow `baseClass`. |
 | `thumbColor`, `trackColor` or `width` seem ignored, or fight your CSS. | They write inline variables, see "Why not" above. Leave the two colors `null` and pass `width: null` when your own SCSS or CSS owns the look. |
-| The theme does nothing. | `data-scrollbar-theme` must be on the container or on one of its ancestors, and for a page scrollbar on `<html>`. On a sibling or a child of the container it never matches. The base styles must be loaded too, and `sb.themes` must be included if you use SCSS. |
+| The theme does nothing, or its hover or rail color is wrong. | `data-scrollbar-theme` must be on the container or on one of its ancestors, and for a page scrollbar on `<html>`. On a sibling or a child of the container it never matches. The base styles must be loaded too. With SCSS, include `sb.themes` and put it after `sb.all` or the block mixins. |
+| A theme with `style: 'rail'` shows no track. | With `themes.css`, `light` and `dark` set a transparent `--scrollbar-track`, which `style.css` reads before `--scrollbar-track-rail`. Use the theme's recommended style (`pill` for them), or the SCSS `sb.themes` mixin. |
 | No bar appears on a container. | The container has no `height` or `max-height` (or no width for `axis: 'x'`), so nothing overflows. |
 | A `<script>` or `<link>` to a CDN does not work. | There is no CDN build yet. Install the package and import it, or copy `dist/style.css` from `node_modules`. |
 
