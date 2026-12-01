@@ -1,13 +1,15 @@
 {
     "name": "@andresclua/scrollbar",
     "private": false,
-    "version": "0.1.0",
-    "description": "Custom scrollbar for the web: native, CSS or smooth, vertical and horizontal",
+    "version": "1.0.0",
+    "description": "Custom scrollbar for the web: native, CSS or smooth (eased wheel), vertical and horizontal, with a page mode. Vanilla JS, no dependencies.",
     "type": "module",
     "main": "./dist/Scrollbar.umd.js",
     "module": "./dist/Scrollbar.es.js",
     "types": "./dist/index.d.ts",
-    "sideEffects": ["*.css"],
+    "sideEffects": [
+        "*.css"
+    ],
     "exports": {
         ".": {
             "types": "./dist/index.d.ts",
@@ -19,7 +21,26 @@
     "files": [
         "dist"
     ],
-    "keywords": ["scrollbar", "custom-scrollbar", "smooth-scroll", "scroll", "dom", "javascript", "ui"],
+    "keywords": [
+        "scrollbar",
+        "custom-scrollbar",
+        "smooth-scroll",
+        "scroll",
+        "overlay-scrollbar",
+        "vanilla-js",
+        "ui",
+        "dom",
+        "javascript"
+    ],
+    "author": "andresclua",
+    "repository": {
+        "type": "git",
+        "url": "git+https://github.com/andresclua/scrollbar.git"
+    },
+    "homepage": "https://github.com/andresclua/scrollbar#readme",
+    "bugs": {
+        "url": "https://github.com/andresclua/scrollbar/issues"
+    },
     "scripts": {
         "dev": "vite",
         "dev:site": "vite --config vite.config.site.js",
