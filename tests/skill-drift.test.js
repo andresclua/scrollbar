@@ -94,6 +94,19 @@ describe('SKILL.md', () => {
         expect(typeof fm.description).toBe('string');
         expect(fm.description.length).toBeGreaterThan(40);
     });
+    it('description says WHAT and WHEN within 1024 characters', () => {
+        const { description } = frontmatter(skillMd) || {};
+        expect(description.length).toBeLessThanOrEqual(1024);
+        expect(description).toMatch(/\buse\b/i);
+        expect(description).toMatch(/\bwhen/i);
+    });
+    it('keeps the question-only, conflict and no-package.json branches', () => {
+        expect(skillMd, 'question-only rule').toMatch(/do not start the workflow/i);
+        for (const lib of ['simplebar', 'overlayscrollbars', 'perfect-scrollbar', 'lenis']) expect(skillMd.toLowerCase(), `conflict check for ${lib}`).toContain(lib);
+        expect(skillMd, 'own native-bar CSS check').toContain('::-webkit-scrollbar');
+        expect(skillMd, 'no package.json branch').toMatch(/no `package\.json`/i);
+        expect(skillMd, 'install side effects').toMatch(/lockfile/i);
+    });
     it('has fewer than 500 lines', () => {
         expect(skillMd.length).toBeGreaterThan(0);
         expect(skillMd.split('\n').length).toBeLessThan(500);
@@ -120,6 +133,16 @@ describe('references cover the library', () => {
         const md = ref('options.md');
         for (const k of Object.keys(defaults)) expect(md, `options.md misses ${k}`).toContain('`' + k + '`');
     });
+    it('options.md lists every key on a table row with its default from defaults.js', () => {
+        const md = ref('options.md');
+        const norm = (v) => (typeof v === 'string' ? `'${v}'` : String(v));
+        for (const [k, v] of Object.entries(defaults)) {
+            const row = md.split('\n').find((l) => l.startsWith('| `' + k + '` |'));
+            expect(row, `options.md has no table row for ${k}`).toBeTruthy();
+            const cells = row.split(' | ').map((c) => c.trim());
+            expect(cells[2], `default of ${k}`).toBe('`' + norm(v) + '`');
+        }
+    });
     it('scss-blocks.md names every mixin of _blocks.scss and _theme-blocks.scss and the theme() function', () => {
         const md = ref('scss-blocks.md');
         const names = ['_blocks.scss', '_theme-blocks.scss'].flatMap((f) =>
@@ -139,6 +162,23 @@ describe('references cover the library', () => {
         const md = ref('themes.md');
         for (const n of names) expect(md, `themes.md misses ${n}`).toContain('`' + n + '`');
     });
+    it("themes.md lists each theme's recommended style and thumb on that theme's row", () => {
+        const src = read(resolve(ROOT, 'scss/_theme-data.scss'));
+        const themes = [...src.matchAll(/^ {4}'([\w-]+)': \(([\s\S]*?)^ {4}\),/gm)].map((m) => ({
+            name: m[1],
+            style: m[2].match(/'style': '([\w-]+)'/)[1],
+            thumb: m[2].match(/'thumb': ([^,\n]+),/)[1].trim(),
+        }));
+        expect(themes.length).toBe(5);
+        const lines = ref('themes.md').split('\n');
+        for (const t of themes) {
+            const row = lines.find((l) => l.startsWith('| `' + t.name + '` |'));
+            expect(row, `themes.md has no row for ${t.name}`).toBeTruthy();
+            const cells = row.split(' | ').map((c) => c.replace(/^\|\s*|\s*\|$/g, '').trim());
+            expect(cells.at(-1), `${t.name} style`).toBe('`' + t.style + '`');
+            expect(cells[1], `${t.name} thumb`).toBe('`' + t.thumb + '`');
+        }
+    });
     it('no file under skill/ points at a CDN', () => {
         for (const p of walk(SKILL)) {
             for (const host of ['cdn.jsdelivr', 'unpkg.com', 'cdnjs']) expect(read(p), `${p} mentions ${host}`).not.toContain(host);
@@ -146,10 +186,13 @@ describe('references cover the library', () => {
     });
 });
 
-// install.md is verified by tests/install-guides.test.js; every other reference is verified here.
-const others = walk(REFS)
-    .filter((p) => p.endsWith('.md') && !p.endsWith('install.md'))
-    .map((p) => ({ name: p.slice(REFS.length + 1), blocks: fences(read(p)) }));
+// install.md is verified by tests/install-guides.test.js; SKILL.md and every other reference are verified here.
+const others = [
+    { name: 'SKILL.md', blocks: fences(skillMd) },
+    ...walk(REFS)
+        .filter((p) => p.endsWith('.md') && !p.endsWith('install.md'))
+        .map((p) => ({ name: p.slice(REFS.length + 1), blocks: fences(read(p)) })),
+];
 
 describe('reference examples compile', () => {
     it('there are examples to check', () => {
