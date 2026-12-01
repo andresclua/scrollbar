@@ -96,7 +96,7 @@ describe('native mode', () => {
     });
     it('base style makes content functional and is keyed per baseClass', () => {
         new Scrollbar({ element: make() });
-        const css = document.head.querySelector('style[data-scrollbar-base="c--scrollbar-a"]').textContent;
+        const css = document.head.querySelector('style[data-scrollbar-layout="c--scrollbar-a"]').textContent;
         expect(css).toContain('.c--scrollbar-a__content{overflow:auto;height:100%}');
         document.body.innerHTML = '<div id="c" class="x"><div class="x__content"></div></div>';
         new Scrollbar({ element: '#c', baseClass: 'x' });

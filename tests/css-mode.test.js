@@ -115,6 +115,11 @@ describe('touch opt-out', () => {
         expect(sb.active).toBe(false);
         expect(tracks(el)).toBe(0);
         expect(document.head.querySelector('style[data-scrollbar-base]')).toBeNull();
+        expect(document.head.querySelector('style[data-scrollbar-page]')).toBeNull();
+        const layoutCss = document.head.querySelector('style[data-scrollbar-layout]').textContent;
+        expect(layoutCss).toContain('overflow:auto');
+        expect(layoutCss).not.toContain('scrollbar-width');
+        expect(layoutCss).not.toContain('::-webkit-scrollbar');
         expect(onInit).not.toHaveBeenCalled();
         expect(() => { sb.update({}); sb.disable(); sb.enable(); sb.destroy(); }).not.toThrow();
         expect(onDestroy).not.toHaveBeenCalled();

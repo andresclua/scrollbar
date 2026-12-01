@@ -30,6 +30,7 @@ export default class Scrollbar {
         // Touch opt-out: inert instance (no DOM, no listeners, no callbacks); matchMedia is absent in jsdom/SSR.
         const coarse = typeof window !== 'undefined' && window.matchMedia?.('(pointer: coarse)')?.matches;
         this.active = !(this.options.disableTouch && coarse);
+        this._injectLayoutStyle();
         if (!this.active) {
             this._destroyed = true;
             return;
@@ -157,6 +158,17 @@ export default class Scrollbar {
         return axis === 'both' ? ['y', 'x'] : [axis === 'x' ? 'x' : 'y'];
     }
 
+    // Layout-only rules (no bar hiding): injected for every container instance, including inert touch ones.
+    _injectLayoutStyle() {
+        const { baseClass } = this.options;
+        if (this.page || document.head.querySelector(`style[data-scrollbar-layout="${baseClass}"]`)) return;
+        const b = `.${baseClass}`;
+        const style = document.createElement('style');
+        style.setAttribute('data-scrollbar-layout', baseClass);
+        style.textContent = `${b}{position:relative;overflow:hidden}${b}__content{overflow:auto;height:100%}`;
+        document.head.appendChild(style);
+    }
+
     _injectBaseStyle() {
         const { baseClass } = this.options;
         if (document.head.querySelector(`style[data-scrollbar-base="${baseClass}"]`)) return;
@@ -164,8 +176,6 @@ export default class Scrollbar {
         const style = document.createElement('style');
         style.setAttribute('data-scrollbar-base', baseClass);
         style.textContent =
-            `${b}{position:relative;overflow:hidden}` +
-            `${b}__content{overflow:auto;height:100%}` +
             `${b}:not([data-scrollbar-disabled]):not([data-scrollbar-css]) ${b}__content{scrollbar-width:none}` +
             `${b}:not([data-scrollbar-disabled]):not([data-scrollbar-css]) ${b}__content::-webkit-scrollbar{display:none}` +
             `${b}__track--y,${b}__track--x{position:absolute}` +
