@@ -10,7 +10,8 @@ export const mockLayout = (el, { clientHeight = 0, scrollHeight = 0, clientWidth
     define(el, 'scrollWidth', scrollWidth);
 };
 
-// Patches clientHeight/clientWidth for elements whose class contains "__track". Returns a restore fn.
+// Patches clientHeight/clientWidth for elements whose class contains "__track". `len` may be a number or a
+// function (trackElement) => number. Returns a restore fn.
 export const mockTrackLength = (len) => {
     const proto = HTMLElement.prototype;
     const saved = {};
@@ -19,7 +20,7 @@ export const mockTrackLength = (len) => {
         Object.defineProperty(proto, p, {
             configurable: true,
             get() {
-                return String(this.className).includes('__track') ? len : saved[p] ? saved[p].get.call(this) : 0;
+                return String(this.className).includes('__track') ? (typeof len === 'function' ? len(this) : len) : saved[p] ? saved[p].get.call(this) : 0;
             },
         });
     });

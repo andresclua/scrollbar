@@ -98,3 +98,27 @@ describe('page mode instant scroll', () => {
         page.restore();
     });
 });
+
+describe('thumb geometry vs corner inset', () => {
+    const inset = (track) => (track.parentElement.getAttribute('data-scrollbar-both') === 'true' ? 188 : 200);
+    it('measures tracks after the inset is applied and re-measures when it is removed', () => {
+        restore();
+        restore = mockTrackLength(inset);
+        const el = make({ clientHeight: 200, scrollHeight: 1000, clientWidth: 200, scrollWidth: 1000 });
+        const content = el.querySelector('.c--scrollbar-a__content');
+        Object.defineProperty(content, 'scrollTop', { configurable: true, writable: true, value: 800 });
+        const sb = new Scrollbar({ element: el, axis: 'both' });
+        const thumb = () => el.querySelector('.c--scrollbar-a__track--y .c--scrollbar-a__thumb');
+        const fit = (len) => {
+            const ts = parseFloat(thumb().style.height);
+            const off = parseFloat(/translateY\(([-\d.]+)px\)/.exec(thumb().style.transform)[1]);
+            expect(ts + off).toBeLessThanOrEqual(len + 0.001);
+            return ts + off;
+        };
+        expect(fit(188)).toBeCloseTo(188, 3);
+        mockLayout(content, { clientHeight: 200, scrollHeight: 1000, clientWidth: 200, scrollWidth: 200 });
+        sb.update();
+        expect(el.hasAttribute('data-scrollbar-both')).toBe(false);
+        expect(fit(200)).toBeCloseTo(200, 3);
+    });
+});

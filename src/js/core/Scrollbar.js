@@ -437,21 +437,23 @@ export default class Scrollbar {
         if (this._destroyed || this.options.mode === 'css') return;
         const { minThumbSize } = this.options;
         const shown = {};
+        // Decide visibility and the corner inset first: the inset changes the track lengths measured below.
+        this._axes().forEach((axis) => {
+            shown[axis] = hasOverflow(this._client(axis), this._size(axis));
+            this._tracks[axis].track.hidden = !shown[axis];
+        });
+        if (shown.x && shown.y) this.el.setAttribute('data-scrollbar-both', 'true');
+        else this.el.removeAttribute('data-scrollbar-both');
         this._axes().forEach((axis) => {
             const { track, thumb } = this._tracks[axis];
             const client = this._client(axis);
             const size = this._size(axis);
-            const overflow = hasOverflow(client, size);
-            track.hidden = !overflow;
-            shown[axis] = overflow;
             const len = axis === 'y' ? track.clientHeight : track.clientWidth;
             const ts = thumbSize(client, size, len, minThumbSize);
             const off = thumbOffset(this._getPos(axis), client, size, len, ts);
             thumb.style[AXES[axis].dim] = `${ts}px`;
             thumb.style.transform = `${AXES[axis].move}(${off}px)`;
         });
-        if (shown.x && shown.y) this.el.setAttribute('data-scrollbar-both', 'true');
-        else this.el.removeAttribute('data-scrollbar-both');
     }
 
     update(newOptions = {}) {
