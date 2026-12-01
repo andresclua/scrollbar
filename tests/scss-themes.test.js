@@ -1,6 +1,5 @@
 import { describe, it, expect } from 'vitest';
 import * as sass from 'sass';
-import { execSync } from 'node:child_process';
 import { existsSync, readFileSync } from 'node:fs';
 import { ruleSet } from './helpers-css.js';
 import { THEMES } from '../src/js/site/examples/support/themes-data.js';
@@ -191,11 +190,10 @@ describe('cascade: html[data-scrollbar-theme] vs :root defaults', () => {
     });
 });
 
-describe('library build', () => {
+describe('library build (built once by tests/global-setup.js)', () => {
     it('writes dist/themes.css after emptyOutDir and keeps style.css', () => {
-        execSync('npm run build', { stdio: 'pipe' });
         expect(existsSync('dist/style.css')).toBe(true);
         expect(existsSync('dist/themes.css')).toBe(true);
         expect(Object.keys(parseBlocks(readFileSync('dist/themes.css', 'utf8')))).toEqual(NAMES);
-    }, 180000);
+    });
 });

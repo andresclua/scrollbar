@@ -5,6 +5,7 @@ export default defineConfig({
         preprocessorOptions: { scss: { api: 'modern-compiler' } },
     },
     test: {
+        globalSetup: ['./tests/global-setup.js'],
         environment: 'jsdom',
         include: ['tests/**/*.test.js'],
     },
