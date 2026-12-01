@@ -30,7 +30,7 @@ The theme's `style` is a recommendation, not an effect: no CSS is generated from
 
 ## SCSS: fixed at compile time
 
-The normal route for a project with Sass. `$theme` fills `$width`, `$radius`, `$thumb`, `$thumb-hover`, `$track` and `$track-rail`; anything passed in the same `with (...)` wins. This is the only route that applies the theme's width and radius. No `data-scrollbar-theme` attribute is needed: the values are compiled in, for containers and page mode alike.
+The normal route for a project with Sass. `$theme` fills `$width`, `$radius`, `$thumb`, `$thumb-hover`, `$track` and `$track-rail`; anything passed in the same `with (...)` wins. Here the theme's width and radius are compiled in together with its colors. On the runtime routes (`sb.themes`, `themes.css`) a theme switches colors only, see below. No `data-scrollbar-theme` attribute is needed: the values are compiled in, for containers and page mode alike.
 
 ```scss
 @use '@andresclua/scrollbar/scss' as sb with ($theme: paper);
@@ -91,7 +91,7 @@ function setTheme(el, scrollbar, name, style) {
 
 ## CSS: themes.css
 
-For the CSS-variables route (no Sass). `themes.css` sets `--scrollbar-thumb`, `--scrollbar-thumb-hover`, `--scrollbar-track` and `--scrollbar-track-rail` under `[data-scrollbar-theme='<name>']` (and `:root[...]`). It needs `style.css` too, in any order. It does not set the width or the radius.
+For the CSS-variables route (no Sass). `themes.css` sets `--scrollbar-thumb`, `--scrollbar-thumb-hover`, `--scrollbar-track` and `--scrollbar-track-rail` under `[data-scrollbar-theme='<name>']` (and `:root[...]`). It needs `style.css` too, in any order. It does not set the width or the radius, so the theme table's `width` and `radius` are not applied on this route: set the radius with `--scrollbar-radius` in your CSS, and the width with the JS `width` option (default `8`, or `update({ width: 10 })`), or with `--scrollbar-width` in your CSS together with `width: null`.
 
 ```js
 import Scrollbar from '@andresclua/scrollbar';

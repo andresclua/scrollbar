@@ -211,7 +211,7 @@ const { maxHeight = '320px' } = Astro.props;
 </script>
 ```
 
-With Astro view transitions (`<ClientRouter />`), the script does not run again after a navigation: create the instances on `astro:page-load` and destroy them on `astro:before-swap`.
+With Astro view transitions the script does not run again after a navigation: create the instances on `astro:page-load` and destroy them on `astro:before-swap`. The router component is `<ClientRouter />` in Astro 5 and `<ViewTransitions />` in earlier versions (Astro's v5 upgrade guide: same component, renamed); use the name the project already imports.
 
 ```astro
 <script>
@@ -232,9 +232,11 @@ With Astro view transitions (`<ClientRouter />`), the script does not run again 
 
 ## WordPress
 
-If the theme already has a bundler (Vite, webpack), use the vanilla bundler recipe in the theme's entry file.
+If the theme already has a bundler (Vite, webpack), use the vanilla bundler recipe in the theme's entry file. If the theme has no `package.json`, see "No `package.json`" in SKILL.md to get the files.
 
-Without a bundler, copy `Scrollbar.es.js` and `style.css` from `node_modules/@andresclua/scrollbar/dist/` into the theme (for example `assets/scrollbar/`), add an init module next to them, and enqueue both. `wp_enqueue_script_module` needs WordPress 6.5 or later.
+Without a bundler, copy `Scrollbar.es.js` and `style.css` (and `themes.css` for a built-in theme) from `node_modules/@andresclua/scrollbar/dist/` into the theme, for example `assets/scrollbar/`, add an init module next to them, and enqueue them. These are the CSS-with-variables route: leave `thumbColor` and `trackColor` at `null` when a theme is used. `wp_enqueue_script_module` needs WordPress 6.5 or later. The PHP is a pattern, not tested in this repo (no PHP runtime here); the JS is the library's normal API.
+
+Containers, every `.c--scrollbar-a` in the page:
 
 ```js
 // assets/scrollbar/init.js
@@ -245,13 +247,44 @@ document.querySelectorAll('.c--scrollbar-a').forEach((el) => {
 });
 ```
 
+Whole page with a theme (no markup needed; the tracks are added to `body`). Setting the attribute from JS before the constructor is enough: the tracks only exist once the script runs, so nothing is painted with the wrong colors first.
+
+```js
+// assets/scrollbar/init.js
+import Scrollbar from './Scrollbar.es.js';
+
+document.documentElement.dataset.scrollbarTheme = 'neon';
+new Scrollbar({ element: 'body', style: 'rail' });
+```
+
+Use the theme's recommended style (`rail` for `neon`, see [themes.md](themes.md)): with `themes.css`, `rail` is invisible for `light` and `dark`.
+
+Enqueue. The version argument is only a cache buster: use the file's modification time (or the theme's version), not a hard-coded library version. The library version is whatever you copied, as recorded in `node_modules/@andresclua/scrollbar/package.json`.
+
 ```php
 // functions.php
 add_action('wp_enqueue_scripts', function () {
-    wp_enqueue_style('scrollbar', get_theme_file_uri('assets/scrollbar/style.css'), [], '1.1.0');
-    wp_enqueue_script_module('scrollbar-init', get_theme_file_uri('assets/scrollbar/init.js'), [], '1.1.0');
+    $dir = 'assets/scrollbar/';
+    $ver = function ($file) use ($dir) {
+        return (string) filemtime(get_theme_file_path($dir . $file));
+    };
+
+    wp_enqueue_style('scrollbar', get_theme_file_uri($dir . 'style.css'), [], $ver('style.css'));
+    wp_enqueue_style('scrollbar-themes', get_theme_file_uri($dir . 'themes.css'), ['scrollbar'], $ver('themes.css'));
+    wp_enqueue_script_module('scrollbar-init', get_theme_file_uri($dir . 'init.js'), [], $ver('init.js'));
 });
 ```
+
+Alternative to setting the theme from JS: put the attribute on `<html>` from PHP with the `language_attributes` filter, which WordPress documents as filtering the attributes printed in the `html` tag. It only works if the theme prints `<html <?php language_attributes(); ?>>`.
+
+```php
+// functions.php
+add_filter('language_attributes', function ($output) {
+    return $output . ' data-scrollbar-theme="neon"';
+});
+```
+
+The page then starts with, for example, `<html lang="en-US" data-scrollbar-theme="neon">`, which `themes.css` matches.
 
 With `style.css` the default `width: 8` is fine; pass `width: null` only if the theme's CSS sets `--scrollbar-width`. Copied files do not update with `npm update`: copy them again after upgrading.
 

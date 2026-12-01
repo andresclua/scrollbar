@@ -1,6 +1,6 @@
 ---
 name: scrollbar
-description: Install, configure and style the @andresclua/scrollbar library (custom scrollbars for containers or the whole page) in the user's project, step by step and with their approval. Use it whenever the user wants a custom scrollbar with @andresclua/scrollbar, wants to install or configure it, set up its SCSS partial or its CSS with variables, pick a theme (light, dark, neon, paper, glass) or their own colors, choose options such as mode (native, css, simulated), axis, style (pill, thin, rail), autoHide or page mode, or wire it into Vue, Nuxt, React, Next.js, Astro, WordPress or vanilla JS. Also use it when an existing setup of this library looks wrong (no bar, wrong colors, thumb size off after loading content).
+description: Install, configure and style the @andresclua/scrollbar library (custom scrollbars for containers or the whole page) in the user's project, step by step and with their approval. Use it whenever the user wants a custom scrollbar with @andresclua/scrollbar, wants to install or configure it, set up its SCSS partial or its CSS with variables, pick a theme (light, dark, neon, paper, glass) or their own colors, choose options such as mode (native, css, simulated), axis, style (pill, thin, rail), autoHide or page mode, or wire it into Vue, Nuxt, React, Next.js, Astro, WordPress or vanilla JS. Also use it when the user asks what the library's options or methods do, or when an existing setup of this library looks wrong (no bar, wrong colors, thumb size off after loading content).
 ---
 
 # Scrollbar
@@ -22,10 +22,14 @@ Read a reference only when the step needs it.
 | [references/integration.md](references/integration.md) | Writing the JS for the detected framework: client-only init, SSR guard, `destroy()` on unmount, `update({})` after new content. |
 | [references/pitfalls.md](references/pitfalls.md) | Checking a proposal before showing it, or diagnosing a problem the user reports. |
 
+## Only a question?
+
+If the user only asks a question or wants an explanation ("what options does it have?", "what does `simulated` do?", "why is there no bar?"), answer it and **do not start the workflow**. Options and methods come from [references/options.md](references/options.md), checked against the installed `node_modules/@andresclua/scrollbar/dist/index.d.ts` when it exists (the installed file wins; mention any mismatch). Problems come from [references/pitfalls.md](references/pitfalls.md). Do not edit files. End with one line offering to set it up or fix it.
+
 ## Rules
 
 - **Never touch a file outside the approved list.** No drive-by edits, no reformatting, no new config files that were not shown.
-- **Never run an install or any other command that changes the project without confirmation.** Reading files is fine.
+- **Never run a command that changes the project before approval.** Reading files is fine. Approval comes from the step 4 proposal, with one exception: an explicit "yes, install it" to the install offer in step 1 approves exactly that install command and what it changes (`package.json`, the lockfile, `node_modules`). Those still appear in step 4's file list, marked as done. Everything else waits for step 4.
 - **Never invent options, defaults, mixins, themes or behaviors.** The sources are these references and the installed package (`dist/index.d.ts`, `readme.md`, `scss/`). If something is not there, it does not exist: say so.
 - **With the user's own SCSS or copied CSS, never pass `thumbColor`, `trackColor` or `width`.** Pass `width: null` so the size comes from the stylesheet. Those options only write inline `--scrollbar-*` variables, which literal SCSS values never read. They are only for the `style.css` route.
 - **Keep `$base-class` and `baseClass` equal.** If either changes, `activeClass` and `draggingClass` change too.
@@ -46,8 +50,22 @@ Read the project and note the answers. Ask nothing in this step.
 - **Naming convention.** Look at existing class names: BEM with prefixes (`c--card-a__title`, `g--...`), plain BEM, CSS modules, utility classes. The default `c--scrollbar-a` fits BEM projects; only propose another `baseClass` if the project's convention requires it.
 - **JS conventions.** A handlers folder or a central registry of modules, a `CLAUDE.md`, `.claude/skills`, lint and test scripts in `package.json`. Follow what exists.
 - **Existing setup.** Search for `@andresclua/scrollbar`, `c--scrollbar-a` and `new Scrollbar(` to find an instance already in place.
+- **Other scrollbar code.** Look for other scrollbar or smooth-scroll libraries in `package.json` and imports (`simplebar`, `simplebar-react`, `simplebar-vue`, `overlayscrollbars`, `perfect-scrollbar`, `smooth-scrollbar`, `lenis`, `@studio-freight/lenis`, `locomotive-scroll`), and for the project's own native-bar CSS (`::-webkit-scrollbar`, `scrollbar-width`, `scrollbar-color`).
 
-If the library is not installed, say so and **offer** the install command for the detected package manager (`npm install @andresclua/scrollbar`, `pnpm add @andresclua/scrollbar`, `yarn add @andresclua/scrollbar` or `bun add @andresclua/scrollbar`). Run it only after the user confirms; if they confirm now, run it now so step 3 can read the installed files. If they prefer to wait, list it in the proposal (step 4). If the installed version has no `scss/` folder, offer to upgrade or use the CSS route.
+**When something is already there**, say what you found before asking anything:
+
+- This library already set up: change that setup (its options through the existing constructor call or `update()`, its SCSS) instead of adding a second one. Never create a second instance on the same element: the new one destroys the old one.
+- Another scrollbar or smooth-scroll library on the same element or page: ask whether to replace it (then the proposal removes its import, init, markup wrapper and styles, and lists those files) or keep it and use this library elsewhere. Never run both on the same scroller, and never combine `mode: 'simulated'` with another wheel-easing library.
+- The project's own `::-webkit-scrollbar` / `scrollbar-width` / `scrollbar-color` rules: show them, and propose removing or scoping them where this library takes over, since they can fight its look (especially in `mode: 'css'`).
+
+**Installing.** If the library is not installed, say so and **offer** the install command for the detected package manager (`npm install @andresclua/scrollbar`, `pnpm add @andresclua/scrollbar`, `yarn add @andresclua/scrollbar` or `bun add @andresclua/scrollbar`). Say that it modifies `package.json` and the lockfile (or creates the lockfile) and fills `node_modules`. If the user says yes now, run it now (see Rules) so step 3 can read the installed files; otherwise list it in the proposal. If the installed version has no `scss/` folder, offer to upgrade or use the CSS route.
+
+**No `package.json`** (typical for a WordPress theme or a plain HTML site): offer, as one question,
+
+1. create one and install: `npm init -y` then `npm install @andresclua/scrollbar` (creates `package.json`, `package-lock.json` and `node_modules`; propose adding `node_modules` to `.gitignore`), then copy the files from `node_modules/@andresclua/scrollbar/dist/` into the project; or
+2. keep the project free of Node: install the package in a folder outside the project, or let the user supply the files, and copy only `Scrollbar.es.js`, `style.css` (and `themes.css` for themes) into the project.
+
+Either way the project uses the no-bundler route (copied files imported by relative path); see [references/install.md](references/install.md) and the WordPress recipe in [references/integration.md](references/integration.md). Copied files record no version: note the version they came from (`node_modules/@andresclua/scrollbar/package.json`) in the proposal.
 
 Tell the user in two to four lines what you found (framework, package manager, library version or "not installed", Sass yes/no and folder), then start the questions.
 
@@ -55,12 +73,12 @@ Tell the user in two to four lines what you found (framework, package manager, l
 
 Ask one question per message, each with a recommended default and the reason in one line. Skip any question the request or the detection already answers. In the first question offer **"use the defaults for everything"**, which accepts every remaining default and goes straight to step 3. If the harness provides the `AskUserQuestion` tool, use it (the recommended option first); otherwise ask in plain text with numbered options.
 
-1. **Where?** One container, several containers, or the whole page (`element: 'body'`). Default: what the request says. A request about a panel, sidebar, list or modal means a container; a request about "my site", "my project" or "the page" with no element named means the whole page. Page mode needs no markup and has one instance per page.
+1. **Where?** One container, several containers, or the whole page (`element: 'body'`). Default when the request names no element ("a scrollbar", "on my site"): the whole page (page mode needs no markup, one instance per page). Skip this question only when the request explicitly says the whole page. When it names an element (a sidebar, a list, a modal), confirm which one (selector or template file), because the markup changes.
 2. **Mode?** `native` (default: custom thumb, scrolling stays native), `simulated` (adds eased wheel scrolling), `css` (only tints the native bar; no thumb, no `onScroll`).
 3. **Axes?** `y` (default), `x`, or `both`. Skip for `mode: 'css'` and for page mode unless the page scrolls sideways.
 4. **Style and auto-hide?** `pill` (default), `thin` or `rail`; `autoHide` off by default (on if the user wants a minimal look). If a theme was already chosen, default to the theme's recommended style.
 5. **Colors?** No theme (neutral gray, default), a built-in theme (`light`, `dark`, `neon`, `paper`, `glass`; suggest one from the site's background, see [references/themes.md](references/themes.md)), or the user's own colors (ask for thumb, hover and track). Ask whether they need to switch themes at runtime only if they mention it.
-6. **Styling route?** Skip it when the project uses Sass and the user mentioned SCSS, or when the project has no Sass and the user did not ask for it (then use CSS with variables). Otherwise ask: SCSS partial (default when the project uses Sass: the rules land in their own SCSS with literal values), CSS with variables (default without Sass: `import '@andresclua/scrollbar/style.css'`, plus `themes.css` for themes), or copy the minimum (no dependency at all). See [references/install.md](references/install.md), "Which path to choose".
+6. **Styling route?** Skip it when the project uses Sass and the user mentioned SCSS, or when the project has no Sass and the user did not ask for it (then use CSS with variables). Otherwise ask: SCSS partial (default when the project uses Sass: the rules land in their own SCSS with literal values), CSS with variables (default without Sass: `import '@andresclua/scrollbar/style.css'`, plus `themes.css` for themes), or copy the minimum (no dependency at all). Without a bundler (WordPress, plain HTML) the CSS route means copying `dist/Scrollbar.es.js` and `dist/style.css` (plus `dist/themes.css`) next to the page and importing by relative path; this is the default there. See [references/install.md](references/install.md), "Which path to choose".
 
 Recap the answers in one line before moving on.
 
@@ -72,21 +90,21 @@ Before writing a proposal, read the installed package, not only these references
 - `node_modules/@andresclua/scrollbar/readme.md`: the options table and "Known behaviors".
 - For the SCSS route, `node_modules/@andresclua/scrollbar/scss/`: the mixin names in `_blocks.scss` and `_theme-blocks.scss`, the theme names in `_theme-data.scss`.
 
-If an option, mixin or theme you plan to use is missing there, or the installed files have something these references do not, **the installed files win**. Tell the user about the mismatch in one line (for example "the installed 1.0.0 has no SCSS partial; the CSS route works, or upgrade to 1.1.0") and adapt the proposal. If the package is not installed yet and the user declined the install, say the proposal follows the references for 1.1.0 and is unverified.
+If an option, mixin or theme you plan to use is missing there, or the installed files have something these references do not, **the installed files win**. Tell the user about the mismatch in one line (for example "the installed 1.0.0 has no SCSS partial; the CSS route works, or upgrade to 1.1.0") and adapt the proposal. If the package was installed in a folder outside the project (no `package.json` branch), read the same files there. If the package is not installed anywhere and the user declined the install, say the proposal follows the references for 1.1.0 and is unverified.
 
 ### 4. Propose, then wait for approval
 
 Show one proposal, in this order, and nothing more:
 
-1. **Files** that would be created or changed, with paths, and for each changed file the exact lines added. Include install commands (not yet run) if any.
+1. **Files** that would be created or changed, with paths, and for each changed file the exact lines added. Include install commands (not yet run, or marked as done) with the files they change (`package.json`, the lockfile, `node_modules`), and any file removed or changed to replace another scrollbar library.
 2. **Styles.** The minimal SCSS with only the blocks the answers need (see [references/scss-blocks.md](references/scss-blocks.md), "Assemble the minimum"), or the CSS imports, or the copied rules. For SCSS, also show how the file is loaded from the project's existing entry (an `@use` / `@import` line, a framework config entry, or an import in JS).
 3. **Markup** for the container (skip for page mode), with a `height` or `max-height`, adapted to the project's templates (Vue SFC, JSX, Astro, PHP).
-4. **JS**: the constructor call with only non-default options, in the framework's client-only hook, with `destroy()` on unmount, from [references/integration.md](references/integration.md). With the SCSS or copied route, `width: null` and no color options.
+4. **JS**: the constructor call with only non-default options, in the framework's client-only hook, with `destroy()` on unmount, from [references/integration.md](references/integration.md). With the SCSS route or the "copy the minimum" rules, `width: null` and no color options. With `style.css` (bundled or copied next to the page) the defaults are fine.
 5. **Notes**: anything from [references/pitfalls.md](references/pitfalls.md) that applies (padding under an overlay bar, `update({})` after loading content, inert on touch devices), and "pattern, not tested in this repo" for framework recipes.
 
 Run the "Before proposing" checklist in [references/pitfalls.md](references/pitfalls.md) first.
 
-Then stop and **wait for approval**. Do not write any file or run any command until the user approves. If they ask for changes, update the proposal and show it again.
+Then stop and **wait for approval**. Do not write any file or run any command until the user approves (the only exception is an install the user already approved in step 1). If they ask for changes, update the proposal and show it again.
 
 ### 5. Write what was approved
 
@@ -107,27 +125,54 @@ Each adjustment goes through the same propose → wait for approval → write lo
 
 ## Example: the shape of a proposal
 
-Request: "a thin auto-hiding scrollbar on the sidebar, neon theme", in a Vite project with Sass in `src/scss/`, files loaded through `@use` in `src/scss/main.scss`.
+Request: "a thin auto-hiding scrollbar on the sidebar, neon theme", in a Nuxt 3 project with Sass, a global stylesheet `assets/scss/main.scss` (listed in `nuxt.config.ts`) that loads partials with `@use`, and the library already installed (1.1.0).
 
-> Files:
-> - create `src/scss/_scrollbar.scss`
-> - change `src/scss/main.scss`: add `@use 'scrollbar';`
-> - change `src/js/main.js`: create the instance
->
-> `src/scss/_scrollbar.scss`:
-> ```scss
-> @use '@andresclua/scrollbar/scss' as sb with ($theme: neon);
->
-> @include sb.base;
-> @include sb.thin;
-> @include sb.autohide;
-> @include sb.reduced-motion;
-> ```
->
-> Markup: `<aside class="c--scrollbar-a" style="max-height: 100vh"><div class="c--scrollbar-a__content">…</div></aside>`
->
-> JS: `new Scrollbar({ element: '.c--scrollbar-a', style: 'thin', autoHide: true, width: null });`
->
-> Notes: neon recommends `rail`; you chose `thin`, which halves neon's 6px to 3px. The bar overlays the content: add right padding to `__content` if text runs under it.
->
-> Shall I write these three changes?
+Files:
+
+- create `assets/scss/_scrollbar.scss`
+- change `assets/scss/main.scss`: add `@use 'scrollbar';`
+- change `components/AppSidebar.vue`: wrap the content in the container, create the instance on mount, destroy it on unmount
+
+`assets/scss/_scrollbar.scss`:
+
+```scss
+@use '@andresclua/scrollbar/scss' as sb with ($theme: neon);
+
+@include sb.base;
+@include sb.thin;
+@include sb.autohide;
+@include sb.reduced-motion;
+```
+
+`components/AppSidebar.vue` (`onMounted` never runs on the server, so this is the SSR guard; the import itself is safe on the server):
+
+```vue
+<script setup>
+import { ref, onMounted, onBeforeUnmount } from 'vue';
+import Scrollbar from '@andresclua/scrollbar';
+
+const root = ref(null);
+let scrollbar = null;
+
+onMounted(() => {
+  scrollbar = new Scrollbar({ element: root.value, style: 'thin', autoHide: true, width: null });
+});
+
+onBeforeUnmount(() => {
+  scrollbar?.destroy();
+  scrollbar = null;
+});
+</script>
+
+<template>
+  <aside ref="root" class="c--scrollbar-a" style="max-height: 100vh">
+    <div class="c--scrollbar-a__content">
+      <slot />
+    </div>
+  </aside>
+</template>
+```
+
+Notes: neon recommends `rail`; you chose `thin`, which halves neon's 6px to 3px. The bar overlays the content: add right padding to `__content` if text runs under it. The Nuxt recipe is a pattern, not tested in this repo. On touch devices the native bar stays (default `disableTouch: true`).
+
+Shall I write these three changes? (I will wait for approval.)
