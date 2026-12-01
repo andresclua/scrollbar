@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { wheelToHorizontal, snapStops, stepStop, nearestStop } from '../../src/js/site/examples/support/gallery-wheel.js';
+import { wheelToHorizontal, snapStops, stepStop, nearestStop, navState } from '../../src/js/site/examples/support/gallery-wheel.js';
 
 // A gallery 1000px wide showing 400px: max scrollLeft is 600.
 const g = (extra) => ({ clientWidth: 400, scrollWidth: 1000, base: 200, deltaX: 0, deltaY: 0, deltaMode: 0, ...extra });
@@ -71,5 +71,18 @@ describe('snap stops', () => {
         expect(nearestStop([0, 320, 640], 170)).toBe(320);
         expect(nearestStop([0, 320, 640], 150)).toBe(0);
         expect(nearestStop([], 42)).toBe(42);
+    });
+});
+
+describe('navState', () => {
+    it('disables previous at the start and next at the end, with 1px tolerance', () => {
+        expect(navState(0, 600)).toEqual({ prevDisabled: true, nextDisabled: false });
+        expect(navState(300, 600)).toEqual({ prevDisabled: false, nextDisabled: false });
+        expect(navState(599.5, 600)).toEqual({ prevDisabled: false, nextDisabled: true });
+        expect(navState(0.6, 600)).toEqual({ prevDisabled: true, nextDisabled: false });
+    });
+
+    it('disables both when there is nothing to scroll', () => {
+        expect(navState(0, 0)).toEqual({ prevDisabled: true, nextDisabled: true });
     });
 });

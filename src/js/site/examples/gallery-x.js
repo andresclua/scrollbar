@@ -1,6 +1,6 @@
 import Scrollbar from '../../core/Scrollbar.js';
 import { defineExample } from './registry.js';
-import { wheelToHorizontal, snapStops, stepStop, nearestStop } from './support/gallery-wheel.js';
+import { wheelToHorizontal, snapStops, stepStop, nearestStop, navState } from './support/gallery-wheel.js';
 import { POSTERS, posterSvg } from './support/posters.js';
 
 const CODE = `import Scrollbar from '@andresclua/scrollbar';
@@ -125,8 +125,10 @@ defineExample({
             const first = seen.length ? seen[0][0] + 1 : 1;
             const last = seen.length ? seen[seen.length - 1][0] + 1 : 1;
             count.textContent = first === last ? pad(first) : `${pad(first)}–${pad(last)}`;
-            prev.disabled = x <= 1;
-            next.disabled = x >= max() - 1;
+            // aria-disabled, never the disabled attribute: a focused button that disables would drop focus to body.
+            const { prevDisabled, nextDisabled } = navState(x, max());
+            prev.setAttribute('aria-disabled', String(prevDisabled));
+            next.setAttribute('aria-disabled', String(nextDisabled));
         };
 
         const onScroll = () => {
@@ -152,7 +154,10 @@ defineExample({
             dir = 0;
             go(stepStop(stops(), target ?? content.scrollLeft, d));
         };
-        const onClick = (e) => step(Number(e.currentTarget.dataset.step));
+        const onClick = (e) => {
+            if (e.currentTarget.getAttribute('aria-disabled') === 'true') return;
+            step(Number(e.currentTarget.dataset.step));
+        };
         const onKey = (e) => {
             const keys = { ArrowRight: () => step(1), ArrowLeft: () => step(-1), Home: () => go(0), End: () => go(max()) };
             if (!keys[e.key] || e.altKey || e.ctrlKey || e.metaKey) return;

@@ -37,3 +37,6 @@ export function nearestStop(stops, x) {
     if (!stops.length) return x;
     return stops.reduce((best, s) => (Math.abs(s - x) < Math.abs(best - x) ? s : best), stops[0]);
 }
+
+/** Which step buttons are inert at scroll position `x` of `max` (1px tolerance for fractional scroll). */
+export const navState = (x, max) => ({ prevDisabled: x <= 1, nextDisabled: x >= max - 1 });

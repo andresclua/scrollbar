@@ -95,13 +95,13 @@
         cursor: pointer;
         transition: background-color 0.15s ease, border-color 0.15s ease, color 0.15s ease;
 
-        &:hover:not(:disabled) {
+        &:hover:not([aria-disabled='true']) {
             background: var(--gx-accent);
             border-color: var(--gx-accent);
             color: #160b07;
         }
 
-        &:disabled {
+        &[aria-disabled='true'] {
             opacity: 0.35;
             cursor: default;
         }
