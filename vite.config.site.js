@@ -20,10 +20,19 @@ const partials = {
   },
 };
 
+// Site build only: package.json "sideEffects" (meant for the library) would let Rollup drop site modules imported for their
+// side effects (examples register via defineExample); a global treeshake option loses to Vite's per-module resolver value.
+const keepSiteSideEffects = {
+  name: 'keep-site-side-effects',
+  transform(code, id) {
+    if (id.includes('/src/js/site/')) return { code, map: null, moduleSideEffects: true };
+  },
+};
+
 export default defineConfig({
   root: resolve(__dirname, 'src'),
   base: './',
-  plugins: [partials],
+  plugins: [partials, keepSiteSideEffects],
   build: {
     outDir: resolve(__dirname, 'dist-site'),
     emptyOutDir: true,
