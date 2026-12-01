@@ -31,7 +31,9 @@ function section(title, id) {
     return s;
 }
 
-export function mountSkillPage(root) {
+export const REVOKE_DELAY = 4000;
+
+export function mountSkillPage(root, files = SKILL_FILES) {
     if (!root) return () => {};
     root.textContent = '';
     const frag = document.createDocumentFragment();
@@ -42,23 +44,34 @@ export function mountSkillPage(root) {
     );
     const steps = el('ol', 'c--skill-a__steps');
     steps.dataset.skillSteps = '';
-    workflowSteps(SKILL_FILES['SKILL.md'] || '').forEach((s, i) => steps.append(el('li', '', `${i + 1}. ${s}`)));
-    what.append(steps);
+    const stepNames = workflowSteps(files['SKILL.md'] || '');
+    stepNames.forEach((s, i) => steps.append(el('li', '', `${i + 1}. ${s}`)));
+    if (stepNames.length) what.append(steps);
+    else {
+        const fb = el('p', 'c--section-a__text c--skill-a__steps-fallback', 'The workflow steps are described in ');
+        fb.dataset.skillStepsFallback = '';
+        const link = el('a', '', 'skill/SKILL.md on GitHub');
+        link.href = `${GITHUB_SKILL_URL}/SKILL.md`.replace('/tree/', '/blob/');
+        link.target = '_blank';
+        link.rel = 'noopener';
+        fb.append(link, '.');
+        what.append(fb);
+    }
     what.append(
         el('p', 'c--section-a__text', 'It reads the installed library version (dist/index.d.ts) before proposing anything, so the options it suggests match the version you have.')
     );
     frag.append(what);
 
-    const files = section('Files', 'skill-files-title');
+    const filesSec = section('Files', 'skill-files-title');
     const list = el('ul', 'c--skill-a__files');
     list.dataset.skillFiles = '';
-    for (const key of Object.keys(SKILL_FILES).sort((a, b) => (a === 'SKILL.md' ? -1 : b === 'SKILL.md' ? 1 : a.localeCompare(b)))) {
+    for (const key of Object.keys(files).sort((a, b) => (a === 'SKILL.md' ? -1 : b === 'SKILL.md' ? 1 : a.localeCompare(b)))) {
         const li = el('li', 'c--skill-a__file');
-        li.append(el('code', '', key), el('span', 'c--skill-a__size', formatSize(byteLength(SKILL_FILES[key]))));
+        li.append(el('code', '', key), el('span', 'c--skill-a__size', formatSize(byteLength(files[key]))));
         list.append(li);
     }
-    files.append(list);
-    frag.append(files);
+    filesSec.append(list);
+    frag.append(filesSec);
 
     const install = section('Install', 'skill-install-title');
     install.append(el('p', 'c--section-a__text', 'Copy the folder from the installed package into your project:'));
@@ -83,14 +96,22 @@ export function mountSkillPage(root) {
 
     root.append(frag);
 
+    const pending = new Set();
+    const revokeNow = (u) => {
+        if (!pending.delete(u)) return;
+        try { URL.revokeObjectURL(u); } catch (e) { /* nothing to free */ }
+    };
     const onClick = () => {
         error.hidden = true;
         error.textContent = '';
         status.textContent = '';
         let url;
         try {
-            const blob = new Blob([buildSkillZip(SKILL_FILES)], { type: 'application/zip' });
+            const blob = new Blob([buildSkillZip(files)], { type: 'application/zip' });
             url = URL.createObjectURL(blob);
+            const u = url;
+            pending.add(u);
+            setTimeout(() => revokeNow(u), REVOKE_DELAY);
             const a = document.createElement('a');
             a.href = url;
             a.download = ZIP_NAME;
@@ -101,7 +122,7 @@ export function mountSkillPage(root) {
             } finally {
                 a.remove();
             }
-            status.textContent = `Downloaded ${ZIP_NAME}`;
+            status.textContent = `Download started: ${ZIP_NAME}`;
         } catch (e) {
             error.append('Could not build the zip in this browser. ');
             const link = el('a', '', 'Get the skill folder on GitHub');
@@ -110,8 +131,7 @@ export function mountSkillPage(root) {
             link.rel = 'noopener';
             error.append(link, '.');
             error.hidden = false;
-        } finally {
-            if (url) URL.revokeObjectURL(url);
+            if (url) revokeNow(url);
         }
     };
     button.addEventListener('click', onClick);
@@ -121,5 +141,6 @@ export function mountSkillPage(root) {
         if (!mounted) return;
         mounted = false;
         button.removeEventListener('click', onClick);
+        [...pending].forEach(revokeNow);
     };
 }

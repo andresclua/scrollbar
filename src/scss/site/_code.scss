@@ -36,6 +36,19 @@
         }
     }
 
+    // Narrow screens: the Copy button leaves the corner and sits above the code, so it never covers scrolled text.
+    @media (max-width: 36rem) {
+        &__pre {
+            padding-right: var(--space-3);
+        }
+
+        &__copy {
+            position: static;
+            display: block;
+            margin: 0.5rem 0.5rem 0.5rem auto;
+        }
+    }
+
     &__status {
         position: absolute;
         width: 1px;

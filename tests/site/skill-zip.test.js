@@ -3,7 +3,7 @@ import { readdirSync, readFileSync, statSync } from 'fs';
 import { join, relative, resolve } from 'path';
 import { unzipSync, strFromU8 } from 'fflate';
 import { buildSkillZip, SKILL_FILES } from '../../src/js/site/skill-zip.js';
-import { mountSkillPage, GITHUB_SKILL_URL } from '../../src/js/site/skill.js';
+import { mountSkillPage, workflowSteps, GITHUB_SKILL_URL, REVOKE_DELAY } from '../../src/js/site/skill.js';
 
 const ROOT = resolve(__dirname, '../..');
 const SKILL_DIR = join(ROOT, 'skill');
@@ -44,7 +44,10 @@ describe('site wiring', () => {
 });
 
 describe('mountSkillPage', () => {
-    afterEach(() => vi.restoreAllMocks());
+    afterEach(() => {
+        vi.useRealTimers();
+        vi.restoreAllMocks();
+    });
     const setup = () => {
         const root = document.createElement('div');
         document.body.append(root);
@@ -61,8 +64,12 @@ describe('mountSkillPage', () => {
         expect(items.every((t) => /\d/.test(t) && /(B|KB)/.test(t))).toBe(true);
         expect(root.textContent).toContain('cp -r node_modules/@andresclua/scrollbar/skill .claude/skills/scrollbar');
         const steps = [...root.querySelectorAll('[data-skill-steps] li')].map((li) => li.textContent);
-        expect(steps.length).toBeGreaterThanOrEqual(5);
-        for (const s of steps) expect(SKILL_FILES['SKILL.md']).toContain(s.replace(/^\d+\.\s*/, '').split(' ')[0]);
+        // Independent of the page's parser: a plain line scan of the real SKILL.md.
+        const headings = readFileSync(join(SKILL_DIR, 'SKILL.md'), 'utf8').split('\n').filter((l) => l.startsWith('### ')).map((l) => l.slice(4));
+        const expected = headings.filter((h) => /^\d+\. /.test(h));
+        expect(expected.length).toBeGreaterThanOrEqual(5);
+        expect(steps).toEqual(expected);
+        expect(workflowSteps(SKILL_FILES['SKILL.md']).map((t, i) => `${i + 1}. ${t}`)).toEqual(expected);
         expect(root.querySelector('[data-skill-status][role="status"][aria-live="polite"]')).not.toBeNull();
     });
 
@@ -70,6 +77,21 @@ describe('mountSkillPage', () => {
         const { root } = setup();
         expect(root.querySelector('script')).toBeNull();
         expect(root.querySelectorAll('a[href]:not([href^="http"])').length).toBe(0);
+    });
+
+    it('renders a visible fallback with a GitHub link instead of an empty list when no steps are found', () => {
+        const root = document.createElement('div');
+        document.body.append(root);
+        mountSkillPage(root, { 'SKILL.md': '# Scrollbar\n\nno numbered headings' });
+        expect(root.querySelector('[data-skill-steps]')).toBeNull();
+        const fb = root.querySelector('[data-skill-steps-fallback]');
+        expect(fb.textContent).toMatch(/steps/i);
+        const a = fb.querySelector('a');
+        expect(a.href).toBe('https://github.com/andresclua/scrollbar/blob/main/skill/SKILL.md');
+        expect(a.rel).toContain('noopener');
+        const root2 = document.createElement('div');
+        mountSkillPage(root2, {});
+        expect(root2.querySelector('[data-skill-steps-fallback]')).not.toBeNull();
     });
 
     it('downloads scrollbar-skill.zip through a Blob URL and revokes it', () => {
@@ -80,22 +102,32 @@ describe('mountSkillPage', () => {
         let anchor;
         const click = vi.spyOn(HTMLAnchorElement.prototype, 'click').mockImplementation(function () { anchor = this; });
         const { root } = setup();
+        vi.useFakeTimers();
         button(root).click();
         expect(create).toHaveBeenCalledTimes(1);
         expect(create.mock.calls[0][0]).toBeInstanceOf(Blob);
         expect(click).toHaveBeenCalledTimes(1);
         expect(anchor.download).toBe('scrollbar-skill.zip');
         expect(anchor.getAttribute('href')).toBe('blob:fake');
+        expect(revoke).not.toHaveBeenCalled();
+        vi.advanceTimersByTime(REVOKE_DELAY - 1);
+        expect(revoke).not.toHaveBeenCalled();
+        vi.advanceTimersByTime(1);
+        expect(revoke).toHaveBeenCalledTimes(1);
         expect(revoke).toHaveBeenCalledWith('blob:fake');
-        expect(root.querySelector('[data-skill-status]').textContent).toContain('Downloaded scrollbar-skill.zip');
+        expect(root.querySelector('[data-skill-status]').textContent).toBe('Download started: scrollbar-skill.zip');
         expect(document.querySelector('a[download]')).toBeNull();
     });
 
     it('shows a message and the GitHub fallback when the download fails', () => {
         URL.createObjectURL = () => { throw new Error('nope'); };
-        URL.revokeObjectURL = vi.fn();
+        const revoke = vi.fn();
+        URL.revokeObjectURL = revoke;
+        vi.useFakeTimers();
         const { root } = setup();
         expect(() => button(root).click()).not.toThrow();
+        vi.advanceTimersByTime(REVOKE_DELAY * 2);
+        expect(revoke).not.toHaveBeenCalled();
         const err = root.querySelector('[data-skill-error]');
         expect(err.hidden).toBe(false);
         expect(err.textContent).toMatch(/could not/i);
@@ -104,6 +136,22 @@ describe('mountSkillPage', () => {
         expect(a.target).toBe('_blank');
         expect(a.rel).toContain('noopener');
         expect(root.querySelector('[data-skill-status]').textContent).not.toContain('Downloaded');
+    });
+
+    it('teardown revokes a pending blob URL immediately, once', () => {
+        const revoke = vi.fn();
+        URL.createObjectURL = () => 'blob:pending';
+        URL.revokeObjectURL = revoke;
+        vi.spyOn(HTMLAnchorElement.prototype, 'click').mockImplementation(() => {});
+        vi.useFakeTimers();
+        const { root, teardown } = setup();
+        button(root).click();
+        expect(revoke).not.toHaveBeenCalled();
+        teardown();
+        expect(revoke).toHaveBeenCalledWith('blob:pending');
+        teardown();
+        vi.advanceTimersByTime(REVOKE_DELAY * 2);
+        expect(revoke).toHaveBeenCalledTimes(1);
     });
 
     it('teardown removes listeners and is idempotent', () => {
