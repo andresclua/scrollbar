@@ -61,7 +61,7 @@ See [Page mode](#page-mode).
 
 ## Styling setup
 
-`style.css` and the SCSS partial paint the same bar. Pick one path. The same guide, with the checks for each path, ships in the package as `skill/references/install.md` and is shown in the Install section of the site's API page. There is no CDN build, so install the package and import it, or copy the file from `node_modules`.
+(The [Styling](#styling) section further down lists the CSS variables that `style.css` reads.) `style.css` and the SCSS partial paint the same bar. Pick one path. The same guide, with the checks for each path, ships in the package as `skill/references/install.md` and is shown in the Install section of the site's API page. There is no CDN build, so install the package and import it, or copy the file from `node_modules`.
 
 ### CSS with variables
 
@@ -311,6 +311,54 @@ $b: '.#{$base-class}';
 
 The usual mistakes (no style loaded, `baseClass` not matching `$base-class`, a theme attribute on the wrong element, a container without a height) are listed with their fixes in the guide's "Common mistakes".
 
+## Themes
+
+Five built-in themes: `light`, `dark`, `neon`, `paper` and `glass`. A theme only sets scrollbar values (thumb, thumb hover, track, rail track, width, radius and a recommended `style`). Full values: `skill/references/themes.md`.
+
+With SCSS, pick one at compile time; anything you pass in the same `with (...)` wins:
+
+```scss
+@use '@andresclua/scrollbar/scss' as sb with ($theme: neon);
+
+@include sb.all;
+```
+
+To switch at runtime, include `sb.themes` after the blocks and put `data-scrollbar-theme` on the container or any ancestor (`<html>` for page mode). With `$theme` the width and radius are compiled in; at runtime a theme switches colors only:
+
+```scss
+@use '@andresclua/scrollbar/scss' as sb;
+
+@include sb.all;
+@include sb.themes;
+```
+
+```html
+<html lang="en" data-scrollbar-theme="dark">
+```
+
+Without Sass, import `style.css` and `themes.css` (in any order) and set the same attribute. `themes.css` sets colors only, so the theme width and radius are not applied on this route. Rail caveat: `style.css` paints the `rail` track from `--scrollbar-track` first, and `light` and `dark` set it to `transparent`, so with `themes.css` their `rail` is invisible. Use each theme's recommended style on this route, or the SCSS `sb.themes` route to use `rail` with any theme.
+
+```js
+import '@andresclua/scrollbar/style.css';
+import '@andresclua/scrollbar/themes.css';
+```
+
+## SCSS
+
+The package exports the partial as `@andresclua/scrollbar/scss`. The [SCSS (nested, partial)](#scss-nested-partial) section of Styling setup has the configuration variables, the block mixins and the notes on making Sass resolve the `@use` (Vite works as is; the Sass CLI needs `--load-path=node_modules`, or `--pkg-importer=node` with the `pkg:` form). [Copy the minimum](#copy-the-minimum) is the no-package alternative.
+
+## Skill
+
+The package ships a Claude Code skill, `scrollbar`, that installs and configures the library in your project: it detects your setup, proposes the exact files, and applies only what you approve. It asks one question at a time and writes nothing without your approval.
+
+Install it from the package into your project:
+
+```bash
+cp -r node_modules/@andresclua/scrollbar/skill .claude/skills/scrollbar
+```
+
+The site's Skill page also offers the same files as a zip to unzip inside `.claude/skills/`.
+
 ## Modes
 
 | Mode        | What it does | Use it when |
@@ -380,7 +428,7 @@ new Scrollbar({
 
 ## Styling
 
-`style.css` is optional and styles the default class names. Everything is driven by CSS variables, so you can theme it from your own stylesheet.
+`style.css` is optional and styles the default class names. Everything is driven by CSS variables, so you can theme it from your own stylesheet. For the step-by-step setup (CSS, SCSS partial or copy the minimum), see [Styling setup](#styling-setup); for ready-made looks, see [Themes](#themes).
 
 | Variable                  | Default (in `:root`)           | Purpose |
 | ------------------------- | ------------------------------ | ------- |
