@@ -177,7 +177,7 @@ Configuration variables: `$base-class`, `$theme`, `$width`, `$radius`, `$thumb`,
 @include sb.all;
 ```
 
-`@include sb.themes` must come after `@include sb.all` (or the block mixins), because its hover, dragging and rail rules tie in specificity with the base ones. It emits one rule set per theme keyed on `[data-scrollbar-theme='name']`, so you can switch at runtime (thumb and track colors only; width and radius come from `$theme`):
+`@include sb.themes` must come after `@include sb.all` (or the block mixins), because its hover, dragging and rail rules tie in specificity with the base ones. It emits one rule set per theme keyed on `[data-scrollbar-theme='name']`, so you can switch at runtime (thumb and track colors only; width and radius come from `$theme`). With `sb.themes` use one runtime theme per subtree: every theme rule has the same specificity, so when themes are nested the one that comes later in the stylesheet wins, not the nearest ancestor. Nested different themes need `themes.css` (its variables inherit) or a compile-time `$theme` per component. `sb.themes` covers the custom-bar modes (`native`, `simulated`) only: for `mode: 'css'` use `themes.css` or a compile-time `$theme`. Configure the module once, in the first file that loads it: a later `@use ... with (...)` after another file loaded it fails with `This module was already loaded, so it can't be configured using "with"`.
 
 ```scss
 @use '@andresclua/scrollbar/scss' as sb;
@@ -323,7 +323,9 @@ With SCSS, pick one at compile time; anything you pass in the same `with (...)` 
 @include sb.all;
 ```
 
-To switch at runtime, include `sb.themes` after the blocks and put `data-scrollbar-theme` on the container or any ancestor (`<html>` for page mode). With `$theme` the width and radius are compiled in; at runtime a theme switches colors only:
+To switch at runtime, include `sb.themes` after the blocks and put `data-scrollbar-theme` on the container or on an ancestor (`<html>` for page mode). With `$theme` the width and radius are compiled in; at runtime a theme switches colors only. With `sb.themes` use one runtime theme per subtree: every theme rule has the same specificity, so when themes are nested the one that comes later in the stylesheet wins, not the nearest ancestor. Nested different themes need `themes.css` (its variables inherit) or a compile-time `$theme` per component. `sb.themes` covers the custom-bar modes (`native`, `simulated`) only: for `mode: 'css'` use `themes.css` or a compile-time `$theme`.
+
+For example:
 
 ```scss
 @use '@andresclua/scrollbar/scss' as sb;
@@ -336,7 +338,7 @@ To switch at runtime, include `sb.themes` after the blocks and put `data-scrollb
 <html lang="en" data-scrollbar-theme="dark">
 ```
 
-Without Sass, import `style.css` and `themes.css` (in any order) and set the same attribute. `themes.css` sets colors only, so the theme width and radius are not applied on this route. Rail caveat: `style.css` paints the `rail` track from `--scrollbar-track` first, and `light` and `dark` set it to `transparent`, so with `themes.css` their `rail` is invisible. Use each theme's recommended style on this route, or the SCSS `sb.themes` route to use `rail` with any theme.
+Without Sass, import `style.css` and `themes.css` (in any order) and set the same attribute; `themes.css` also themes `mode: 'css'`. `themes.css` sets colors only, so the theme width and radius are not applied on this route. Rail caveat: `style.css` paints the `rail` track from `--scrollbar-track` first, and `light` and `dark` set it to `transparent`, so with `themes.css` their `rail` is invisible. Use each theme's recommended style on this route, or the SCSS `sb.themes` route to use `rail` with any theme.
 
 ```js
 import '@andresclua/scrollbar/style.css';
@@ -453,7 +455,7 @@ new Scrollbar({
 - **`style`**: `pill` (default, fully rounded thumb), `thin` (half the width), `rail` (visible track background).
 - **`thumbColor` / `trackColor`**: when `null` the CSS variables decide. When set, the option writes `--scrollbar-thumb` / `--scrollbar-track` inline on the container. An inline value you set yourself (for example `style="--scrollbar-thumb: red"` or a framework style binding) is left alone while the option is `null`, and restored when the option goes back to `null`, on `disable()` and on `destroy()`.
 - **`width` vs `--scrollbar-width`**: the option sets the variable inline on the container, so it wins over values from a stylesheet. The default is `8`, so the inline value is present unless you pass `width: null`; pass `null` if you want to size the bar from CSS only.
-- **Custom `baseClass`**: `style.css` only targets `c--scrollbar-a`. If you change `baseClass`, you get layout and bar hiding from the JS but no default styling: write your own rules for `__track--y`, `__track--x` and `__thumb`.
+- **Custom `baseClass`**: `style.css` only targets `c--scrollbar-a`. If you change `baseClass`, you get layout and bar hiding from the JS but no default styling: compile the SCSS partial with `$base-class` set to the same string (see [SCSS](#scss)), or write your own rules for `__track--y`, `__track--x` and `__thumb`.
 - **Hooks you can style**: `data-scrollbar-style`, `data-scrollbar-autohide`, `data-scrollbar-css` on the container, and the active and dragging classes.
 - **Which native bars are hidden**: only the `__content` that is a direct child of a container with an active instance (`data-scrollbar-style` set, not in `css` mode). Containers you have not initialized yet, disabled or destroyed ones, `css` mode ones and nested containers keep their native bar.
 

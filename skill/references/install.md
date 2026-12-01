@@ -120,7 +120,7 @@ Use this when your project already compiles Sass. The package ships a partial th
 
 1. Install the package with `npm install @andresclua/scrollbar`.
 2. Make Sass resolve `@andresclua/scrollbar/scss`, see the table below.
-3. Write a stylesheet that does `@use '@andresclua/scrollbar/scss' as sb with (...)` and includes the blocks you want. Import it once from your entry file.
+3. Write a stylesheet that does `@use '@andresclua/scrollbar/scss' as sb with (...)` and includes the blocks you want. Import it once from your entry file. Configure the module once, in the first file that loads it: if another file already loaded it with a plain `@use`, a later `@use ... with (...)` fails with `This module was already loaded, so it can't be configured using "with"`.
 4. Use the markup below and create the instance. Pass `width: null`, and do not pass `thumbColor` or `trackColor`: your SCSS owns the look.
 5. Optional: pick a built-in `$theme` at compile time, or include `sb.themes` to switch themes at runtime with `data-scrollbar-theme`.
 
@@ -165,7 +165,7 @@ Each block is a mixin. Include only what you use:
 ### Themes
 
 - **Fixed at compile time.** `with ($theme: neon)` sets the default values of the variables above to that theme. This is the only route that also applies the theme's width and radius.
-- **Switchable at runtime.** `@include sb.themes` must come after `@include sb.all` (or after the individual block mixins): the themed hover, dragging and rail rules have the same specificity as the base ones, so the later rule wins. It emits one rule set per theme, keyed on `[data-scrollbar-theme='name']` and written with literal values. It sets the thumb, thumb hover, track and rail track colors, not the width or radius. The attribute can sit on the container or on any ancestor. For a page scrollbar put it on `<html>`.
+- **Switchable at runtime.** `@include sb.themes` must come after `@include sb.all` (or after the individual block mixins): the themed hover, dragging and rail rules have the same specificity as the base ones, so the later rule wins. It emits one rule set per theme, keyed on `[data-scrollbar-theme='name']` and written with literal values. It sets the thumb, thumb hover, track and rail track colors, not the width or radius. The attribute can sit on the container or on an ancestor. For a page scrollbar put it on `<html>`. With `sb.themes` use one runtime theme per subtree: every theme rule has the same specificity, so when themes are nested the one that comes later in the stylesheet wins, not the nearest ancestor. Nested different themes need `themes.css` (its variables inherit) or a compile-time `$theme` per component. `sb.themes` covers the custom-bar modes (`native`, `simulated`) only: for `mode: 'css'` use `themes.css` or a compile-time `$theme`.
 - **Recommended style.** Each theme names a `style` (for example `rail` for `neon`). No CSS is generated from it. Apply it from JS with `scrollbar.update({ style: 'rail' })`.
 
 ### Example
@@ -395,20 +395,20 @@ Answer the questions in order and stop at the first yes.
 | Do you want to change colors from CSS, or per container with an inline style? | CSS with variables |
 | Do you want the default look as fast as possible? | CSS with variables |
 
-For switching themes at runtime, both routes work: `themes.css` with `data-scrollbar-theme` on the CSS path, and `@include sb.themes` on the SCSS path.
+For switching themes at runtime, both routes work: `themes.css` with `data-scrollbar-theme` on the CSS path, and `@include sb.themes` on the SCSS path (custom-bar modes only, see "Themes" above).
 
 ### Example
 
-Read the value the page actually uses. The CSS path defines `--scrollbar-thumb` on `:root`, the other two paths do not:
+Read the value the page actually uses. `style.css` and the copied CSS-variables block both define `--scrollbar-thumb` on `:root`; the SCSS partial and the copied nested SCSS write literal values and define none:
 
 ```js
 const thumb = getComputedStyle(document.documentElement).getPropertyValue('--scrollbar-thumb');
-console.log(thumb ? 'CSS with variables' : 'SCSS or copied rules');
+console.log(thumb ? 'CSS variables (style.css or the copied variables block)' : 'literal values (SCSS partial or the copied nested SCSS)');
 ```
 
 ### How to check it works
 
-- The console line above prints `CSS with variables` after you import `style.css`, and `SCSS or copied rules` when you only compiled the partial or pasted rules.
+- The console line above prints the variables line after you import `style.css` or paste the CSS-variables block (it cannot tell those two apart), and the literal-values line when you only compiled the partial or pasted the nested SCSS.
 - Whatever the path, the markup contract is the same: `.c--scrollbar-a` with one `.c--scrollbar-a__content` child.
 
 ## Common mistakes
@@ -423,6 +423,8 @@ Look for the symptom, then apply the fix.
 | Styles are missing after setting `baseClass`. | `style.css` only targets `c--scrollbar-a`. With SCSS set `$base-class` to the same string as `baseClass`. Pass `activeClass` and `draggingClass` too: their defaults do not follow `baseClass`. |
 | `thumbColor`, `trackColor` or `width` seem ignored, or fight your CSS. | They write inline variables, see "Why not" above. Leave the two colors `null` and pass `width: null` when your own SCSS or CSS owns the look. |
 | The theme does nothing, or its hover or rail color is wrong. | `data-scrollbar-theme` must be on the container or on one of its ancestors, and for a page scrollbar on `<html>`. On a sibling or a child of the container it never matches. The base styles must be loaded too. With SCSS, include `sb.themes` and put it after `sb.all` or the block mixins. |
+| `sb.themes` does nothing for `mode: 'css'`, or two nested themes show the wrong colors. | `sb.themes` covers the custom-bar modes (`native`, `simulated`) only: for `mode: 'css'` use `themes.css` or a compile-time `$theme`. With `sb.themes` use one runtime theme per subtree: every theme rule has the same specificity, so when themes are nested the one that comes later in the stylesheet wins, not the nearest ancestor. Nested different themes need `themes.css` (its variables inherit) or a compile-time `$theme` per component. |
+| The rail color is lost with `sb.themes` while the `style` stays `pill`. | Do not combine the fixed mixins `sb.thin(true)` / `sb.rail(true)` with `sb.themes` while the JS `style` stays `pill`: the themed track rule beats the unscoped fixed rail rule, so the rail color is lost; use the keyed (non-fixed) mixins with `sb.themes`. |
 | A theme with `style: 'rail'` shows no track. | With `themes.css`, `light` and `dark` set a transparent `--scrollbar-track`, which `style.css` reads before `--scrollbar-track-rail`. Use the theme's recommended style (`pill` for them), or the SCSS `sb.themes` mixin. |
 | No bar appears on a container. | The container has no `height` or `max-height` (or no width for `axis: 'x'`), so nothing overflows. |
 | A `<script>` or `<link>` to a CDN does not work. | There is no CDN build yet. Install the package and import it, or copy `dist/style.css` from `node_modules`. |

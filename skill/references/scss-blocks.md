@@ -58,7 +58,7 @@ Map the answers to blocks:
 | `style: 'rail'` | `sb.rail` |
 | `autoHide: true` | `sb.autohide` |
 | `mode: 'css'` | `sb.css-mode` (and nothing else is needed) |
-| runtime theme switching | `sb.themes` after everything else |
+| runtime theme switching (`native` or `simulated` only) | `sb.themes` after everything else |
 
 Thin bar that fades when idle, own colors:
 
@@ -115,6 +115,8 @@ The site's API page has a Styling panel that builds the same selection interacti
 | `sb.theme($name)` | Function: returns the theme's map (`thumb`, `thumb-hover`, `track`, `track-rail`, `width`, `radius`, `style`). Unknown names stop the compile. | Reuse a theme's values elsewhere in the project. |
 
 `sb.$themes` is the whole map, if you need to loop over it.
+
+With `sb.themes` use one runtime theme per subtree: every theme rule has the same specificity, so when themes are nested the one that comes later in the stylesheet wins, not the nearest ancestor. Nested different themes need `themes.css` (its variables inherit) or a compile-time `$theme` per component. `sb.themes` covers the custom-bar modes (`native`, `simulated`) only: for `mode: 'css'` use `themes.css` or a compile-time `$theme`. Configure the module once, in the first file that loads it: if another file already loaded it with a plain `@use`, a later `@use ... with (...)` fails with `This module was already loaded, so it can't be configured using "with"`.
 
 Runtime switching:
 

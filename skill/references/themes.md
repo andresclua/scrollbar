@@ -58,7 +58,7 @@ Override one value of the theme:
 
 ## SCSS: switch at runtime
 
-`@include sb.themes` emits, for every theme, rules keyed on `[data-scrollbar-theme='<name>']` with literal colors: thumb, hover, dragging, track, page track and the rail track. Width and radius do not change at runtime: they come from the configuration (`$theme` or `$width` / `$radius`). Include it last, after `sb.all` or the block mixins.
+`@include sb.themes` emits, for every theme, rules keyed on `[data-scrollbar-theme='<name>']` with literal colors: thumb, hover, dragging, track, page track and the rail track. Width and radius do not change at runtime: they come from the configuration (`$theme` or `$width` / `$radius`). Include it last, after `sb.all` or the block mixins. With `sb.themes` use one runtime theme per subtree: every theme rule has the same specificity, so when themes are nested the one that comes later in the stylesheet wins, not the nearest ancestor. Nested different themes need `themes.css` (its variables inherit) or a compile-time `$theme` per component. `sb.themes` covers the custom-bar modes (`native`, `simulated`) only: for `mode: 'css'` use `themes.css` or a compile-time `$theme`.
 
 ```scss
 @use '@andresclua/scrollbar/scss' as sb with ($theme: light);
@@ -70,7 +70,7 @@ Override one value of the theme:
 @include sb.themes;
 ```
 
-The attribute goes on the container or any ancestor:
+The attribute goes on the container or on an ancestor:
 
 ```html
 <section data-scrollbar-theme="glass">
@@ -102,6 +102,8 @@ new Scrollbar({ element: '.c--scrollbar-a', style: 'pill' });
 ```
 
 Rail caveat: `style.css` paints the rail track from `--scrollbar-track` first and `--scrollbar-track-rail` only when `--scrollbar-track` is unset. `light` and `dark` set `--scrollbar-track: transparent`, so with `themes.css` their `rail` is invisible; `neon`, `paper` and `glass` set a visible track, so their rail shows `track`, not `track-rail`. On this route use each theme's recommended style. To use `rail` with any theme, use the SCSS `sb.themes` route.
+
+`themes.css` also themes `mode: 'css'` (the native bar reads the same variables), which `sb.themes` does not.
 
 Leave `thumbColor` and `trackColor` at `null` on this route too: inline values set by those options beat the theme.
 

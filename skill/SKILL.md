@@ -29,10 +29,10 @@ If the user only asks a question or wants an explanation ("what options does it 
 ## Rules
 
 - **Never touch a file outside the approved list.** No drive-by edits, no reformatting, no new config files that were not shown.
-- **Never run a command that changes the project before approval.** Reading files is fine. Approval comes from the step 4 proposal, with one exception: an explicit "yes, install it" to the install offer in step 1 approves exactly that install command and what it changes (`package.json`, the lockfile, `node_modules`). Those still appear in step 4's file list, marked as done. Everything else waits for step 4.
+- **Never run a command that changes the project before approval.** Reading files is fine. Approval comes from the step 4 proposal, with one exception: an explicit "yes, install it" to the install offer in step 1 approves exactly that install command and what it changes (`package.json`, the lockfile, `node_modules`). Those still appear in step 4's file list, marked as done. Everything else waits for step 4. In the no-`package.json` question, choosing option 1 is the user's explicit "yes" to `npm init -y` and the install that follows: it approves exactly those commands and what they change (`package.json`, `package-lock.json`, `node_modules`), listed in step 4 as done. Option 2, installing outside the project, must ask the user for the location (no default) before any write.
 - **Never invent options, defaults, mixins, themes or behaviors.** The sources are these references and the installed package (`dist/index.d.ts`, `readme.md`, `scss/`). If something is not there, it does not exist: say so.
 - **With the user's own SCSS or copied CSS, never pass `thumbColor`, `trackColor` or `width`.** Pass `width: null` so the size comes from the stylesheet. Those options only write inline `--scrollbar-*` variables, which literal SCSS values never read. They are only for the `style.css` route.
-- **Keep `$base-class` and `baseClass` equal.** If either changes, `activeClass` and `draggingClass` change too.
+- **Keep `$base-class` and `baseClass` equal.** If either changes, `activeClass` and `draggingClass` must also be passed: their defaults do not follow `baseClass`.
 - **Converse in the user's language.** Code, comments and file contents follow the project's language and conventions (English when there is no signal).
 - **Mark framework recipes as untested patterns** when you propose them (see [references/integration.md](references/integration.md)).
 - **No CDN links.** The library is installed from npm or copied from `node_modules`.
@@ -63,7 +63,7 @@ Read the project and note the answers. Ask nothing in this step.
 **No `package.json`** (typical for a WordPress theme or a plain HTML site): offer, as one question,
 
 1. create one and install: `npm init -y` then `npm install @andresclua/scrollbar` (creates `package.json`, `package-lock.json` and `node_modules`; propose adding `node_modules` to `.gitignore`), then copy the files from `node_modules/@andresclua/scrollbar/dist/` into the project; or
-2. keep the project free of Node: install the package in a folder outside the project, or let the user supply the files, and copy only `Scrollbar.es.js`, `style.css` (and `themes.css` for themes) into the project.
+2. keep the project free of Node: install the package in a folder outside the project (ask the user for the location, no default, before any write), or let the user supply the files, and copy only `Scrollbar.es.js`, `style.css` (and `themes.css` for themes) into the project.
 
 Either way the project uses the no-bundler route (copied files imported by relative path); see [references/install.md](references/install.md) and the WordPress recipe in [references/integration.md](references/integration.md). Copied files record no version: note the version they came from (`node_modules/@andresclua/scrollbar/package.json`) in the proposal.
 

@@ -5,10 +5,11 @@
 import { describe, it, expect, beforeAll, afterAll } from 'vitest';
 import * as sass from 'sass';
 import { transformWithEsbuild } from 'vite';
-import { readFileSync, readdirSync, existsSync, mkdtempSync, mkdirSync, symlinkSync, rmSync, statSync } from 'node:fs';
+import { readFileSync, readdirSync, existsSync, mkdtempSync, mkdirSync, symlinkSync, rmSync, statSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { resolve, join } from 'node:path';
 import defaults from '../src/js/core/defaults.js';
+import { buildBlocks } from '../src/js/site/styling/build-blocks.js';
 
 const ROOT = resolve(__dirname, '..');
 const SKILL = resolve(ROOT, 'skill');
@@ -179,9 +180,115 @@ describe('references cover the library', () => {
             expect(cells[1], `${t.name} thumb`).toBe('`' + t.thumb + '`');
         }
     });
+    it('scss-blocks.md line counts (Source / CSS) match what the Styling panel generates', () => {
+        const rows = ref('scss-blocks.md').split('\n');
+        const { blocks } = buildBlocks();
+        expect(blocks.length).toBeGreaterThan(5);
+        for (const b of blocks) {
+            const row = rows.find((l) => new RegExp('^\\| `sb\\.' + b.id.replace(/-/g, '\\-') + '[(`]').test(l));
+            expect(row, `scss-blocks.md has no row for sb.${b.id}`).toBeTruthy();
+            expect(row.split('|')[2].trim(), `${b.id} Source / CSS lines`).toBe(`${b.lines.source} / ${b.lines.css}`);
+        }
+    });
     it('no file under skill/ points at a CDN', () => {
         for (const p of walk(SKILL)) {
             for (const host of ['cdn.jsdelivr', 'unpkg.com', 'cdnjs']) expect(read(p), `${p} mentions ${host}`).not.toContain(host);
+        }
+    });
+});
+
+describe('documented limits of the runtime themes', () => {
+    const readme = read(resolve(ROOT, 'readme.md'));
+    const docs = { 'themes.md': ref('themes.md'), 'install.md': ref('install.md'), 'scss-blocks.md': ref('scss-blocks.md'), 'readme.md': readme };
+    it('says in every doc that sb.themes themes one runtime theme per subtree (nested themes need themes.css or $theme)', () => {
+        for (const [n, t] of Object.entries(docs)) {
+            expect(t, n).toContain('one runtime theme per subtree');
+            expect(t, `${n} points nested themes to themes.css`).toMatch(/nested different themes need `themes\.css`/i);
+        }
+    });
+    it('says in every doc that sb.themes covers the custom-bar modes (native, simulated) only, not mode css', () => {
+        for (const [n, t] of Object.entries(docs)) {
+            expect(t, n).toContain('covers the custom-bar modes (`native`, `simulated`) only');
+            expect(t, `${n} points mode css to themes.css or $theme`).toMatch(/`mode: 'css'`[^.]*`themes\.css`[^.]*`\$theme`/);
+        }
+    });
+    it('no doc claims the theme attribute works on "any ancestor" without the caveat', () => {
+        for (const [n, t] of Object.entries(docs)) {
+            for (const m of t.matchAll(/any ancestor/g)) {
+                const around = t.slice(Math.max(0, m.index - 400), m.index + 400);
+                expect(around, `${n}: "any ancestor" without the nested caveat`).toContain('one runtime theme per subtree');
+            }
+        }
+    });
+    it('explains that configuring the module twice fails, with the real Sass message', () => {
+        const msg = "This module was already loaded, so it can't be configured using \"with\"";
+        mkdirSync(join(tmp, 'src'), { recursive: true });
+        writeFileSync(join(tmp, 'src/_a.scss'), "@use '@andresclua/scrollbar/scss' as sb;\n");
+        writeFileSync(join(tmp, 'src/b.scss'), "@use 'a';\n@use '@andresclua/scrollbar/scss' as sb with ($theme: neon);\n");
+        expect(() => sass.compile(join(tmp, 'src/b.scss'), { loadPaths: [join(tmp, 'node_modules')] })).toThrow(msg.replace(/"/g, '"'));
+        for (const n of ['install.md', 'scss-blocks.md']) {
+            expect(docs[n].toLowerCase(), n).toContain('configure the module once, in the first file that loads it');
+            expect(docs[n], n).toContain(msg);
+        }
+    });
+    it('warns about the fixed rail and thin mixins with sb.themes', () => {
+        for (const n of ['install.md', 'pitfalls.md']) {
+            const t = n === 'pitfalls.md' ? ref(n) : docs[n];
+            expect(t, n).toContain('use the keyed (non-fixed) mixins with `sb.themes`');
+        }
+    });
+    it('SKILL.md says activeClass and draggingClass must also be passed', () => {
+        expect(skillMd).toMatch(/`activeClass` and `draggingClass` must also be passed/);
+        expect(skillMd).not.toMatch(/change too\./);
+    });
+    it('options.md and pitfalls.md say simulated drops wheel easing under prefers-reduced-motion', () => {
+        const opt = ref('options.md').split('\n');
+        for (const key of ['mode', 'lerp']) {
+            const row = opt.find((l) => l.startsWith('| `' + key + '` |'));
+            expect(row, `options.md ${key}`).toMatch(/prefers-reduced-motion/);
+        }
+        expect(ref('pitfalls.md').split('\n').some((l) => /prefers-reduced-motion/.test(l) && /`simulated`/.test(l) && /wheel easing/.test(l))).toBe(true);
+    });
+    it('SKILL.md ties npm init -y to the explicit yes and makes the outside-the-project option ask for a location', () => {
+        expect(skillMd).toMatch(/option 1[^\n]*explicit "yes"[^\n]*`npm init -y`[^\n]*`package\.json`/);
+        expect(skillMd).toMatch(/outside the project[^\n]*ask the user for the location[^\n]*no default[^\n]*before any write/);
+    });
+    it('install.md "Which path to choose" does not use a check that the copied minimum also passes', () => {
+        const g = ref('install.md');
+        expect(g).not.toContain("console.log(thumb ? 'CSS with variables' : 'SCSS or copied rules');");
+        expect(g).toContain('style.css or the copied variables block');
+    });
+});
+
+describe('themes.md table matches _theme-data.scss on every column', () => {
+    const src = read(resolve(ROOT, 'scss/_theme-data.scss'));
+    const themes = [...src.matchAll(/^ {4}'([\w-]+)': \(([\s\S]*?)^ {4}\),/gm)].map((m) => {
+        const get = (k) => m[2].match(new RegExp(`'${k}': ([^,\\n]+),`))[1].trim().replace(/^'(.*)'$/, '$1');
+        return { name: m[1], ...Object.fromEntries(['thumb', 'thumb-hover', 'track', 'track-rail', 'width', 'radius', 'style'].map((k) => [k, get(k)])) };
+    });
+    // The docs write rgba(r, g, b, a) as rgb(r g b / a) and drop trailing zeros.
+    const norm = (v) => v.replace(/rgba\((\d+),\s*(\d+),\s*(\d+),\s*([\d.]+)\)/, 'rgb($1 $2 $3 / $4)');
+    it('has every column of every theme row', () => {
+        expect(themes.length).toBe(5);
+        const rows = ref('themes.md').split('\n');
+        const cols = ['thumb', 'thumb-hover', 'track', 'track-rail', 'width', 'radius', 'style'];
+        for (const t of themes) {
+            const row = rows.find((l) => l.startsWith('| `' + t.name + '` |'));
+            expect(row, t.name).toBeTruthy();
+            const cells = row.split('|').slice(1, -1).map((c) => c.trim());
+            expect(cells.length).toBe(8);
+            cols.forEach((k, i) => expect(cells[i + 1], `${t.name} ${k}`).toBe('`' + norm(t[k]) + '`'));
+        }
+    });
+    it('the themes whose track is transparent are exactly the ones the rail caveats name', () => {
+        const transparent = themes.filter((t) => t.track === 'transparent').map((t) => t.name).sort();
+        expect(transparent).toEqual(['dark', 'light']);
+        const named = (text) => {
+            const sentence = text.match(/[^.]*(?:set|sets) (?:a )?`?(?:--scrollbar-)?track(?:: )?`?[^.]*transparent[^.]*\./i)?.[0] || text.match(/[^.]*`transparent`[^.]*\./)?.[0] || '';
+            return themes.map((t) => t.name).filter((n) => sentence.includes('`' + n + '`')).sort();
+        };
+        for (const [n, text] of [['themes.md', ref('themes.md')], ['install.md', ref('install.md')], ['readme.md', read(resolve(ROOT, 'readme.md'))]]) {
+            expect(named(text), `${n} rail caveat names the transparent themes`).toEqual(transparent);
         }
     });
 });
