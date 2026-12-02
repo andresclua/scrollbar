@@ -9,11 +9,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### BREAKING
 - **The classes the library generates were renamed to Terra's reserved BEM words.** The bars are now `__overlay` elements with a `data-scrollbar-axis` attribute and the thumb is `__overlay__item`; the dragging state is `--second`. There are no compatibility aliases: update your own CSS, SCSS, JS queries and tests (see the migration table below).
-- **The `draggingClass` default changed** to `'c--scrollbar-a--second'`. Option names are unchanged and `activeClass` stays `'c--scrollbar-a--is-active'`.
-- **The bar rules are now keyed on `[data-scrollbar-axis]`**, so they are stronger than before: the library's overlay rules have specificity (0,2,0) (corner inset (0,3,0)). Your own overrides of width, height, position or background must use the attribute form, for example `.my-list > .c--scrollbar-a__overlay[data-scrollbar-axis='y']`; the plain `__overlay` class (0,1,0) cannot override them.
+- **The `draggingClass` default changed** to `'c--scrollbar-a--second'`. Option names are unchanged and `activeClass` stays `'c--scrollbar-a--is-active'`.  See the migration notes: a custom `draggingClass` is affected, because the stylesheet and the SCSS partial now key on `<base>--second`.
+- **The bar rules are now keyed on `[data-scrollbar-axis]`**, so they are stronger than before: the library's overlay rules have specificity (0,2,0) (corner inset (0,3,0)). Your own overrides of width, height, position or background must use the attribute form, for example `.my-list > .c--scrollbar-a__overlay[data-scrollbar-axis='y']`; the plain `__overlay` class (0,1,0) cannot override them. The attribute form (0,3,0) beats the base bar rules (0,2,0) but only ties with the thin, rail, theme and corner-inset rules (all (0,3,0)): load your rule after the library styles, or add the host attribute, for example `.my-list[data-scrollbar-style] > .c--scrollbar-a__overlay[data-scrollbar-axis='y']` (0,4,0).
 
 ### Changed
-- The SCSS partial, the five themes, `dist/style.css`, `dist/themes.css` and the injected layout style use the new names. `dist/style.css` is the 1.x stylesheet with the selectors renamed; the declarations and the cascade outcomes are the same.
+- The SCSS partial, the five themes (SCSS maps and `sb.themes`), `dist/style.css` and the injected base style use the new names. `dist/themes.css` holds only CSS variables (no class names), so its users are unaffected. `dist/style.css` is the 1.x stylesheet with the selectors renamed; the declarations and the cascade outcomes are the same.
 - The Styling panel, its "Copy the minimum" blocks, the install guides, the examples page and the Claude Code skill use the new names.
 - The skill reads the installed version: with 1.x it says the class names differ and offers to upgrade (never without asking) or to use the 1.x names.
 
@@ -33,7 +33,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 | `c--scrollbar-a__thumb` | `c--scrollbar-a__overlay__item` |
 | `c--scrollbar-a--is-dragging` | `c--scrollbar-a--second` |
 
-In SCSS, `&__track--y` becomes `&__overlay[data-scrollbar-axis='y']`, `&__thumb` becomes `&__overlay__item` and `#{$b}--is-dragging &` becomes `#{$b}--second &`. Re-copy any "minimum" block you pasted from the 1.1.0 docs.
+In SCSS, `&__track--y` becomes `&__overlay[data-scrollbar-axis='y']`, `&__thumb` becomes `&__overlay__item` and `#{$b}--is-dragging &` becomes `#{$b}--second &`. Re-copy any "minimum" block you pasted from the 1.1.0 docs. The stylesheet and the SCSS partial key on `<base>--second` (`c--scrollbar-a--second` for the default base), so a setup that passed `<base>--is-dragging` as `draggingClass` (the pattern the 1.x docs showed for a custom `baseClass`) must change it to `<base>--second` or keep your own dragging rules; otherwise the dragging colour, the grabbing cursor and the auto-hide "stay visible while dragging" rule stop applying, with no error. If your own rules on the old names were the only bar styles you had, after upgrading the overlays get no width, so no bar shows while the native bar stays hidden, and JS querying the old names gets `null`. `data-scrollbar-page` also marks the `<style data-scrollbar-page>` that hides the native bar in `<head>`: as a hook, query `.c--scrollbar-a__overlay[data-scrollbar-page]`.
 
 ## [1.1.0] - 2026-12-01
 

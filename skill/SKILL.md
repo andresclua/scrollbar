@@ -33,7 +33,7 @@ If the user only asks a question or wants an explanation ("what options does it 
 - **Never run a command that changes the project before approval.** Reading files is fine. Approval comes from the step 4 proposal, with one exception: an explicit "yes, install it" to the install offer in step 1 approves exactly that install command and what it changes (`package.json`, the lockfile, `node_modules`). Those still appear in step 4's file list, marked as done. Everything else waits for step 4. In the no-`package.json` question, choosing option 1 is the user's explicit "yes" to `npm init -y` and the install that follows: it approves exactly those commands and what they change (`package.json`, `package-lock.json`, `node_modules`), listed in step 4 as done. Option 2, installing outside the project, must ask the user for the location (no default) before any write.
 - **Never invent options, defaults, mixins, themes or behaviors.** The sources are these references and the installed package (`dist/index.d.ts`, `readme.md`, `scss/`). If something is not there, it does not exist: say so.
 - **With the user's own SCSS or copied CSS, never pass `thumbColor`, `trackColor` or `width`.** Pass `width: null` so the size comes from the stylesheet. Those options only write inline `--scrollbar-*` variables, which literal SCSS values never read. They are only for the `style.css` route.
-- **Keep `$base-class` and `baseClass` equal.** If either changes, `activeClass` and `draggingClass` must also be passed: their defaults do not follow `baseClass`.
+- **Keep `$base-class` and `baseClass` equal.** If either changes, `activeClass` and `draggingClass` must also be passed (the dragging class is `<base>--second`): their defaults do not follow `baseClass`. Use a dedicated block for `baseClass`, not one that already has `__overlay` elements or a `--second` variant: the project's own `__overlay` rules would style the library's overlays too (the injected positioning only matches overlays that carry `data-scrollbar-axis`), and `--second` is removed from the container when a drag ends.
 - **Converse in the user's language.** Code, comments and file contents follow the project's language and conventions (English when there is no signal).
 - **Mark framework recipes as untested patterns** when you propose them (see [references/integration.md](references/integration.md)).
 - **No CDN links.** The library is installed from npm or copied from `node_modules`.
@@ -92,7 +92,7 @@ Before writing a proposal, read the installed package, not only these references
 - `node_modules/@andresclua/scrollbar/readme.md`: the options table and "Known behaviors".
 - For the SCSS route, `node_modules/@andresclua/scrollbar/scss/`: the mixin names in `_blocks.scss` and `_theme-blocks.scss`, the theme names in `_theme-data.scss`.
 
-If an option, mixin or theme you plan to use is missing there, or the installed files have something these references do not, **the installed files win**. Tell the user about the mismatch in one line (for example "the installed 1.0.0 has no SCSS partial; the CSS route works, or upgrade to 1.1.0") and adapt the proposal. If the package was installed in a folder outside the project (no `package.json` branch), read the same files there. If the package is not installed anywhere and the user declined the install, say the proposal follows the references for 1.1.0 and is unverified.
+If an option, mixin or theme you plan to use is missing there, or the installed files have something these references do not, **the installed files win**. Tell the user about the mismatch in one line (for example "the installed 1.0.0 has no SCSS partial and uses the 1.x class names; the CSS route works with the 1.x names from `migration.md`, or upgrade to 2.x first, whose class names differ") and adapt the proposal. If the package was installed in a folder outside the project (no `package.json` branch), read the same files there. If the package is not installed anywhere and the user declined the install, say the proposal follows the references for 2.0.0 and is unverified.
 
 ### 4. Propose, then wait for approval
 
@@ -127,7 +127,9 @@ Each adjustment goes through the same propose → wait for approval → write lo
 
 ## Example: the shape of a proposal
 
-Request: "a thin auto-hiding scrollbar on the sidebar, neon theme", in a Nuxt 3 project with Sass, a global stylesheet `assets/scss/main.scss` (listed in `nuxt.config.ts`) that loads partials with `@use`, and the library already installed (1.1.0).
+Request: "a thin auto-hiding scrollbar on the sidebar, neon theme", in a Nuxt 3 project with Sass, a global stylesheet `assets/scss/main.scss` (listed in `nuxt.config.ts`) that loads partials with `@use`, and the library already installed (2.0.0).
+
+Version check (step 1): read `node_modules/@andresclua/scrollbar/package.json`: it says `2.0.0`, so the 2.x names below apply as written. Had it said `1.x`, the answer would first say the class names differ and offer to upgrade (after confirmation) or to use the 1.x names from `migration.md`.
 
 Files:
 

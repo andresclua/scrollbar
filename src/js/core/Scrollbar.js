@@ -222,13 +222,16 @@ export default class Scrollbar {
             // uninstantiated, disabled, destroyed, css-mode and nested containers keep their native bar.
             `${b}[data-scrollbar-style]:not([data-scrollbar-css])>${b}__content{scrollbar-width:none}` +
             `${b}[data-scrollbar-style]:not([data-scrollbar-css])>${b}__content::-webkit-scrollbar{display:none}` +
-            `${b}__overlay{position:absolute}` +
+            // The plain position rules are tied to the axis attribute through :where(), so they only match the library's
+            // own overlays and items (a project block that already has __overlay elements keeps its own) while their
+            // specificity stays exactly what it was without the tie: (0,1,0).
+            `${b}__overlay:where([data-scrollbar-axis]){position:absolute}` +
             `${b}__overlay[data-scrollbar-axis='y']{top:0;right:0;bottom:0}` +
             `${b}__overlay[data-scrollbar-axis='x']{left:0;bottom:0;right:0}` +
             `[data-scrollbar-both]>${b}__overlay[data-scrollbar-axis='y']{bottom:calc(var(--scrollbar-width,8px) + 4px)}` +
             `[data-scrollbar-both]>${b}__overlay[data-scrollbar-axis='x']{right:calc(var(--scrollbar-width,8px) + 4px)}` +
             `${b}__overlay[data-scrollbar-page]{position:fixed;z-index:2147483000}` +
-            `${b}__overlay__item{position:absolute;top:0;left:0;touch-action:none}` +
+            `:where(${b}__overlay[data-scrollbar-axis])>${b}__overlay__item{position:absolute;top:0;left:0;touch-action:none}` +
             `${b}__overlay[data-scrollbar-axis='y'] ${b}__overlay__item{width:100%}` +
             `${b}__overlay[data-scrollbar-axis='x'] ${b}__overlay__item{height:100%}`;
         document.head.appendChild(style);

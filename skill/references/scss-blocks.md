@@ -2,7 +2,7 @@
 
 The package ships a Sass partial at `@andresclua/scrollbar/scss` (files in `node_modules/@andresclua/scrollbar/scss/`). Load it once with `@use ... as sb`, configure it with `with (...)`, then include only the blocks the chosen options need. How to make Sass resolve the `@use` in each environment is in [install.md](install.md), section "SCSS (nested, partial)".
 
-The blocks only paint the bar. Do not write layout, native-bar hiding or bar positioning: the JS injects them. The layout rules use `:where()`, so the project's own rules win. The injected bar rules key on `[data-scrollbar-axis]` and are NOT zero-specificity: when the project moves or restyles a bar, write `.panel > .c--scrollbar-a__overlay[data-scrollbar-axis='y'] { top: 48px; }` (the plain `__overlay` class is too weak). Class names changed in 2.0.0 (the partial and themes arrived in 1.1.0); see [migration.md](migration.md).
+The blocks only paint the bar. Do not write layout, native-bar hiding or bar positioning: the JS injects them. The layout rules use `:where()`, so the project's own rules win. The injected bar rules key on `[data-scrollbar-axis]` and are NOT zero-specificity: when the project moves or restyles a bar, write `.panel > .c--scrollbar-a__overlay[data-scrollbar-axis='y'] { top: 48px; }` (the plain `__overlay` class is too weak). The attribute form (0,3,0) beats the base bar rules (0,2,0) but only ties with the thin, rail, theme and corner-inset rules (all (0,3,0)): load your rule after the library styles, or add the host attribute, for example `.my-list[data-scrollbar-style] > .c--scrollbar-a__overlay[data-scrollbar-axis='y']` (0,4,0). Class names changed in 2.0.0 (the partial and themes arrived in 1.1.0); see [migration.md](migration.md).
 
 ## Contents
 

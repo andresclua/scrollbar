@@ -47,9 +47,9 @@ When `thumbColor` / `trackColor` / `width` go back to `null` (and on `disable()`
 
 | Option | Type | Default | Use it |
 | --- | --- | --- | --- |
-| `baseClass` | `string` | `'c--scrollbar-a'` | Base BEM class of the container; children are `<baseClass>__content` and, per axis, `<baseClass>__overlay` (with `data-scrollbar-axis`) holding `<baseClass>__overlay__item`. Fixed at construction: `update()` ignores it. `style.css` only targets the default. With SCSS set `$base-class` to the same string. Change it only when the project's naming convention requires it. |
+| `baseClass` | `string` | `'c--scrollbar-a'` | Base BEM class of the container; children are `<baseClass>__content` and, per axis, `<baseClass>__overlay` (with `data-scrollbar-axis`) holding `<baseClass>__overlay__item`. Fixed at construction: `update()` ignores it. `style.css` only targets the default. With SCSS set `$base-class` to the same string. Change it only when the project's naming convention requires it. Use a dedicated block for `baseClass`, not one that already has `__overlay` elements or a `--second` variant: the project's own `__overlay` rules would style the library's overlays too (the injected positioning only matches overlays that carry `data-scrollbar-axis`), and `--second` is removed from the container when a drag ends. |
 | `activeClass` | `string` | `'c--scrollbar-a--is-active'` | Added to the container while scrolling, removed `autoHideDelay` ms later. Its default does not follow `baseClass`: pass it too when `baseClass` changes. |
-| `draggingClass` | `string` | `'c--scrollbar-a--second'` | Added to the container while a thumb is dragged (only the default changed in 2.0.0, not the option name). Same rule as `activeClass`. |
+| `draggingClass` | `string` | `'c--scrollbar-a--second'` | Added to the container while a thumb is dragged (only the default changed in 2.0.0, not the option name). Same rule as `activeClass`. With a custom `baseClass` pass `<base>--second`: the partial keys on it. |
 
 Custom class example, the SCSS and the options use the same names:
 

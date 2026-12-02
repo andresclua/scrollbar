@@ -21,6 +21,31 @@ const walk = (dir) =>
         : [];
 const rel = (p) => relative(ROOT, p).split('\\').join('/');
 
+// Removes /* */ and // comments (a // after a colon is a URL, not a comment).
+const stripComments = (t) => t.replace(/\/\*[\s\S]*?\*\//g, '').replace(/(^|[^:])\/\/[^\n]*/g, '$1');
+// A bare (non-attribute) reference to the library overlay used as a selector: followed, before any ; or }, by a {.
+const BARE_RULE = /c--scrollbar-a__overlay(?![\w-]|\[)[^{};]*\{/g;
+// `&__overlay` (no attribute, not __item) nested anywhere inside a block whose selector chain contains the .c--scrollbar-a block.
+function nestedBare(scss) {
+    const out = [];
+    const stack = [];
+    let buf = '';
+    for (const ch of scss) {
+        if (ch === '{') {
+            const sel = buf.trim();
+            stack.push(sel);
+            const inScrollbar = stack.slice(0, -1).some((x) => /(^|[\s,>+~])\.c--scrollbar-a(?![\w-])/.test(x));
+            if (inScrollbar && /&__overlay(?![\w-]|\[)/.test(sel)) out.push(sel);
+            buf = '';
+        } else if (ch === '}') {
+            stack.pop();
+            buf = '';
+        } else if (ch === ';') buf = '';
+        else buf += ch;
+    }
+    return out;
+}
+
 // Removes a markdown section: from the heading line up to (not including) the next heading of the same or higher level.
 function stripSection(text, heading) {
     const lines = text.split('\n');
@@ -83,15 +108,34 @@ describe('stale 1.x class names', () => {
         expect(hits).toEqual([]);
     });
     // Specificity: the library's overlay rules are (0,2,0)/(0,3,0) because they key on [data-scrollbar-axis]; a site
-    // override written with the bare overlay class (0,1,0 + a parent class) can silently lose the tie.
-    it('every site override of the overlay uses the attribute form', () => {
+    // override written with the bare overlay class can silently lose. Comments are stripped before matching, so a
+    // comment cannot hide a rule and a rule cannot hide behind a comment.
+    it('every site override of the overlay uses the attribute form (comments stripped, nested forms included)', () => {
         const bare = [];
         for (const [file, text] of targets()) {
             if (!/^src\/(scss|js)\/site\//.test(file)) continue;
-            text.split('\n').forEach((line, i) => {
-                if (/c--scrollbar-a__overlay(?![\w-]|\[)/.test(line) && !/querySelector|classList|\/\/|\*/.test(line)) bare.push(`${file}:${i + 1}: ${line.trim()}`);
-            });
+            const code = stripComments(text);
+            for (const m of code.matchAll(BARE_RULE)) bare.push(`${file}: ${code.slice(0, m.index).split('\n').length}: ${m[0].replace(/\s+/g, ' ').slice(0, 90)}`);
+            if (file.endsWith('.scss')) bare.push(...nestedBare(code).map((l) => `${file}: nested bare &__overlay: ${l}`));
         }
         expect(bare).toEqual([]);
+    });
+    it('the bare-overlay helpers catch what the old line filter let through, and ignore what is fine', () => {
+        const hit = (t) => [...stripComments(t).matchAll(BARE_RULE)].length;
+        expect(hit(".a > .c--scrollbar-a__overlay { top: 0 }")).toBe(1);
+        expect(hit(".a > .c--scrollbar-a__overlay,\n.b > .x { top: 0 }")).toBe(1);
+        expect(hit("el.classList.add('x'); .c--scrollbar-a__overlay { top: 0 }")).toBe(1); // a classList on the line no longer hides it
+        expect(hit("/* .c--scrollbar-a__overlay { top: 0 } */")).toBe(0);
+        expect(hit("// .c--scrollbar-a__overlay { top: 0 }")).toBe(0);
+        expect(hit("/* note */ .c--scrollbar-a__overlay { top: 0 }")).toBe(1); // a '*' comment on the line no longer hides it
+        expect(hit(".a > .c--scrollbar-a__overlay[data-scrollbar-axis='y'] { top: 0 }")).toBe(0);
+        expect(hit(".a .c--scrollbar-a__overlay__item { top: 0 }")).toBe(0);
+        expect(hit("host.querySelector('.c--scrollbar-a__overlay'); x();")).toBe(0);
+        expect(nestedBare(".c--scrollbar-a { &__overlay { top: 0; } }")).toHaveLength(1);
+        expect(nestedBare(".c--scrollbar-a { &__overlay[data-scrollbar-axis='y'] { top: 0; } }")).toHaveLength(0);
+        expect(nestedBare(".c--scrollbar-a { &__overlay__item { top: 0; } }")).toHaveLength(0);
+        expect(nestedBare(".c--canvas-x { &__overlay { top: 0; } }")).toHaveLength(0);
+        expect(nestedBare(".c--scrollbar-a { .x { &__overlay { top: 0; } } }")).toHaveLength(1);
+        expect(nestedBare(stripComments("/* .c--scrollbar-a { &__overlay { } } */"))).toHaveLength(0);
     });
 });

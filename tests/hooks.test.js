@@ -73,18 +73,58 @@ describe('injected base style cascade (overlay selectors carry the axis attribut
             expect(cmp(specificity(inset), specificity(plain)), a).toBeGreaterThan(0);
         });
     });
-    it('the page rule (position:fixed) outranks the base absolute position', () => {
+    // The plain position rules are tied to the axis attribute with :where(): same specificity as before, but they only
+    // match the library's own overlays and items.
+    const ABS = `${O}:where([data-scrollbar-axis])`;
+    const ITEM = `:where(${O}[data-scrollbar-axis])>${O}__item`;
+    it('the page rule (position:fixed) outranks the base absolute position, which keeps its (0,1,0) specificity', () => {
         new Scrollbar({ element: make() });
-        expect(cmp(specificity(`${O}[data-scrollbar-page]`), specificity(O))).toBeGreaterThan(0);
+        expect(specificity(ABS)).toEqual(specificity(O));
+        expect(specificity(ABS)).toEqual([0, 1, 0]);
+        expect(cmp(specificity(`${O}[data-scrollbar-page]`), specificity(ABS))).toBeGreaterThan(0);
         expect(find(`${O}[data-scrollbar-page]`, 'position:fixed')).toBeTruthy();
-        expect(find(O, 'position:absolute')).toBeTruthy();
+        expect(find(ABS, 'position:absolute')).toBeTruthy();
     });
     it('the item is positioned and sized per axis, with touch-action none on the item only', () => {
         new Scrollbar({ element: make() });
-        expect(find(`${O}__item`, 'touch-action:none')).toBeTruthy();
+        expect(specificity(ITEM)).toEqual([0, 1, 0]);
+        expect(find(ITEM, 'touch-action:none')).toBeTruthy();
+        expect(find(ITEM, 'position:absolute;top:0;left:0')).toBeTruthy();
         expect(find(`${O}[data-scrollbar-axis='y'] ${O}__item`, 'width:100%')).toBeTruthy();
         expect(find(`${O}[data-scrollbar-axis='x'] ${O}__item`, 'height:100%')).toBeTruthy();
         expect(baseCss().match(/touch-action/g)).toHaveLength(1);
+    });
+    it('does not position a project __overlay (or its __overlay__item) that has no axis attribute; library ones are matched', () => {
+        const host = make();
+        new Scrollbar({ element: host, axis: 'both' });
+        const positioning = rules().filter(([, b]) => /position:(absolute|fixed)/.test(b)).map(([s]) => s);
+        expect(positioning.length).toBeGreaterThanOrEqual(3);
+        const own = document.createElement('div');
+        own.className = 'c--scrollbar-a__overlay';
+        const ownItem = document.createElement('div');
+        ownItem.className = 'c--scrollbar-a__overlay__item';
+        own.append(ownItem);
+        document.body.append(own);
+        for (const sel of positioning) {
+            expect(own.matches(sel), `project overlay matched by ${sel}`).toBe(false);
+            expect(ownItem.matches(sel), `project item matched by ${sel}`).toBe(false);
+        }
+        const mine = [...host.querySelectorAll(':scope > .c--scrollbar-a__overlay')];
+        expect(mine).toHaveLength(2);
+        for (const o of mine) {
+            expect(positioning.some((s) => o.matches(s)), 'library overlay is positioned').toBe(true);
+            expect(positioning.some((s) => o.firstElementChild.matches(s)), 'library item is positioned').toBe(true);
+        }
+        own.remove();
+    });
+    it('page overlays match both the absolute and the fixed rule, the fixed one outranking', () => {
+        const page = mockPage();
+        document.body.innerHTML = '';
+        const sb = new Scrollbar({ element: document.body, axis: 'y' });
+        const o = document.body.querySelector(':scope > .c--scrollbar-a__overlay[data-scrollbar-page]');
+        expect(o.matches(ABS) && o.matches(`${O}[data-scrollbar-page]`)).toBe(true);
+        sb.destroy();
+        page.restore();
     });
 });
 
