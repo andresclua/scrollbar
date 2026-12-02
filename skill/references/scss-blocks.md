@@ -2,7 +2,7 @@
 
 The package ships a Sass partial at `@andresclua/scrollbar/scss` (files in `node_modules/@andresclua/scrollbar/scss/`). Load it once with `@use ... as sb`, configure it with `with (...)`, then include only the blocks the chosen options need. How to make Sass resolve the `@use` in each environment is in [install.md](install.md), section "SCSS (nested, partial)".
 
-The blocks only paint the bar. Do not write layout, native-bar hiding or track positioning: the JS injects them (with `:where()`, so the project's own rules still win).
+The blocks only paint the bar. Do not write layout, native-bar hiding or bar positioning: the JS injects them. The layout rules use `:where()`, so the project's own rules win. The injected bar rules key on `[data-scrollbar-axis]` and are NOT zero-specificity: when the project moves or restyles a bar, write `.panel > .c--scrollbar-a__overlay[data-scrollbar-axis='y'] { top: 48px; }` (the plain `__overlay` class is too weak). Class names changed in 2.0.0 (the partial and themes arrived in 1.1.0); see [migration.md](migration.md).
 
 ## Contents
 
@@ -35,10 +35,10 @@ Line counts are what the site's Styling panel shows: non-blank lines of the bloc
 
 | Mixin | Source / CSS lines | Emits | Include when | Depends on |
 | --- | --- | --- | --- | --- |
-| `sb.base` | 34 / 29 | Track size (`$width`) and color (`$track`), radius, thumb color, hover and dragging color, grab cursors, `[hidden]` tracks, page-track `z-index`, the tracks' opacity transition. | Always (except a pure `mode: 'css'` setup). | nothing |
-| `sb.thin($fixed: false)` | 13 / 6 | Tracks at `$width / 2`, scoped to `[data-scrollbar-style='thin'] > ...`. | `style: 'thin'`. | `sb.base` (include after it) |
-| `sb.rail($fixed: false)` | 11 / 3 | Track background `$track-rail`, scoped to `[data-scrollbar-style='rail'] > ...`. | `style: 'rail'`. | `sb.base` (include after it) |
-| `sb.autohide` | 14 / 8 | Tracks at `opacity: 0` under `[data-scrollbar-autohide]`; back to `1` while scrolling (active class), dragging or hovering. | `autoHide: true`. | `sb.base` (its opacity transition makes the fade) |
+| `sb.base` | 36 / 29 | Track size (`$width`) and color (`$track`), radius, thumb color, hover and dragging color, grab cursors, `[hidden]` overlays, page-overlay `z-index`, the tracks' opacity transition. | Always (except a pure `mode: 'css'` setup). | nothing |
+| `sb.thin($fixed: false)` | 15 / 6 | Tracks at `$width / 2`, scoped to `[data-scrollbar-style='thin'] > ...`. | `style: 'thin'`. | `sb.base` (include after it) |
+| `sb.rail($fixed: false)` | 13 / 3 | Track background `$track-rail`, scoped to `[data-scrollbar-style='rail'] > ...`. | `style: 'rail'`. | `sb.base` (include after it) |
+| `sb.autohide` | 16 / 8 | Tracks at `opacity: 0` under `[data-scrollbar-autohide]`; back to `1` while scrolling (active class), dragging or hovering. | `autoHide: true`. | `sb.base` (its opacity transition makes the fade) |
 | `sb.reduced-motion` | 8 / 7 | `transition: none` on tracks and thumb under `prefers-reduced-motion: reduce`. | Recommended whenever `sb.base` is included. | `sb.base` |
 | `sb.css-mode` | 25 / 24 | `scrollbar-color: $thumb $track` on `css`-mode scrollers (container `__content` and `html` in page mode) and a `::-webkit-scrollbar` fallback using `$width` and `$radius`. | `mode: 'css'`. | nothing |
 | `sb.all($fixed: false)` | all of the above | Every block above, in cascade order. | The user wants every style switchable at runtime, or does not care about size. | nothing |

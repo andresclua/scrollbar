@@ -1,6 +1,6 @@
 # Themes
 
-Five built-in themes ship in `scss/_theme-data.scss` (and, as CSS variables, in `dist/themes.css`). A theme only sets scrollbar values: thumb, thumb hover, track, rail track, width, radius, and a recommended `style`.
+Five built-in themes ship in `scss/_theme-data.scss` (and, as CSS variables, in `dist/themes.css`). A theme only sets scrollbar values: thumb, thumb hover, track, rail track, width, radius, and a recommended `style`. The themes arrived in 1.1.0; the classes they style were renamed in 2.0.0 (`__overlay[data-scrollbar-axis]`, `__overlay__item`, dragging state `--second`), see [migration.md](migration.md).
 
 ## Contents
 

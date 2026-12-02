@@ -288,23 +288,23 @@
             --scrollbar-track: rgb(36 38 42 / 0.12);
         }
 
-        > .c--scrollbar-a__track--y {
+        > .c--scrollbar-a__overlay[data-scrollbar-axis='y'] {
             top: 4px;
             right: 4px;
             bottom: 4px;
         }
 
-        > .c--scrollbar-a__track--x {
+        > .c--scrollbar-a__overlay[data-scrollbar-axis='x'] {
             left: calc(var(--px-label) + 4px);
             right: 4px;
             bottom: 4px;
         }
 
-        &[data-scrollbar-both] > .c--scrollbar-a__track--y {
+        &[data-scrollbar-both] > .c--scrollbar-a__overlay[data-scrollbar-axis='y'] {
             bottom: calc(var(--scrollbar-width, 8px) + 8px);
         }
 
-        &[data-scrollbar-both] > .c--scrollbar-a__track--x {
+        &[data-scrollbar-both] > .c--scrollbar-a__overlay[data-scrollbar-axis='x'] {
             right: calc(var(--scrollbar-width, 8px) + 8px);
         }
     }

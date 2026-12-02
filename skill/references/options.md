@@ -47,9 +47,9 @@ When `thumbColor` / `trackColor` / `width` go back to `null` (and on `disable()`
 
 | Option | Type | Default | Use it |
 | --- | --- | --- | --- |
-| `baseClass` | `string` | `'c--scrollbar-a'` | Base BEM class of the container; children are `<baseClass>__content`, `__track--y`, `__track--x`, `__thumb`. Fixed at construction: `update()` ignores it. `style.css` only targets the default. With SCSS set `$base-class` to the same string. Change it only when the project's naming convention requires it. |
+| `baseClass` | `string` | `'c--scrollbar-a'` | Base BEM class of the container; children are `<baseClass>__content` and, per axis, `<baseClass>__overlay` (with `data-scrollbar-axis`) holding `<baseClass>__overlay__item`. Fixed at construction: `update()` ignores it. `style.css` only targets the default. With SCSS set `$base-class` to the same string. Change it only when the project's naming convention requires it. |
 | `activeClass` | `string` | `'c--scrollbar-a--is-active'` | Added to the container while scrolling, removed `autoHideDelay` ms later. Its default does not follow `baseClass`: pass it too when `baseClass` changes. |
-| `draggingClass` | `string` | `'c--scrollbar-a--is-dragging'` | Added to the container while a thumb is dragged. Same rule as `activeClass`. |
+| `draggingClass` | `string` | `'c--scrollbar-a--second'` | Added to the container while a thumb is dragged (only the default changed in 2.0.0, not the option name). Same rule as `activeClass`. |
 
 Custom class example, the SCSS and the options use the same names:
 
@@ -67,7 +67,7 @@ new Scrollbar({
   element: '.my-scroll',
   baseClass: 'my-scroll',
   activeClass: 'my-scroll--is-active',
-  draggingClass: 'my-scroll--is-dragging',
+  draggingClass: 'my-scroll--second',
   width: null,
 });
 ```

@@ -94,7 +94,7 @@ onBeforeUnmount(() => {
 </template>
 ```
 
-Load the SCSS once from `main.js` (`import './styles/scrollbar.scss';`) or from the global stylesheet. Keep `class` on the container static: the library adds the active and dragging classes to it at runtime, and a bound `class` that re-renders can drop them.
+Load the SCSS once from `main.js` (`import './styles/scrollbar.scss';`) or from the global stylesheet. Keep `class` on the container static: the library adds the active (`--is-active`) and dragging (`--second`) classes to it at runtime, and a bound `class` that re-renders can drop them.
 
 ## Nuxt 3
 

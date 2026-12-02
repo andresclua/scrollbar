@@ -128,7 +128,7 @@
     &__scroller {
         height: clamp(20rem, 56vh, 28rem);
 
-        > .c--scrollbar-a__track--y {
+        > .c--scrollbar-a__overlay[data-scrollbar-axis='y'] {
             top: 10px;
             right: 5px;
             bottom: 10px;

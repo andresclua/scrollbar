@@ -11,6 +11,7 @@ Known behaviors of the library (from the readme's "Known behaviors" and the sour
 - [ ] Every non-default `style` / `autoHide` / `mode: 'css'` has its block (`sb.thin`, `sb.rail`, `sb.autohide`, `sb.css-mode`).
 - [ ] `sb.themes` comes after the block mixins, is used for `native` or `simulated` only (`mode: 'css'` needs `themes.css` or `$theme`), and with one runtime theme per subtree.
 - [ ] Content added after init triggers `update({})`.
+- [ ] The project's own CSS or SCSS that moves or restyles a bar uses the attribute form (`.panel > .c--scrollbar-a__overlay[data-scrollbar-axis='y']`), and the installed version is 2.x (1.x names: see [migration.md](migration.md)).
 
 ## Symptom and fix
 
@@ -18,6 +19,8 @@ Known behaviors of the library (from the readme's "Known behaviors" and the sour
 | --- | --- | --- |
 | The bar covers the end of each line of text. | Tracks are overlays and reserve no space. | Add right padding to `__content` (bottom padding for `axis: 'x'`), at least the bar width. |
 | The thumb has the wrong size after content loads. | The instance does not observe added children. | Call `scrollbar.update({})` after injecting content. |
+| A project rule on `.c--scrollbar-a__overlay` (for `top`, `right`, `width`, `background`...) has no effect. | The library's bar rules key on `[data-scrollbar-axis]` (specificity (0,2,0), (0,3,0) for the corner inset); the plain class, even with one parent class, only ties and the injected style comes later. | Use the attribute form: `.panel > .c--scrollbar-a__overlay[data-scrollbar-axis='y'] { ... }`. |
+| Project rules for the track, thumb or dragging classes of 1.x do nothing. | 2.0.0 renamed them. | See [migration.md](migration.md). |
 | Nothing changes on a phone or tablet. | `disableTouch: true` (default) makes the instance inert on coarse pointers: `active === false`, native scrolling, methods are no-ops, `onInit` is not called. | Expected. Pass `disableTouch: false` only if the user wants the custom bar on touch. |
 | No bar on a container. | The content does not overflow (no `height` / `max-height`), so the track gets the `hidden` attribute. | Give the container a height or max-height. |
 | `onScroll` never fires. | `mode: 'css'` has no scroll listener. | Use `native` or `simulated` for scroll callbacks. |

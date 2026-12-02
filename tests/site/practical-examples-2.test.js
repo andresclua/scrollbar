@@ -22,7 +22,7 @@ describe('drawer example', () => {
         const dialog = demo.querySelector('dialog');
         const content = dialog.querySelector('.c--scrollbar-a__content');
         expect(dialog.getAttribute('aria-labelledby')).toBe('drawer-x-title');
-        expect(dialog.querySelector('.c--scrollbar-a > .c--scrollbar-a__track--y')).not.toBeNull();
+        expect(dialog.querySelector('.c--scrollbar-a > .c--scrollbar-a__overlay[data-scrollbar-axis="y"]')).not.toBeNull();
 
         opener.click();
         expect(dialog.hasAttribute('open')).toBe(true);
@@ -130,10 +130,10 @@ describe('playground', () => {
         expect(code()).toContain("element: '.preview',\n});");
 
         radio(form, 'axis', 'both');
-        expect(preview.querySelector(':scope > .c--scrollbar-a__track--x')).not.toBeNull();
+        expect(preview.querySelector(':scope > .c--scrollbar-a__overlay[data-scrollbar-axis="x"]')).not.toBeNull();
         radio(form, 'mode', 'css');
         expect(preview.hasAttribute('data-scrollbar-css')).toBe(true);
-        expect(preview.querySelector('[class*="__track--"]')).toBeNull();
+        expect(preview.querySelector('[class*="__overlay"]')).toBeNull();
         expect(form.elements.namedItem('lerp').disabled).toBe(true);
         radio(form, 'mode', 'simulated');
         expect(form.elements.namedItem('lerp').disabled).toBe(false);
@@ -169,7 +169,7 @@ describe('playground', () => {
         expect(b.querySelector('.c--scrollbar-a').getAttribute('data-scrollbar-style')).toBe('pill');
         expect(b.querySelector('input[name="style"][value="pill"]').checked).toBe(true);
         ta();
-        expect(b.querySelector('.c--scrollbar-a__track--y')).not.toBeNull();
+        expect(b.querySelector('.c--scrollbar-a__overlay[data-scrollbar-axis="y"]')).not.toBeNull();
         tb();
     });
 });

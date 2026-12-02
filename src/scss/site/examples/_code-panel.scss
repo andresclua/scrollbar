@@ -82,12 +82,12 @@
         height: clamp(20rem, 58vh, 31rem);
 
         // Horizontal track starts after the gutter, vertical one hugs the right edge.
-        > .c--scrollbar-a__track--x {
+        > .c--scrollbar-a__overlay[data-scrollbar-axis='x'] {
             left: calc(var(--cx-gutter-w) + 4px);
             bottom: 2px;
         }
 
-        > .c--scrollbar-a__track--y {
+        > .c--scrollbar-a__overlay[data-scrollbar-axis='y'] {
             top: 4px;
             right: 2px;
         }

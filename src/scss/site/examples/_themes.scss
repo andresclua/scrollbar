@@ -139,13 +139,13 @@
     &__list {
         height: clamp(18rem, 46vh, 22rem);
 
-        .c--scrollbar-a__track--y {
+        .c--scrollbar-a__overlay[data-scrollbar-axis='y'] {
             top: 6px;
             bottom: 6px;
             right: 4px;
         }
 
-        .c--scrollbar-a__thumb {
+        .c--scrollbar-a__overlay__item {
             box-shadow: var(--t-thumb-glow);
         }
 

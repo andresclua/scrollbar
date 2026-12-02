@@ -107,7 +107,7 @@ document.documentElement.dataset.scrollbarTheme = 'dark';
 ### How to check it works
 
 - The container has `data-scrollbar-style="pill"` (the default `style`). With `autoHide: true` it also has `data-scrollbar-autohide="true"`.
-- The container has a child `div.c--scrollbar-a__track--y` that holds a `div.c--scrollbar-a__thumb` with `aria-hidden="true"`. If the content does not overflow, the track has the `hidden` attribute instead of being drawn.
+- The container has a child `div.c--scrollbar-a__overlay[data-scrollbar-axis="y"]` that holds a `div.c--scrollbar-a__overlay__item` with `aria-hidden="true"`. If the content does not overflow, the overlay has the `hidden` attribute instead of being drawn.
 - The native bar is gone and a rounded gray thumb follows the scroll position. It gets darker on hover and while you drag it.
 - `getComputedStyle(document.documentElement).getPropertyValue('--scrollbar-thumb')` is not empty. With a theme set on `<html>` it returns that theme's thumb color.
 - On touch devices nothing changes by default, because `disableTouch` is `true`.
@@ -241,9 +241,9 @@ Those options only write `--scrollbar-thumb`, `--scrollbar-track` and `--scrollb
 
 ### How to check it works
 
-- Compile the stylesheet. The output has rules such as `.c--scrollbar-a__thumb { background: ... }` with your values. If Sass reports "Can't find stylesheet to import", go back to step 2.
+- Compile the stylesheet. The output has rules such as `.c--scrollbar-a__overlay__item { background: ... }` with your values. If Sass reports "Can't find stylesheet to import", go back to step 2.
 - In the browser the container has `data-scrollbar-style="pill"` (or the style you passed), plus `data-scrollbar-autohide="true"` when `autoHide` is on.
-- The container has a `div.c--scrollbar-a__track--y` with a `div.c--scrollbar-a__thumb` inside. The thumb shows your colors.
+- The container has a `div.c--scrollbar-a__overlay[data-scrollbar-axis="y"]` with a `div.c--scrollbar-a__overlay__item` inside. The thumb shows your colors.
 - The native bar is gone and the thumb follows the scroll position.
 - With `sb.themes`, changing the attribute (`document.documentElement.dataset.scrollbarTheme = 'neon'`) recolors the thumb and the track immediately.
 
@@ -259,11 +259,11 @@ Use this when you want no package styles and no Sass in your build: paste a few 
 
 What you do not need to write:
 
-- **Layout.** The JS injects `position: relative; overflow: hidden` and a flex column on the container, and makes `__content` fill it with `overflow: auto`. The rules use `:where()`, so yours still win.
+- **Layout.** The JS injects `position: relative; overflow: hidden` and a flex column on the container, and makes `__content` fill it with `overflow: auto`. These rules use `:where()`, so yours still win.
 - **Hiding the native bar.** The JS hides it on the active container (and on `html` in page mode).
-- **Track and thumb positioning.** The JS injects `position: absolute` for the tracks and thumbs, and `position: fixed` for the page tracks.
+- **Overlay and thumb positioning.** The JS injects `position: absolute` for the overlays (the bars) and their `__overlay__item` thumbs, and `position: fixed` for the page overlays. These rules are not wrapped in `:where()`: to move or resize a bar, override with the attribute form, for example `.my-list > .c--scrollbar-a__overlay[data-scrollbar-axis='y'] { top: 48px; }`. The plain `__overlay` class is too weak.
 
-`base` still includes `z-index` for `__track--page`, which the JS also injects. It is a harmless duplicate, kept so the partial works on its own. The `transition: opacity` on the tracks only matters with `autoHide`.
+`base` still includes `z-index` for the page overlay (`__overlay[data-scrollbar-page]`), which the JS also injects. It is a harmless duplicate, kept so the partial works on its own. The `transition: opacity` on the tracks only matters with `autoHide`.
 
 ### Example
 
@@ -283,41 +283,43 @@ $track-rail: rgba(128, 128, 128, 0.18);
 $b: '.#{$base-class}';
 
 #{$b} {
-    &__track--y,
-    &__track--x {
-        &[hidden] {
-            display: none;
-        }
-        background: $track;
-        border-radius: $radius;
-        transition: opacity 0.2s ease;
-    }
-
-    &__track--y {
-        width: $width;
-    }
-
-    &__track--x {
-        height: $width;
-    }
-
-    &__track--page {
-        z-index: 2147483000;
-    }
-
-    &__thumb {
-        background: $thumb;
-        border-radius: $radius;
-        cursor: grab;
-        transition: background-color 0.2s ease;
-
-        &:hover,
-        #{$b}--is-dragging & {
-            background: $thumb-hover;
+    &__overlay {
+        &[data-scrollbar-axis='y'],
+        &[data-scrollbar-axis='x'] {
+            &[hidden] {
+                display: none;
+            }
+            background: $track;
+            border-radius: $radius;
+            transition: opacity 0.2s ease;
         }
 
-        #{$b}--is-dragging & {
-            cursor: grabbing;
+        &[data-scrollbar-axis='y'] {
+            width: $width;
+        }
+
+        &[data-scrollbar-axis='x'] {
+            height: $width;
+        }
+
+        &[data-scrollbar-page] {
+            z-index: 2147483000;
+        }
+
+        &__item {
+            background: $thumb;
+            border-radius: $radius;
+            cursor: grab;
+            transition: background-color 0.2s ease;
+
+            &:hover,
+            #{$b}--second & {
+                background: $thumb-hover;
+            }
+
+            #{$b}--second & {
+                cursor: grabbing;
+            }
         }
     }
 }
@@ -335,33 +337,33 @@ CSS variables (the Styling panel's "CSS variables", minimum selection):
   --scrollbar-radius: 999px;
 }
 
-.c--scrollbar-a__track--y[hidden], .c--scrollbar-a__track--x[hidden] {
+.c--scrollbar-a__overlay[data-scrollbar-axis=y][hidden], .c--scrollbar-a__overlay[data-scrollbar-axis=x][hidden] {
   display: none;
 }
-.c--scrollbar-a__track--y, .c--scrollbar-a__track--x {
+.c--scrollbar-a__overlay[data-scrollbar-axis=y], .c--scrollbar-a__overlay[data-scrollbar-axis=x] {
   background: var(--scrollbar-track, transparent);
   border-radius: var(--scrollbar-radius);
   transition: opacity 0.2s ease;
 }
-.c--scrollbar-a__track--y {
+.c--scrollbar-a__overlay[data-scrollbar-axis=y] {
   width: var(--scrollbar-width);
 }
-.c--scrollbar-a__track--x {
+.c--scrollbar-a__overlay[data-scrollbar-axis=x] {
   height: var(--scrollbar-width);
 }
-.c--scrollbar-a__track--page {
+.c--scrollbar-a__overlay[data-scrollbar-page] {
   z-index: 2147483000;
 }
-.c--scrollbar-a__thumb {
+.c--scrollbar-a__overlay__item {
   background: var(--scrollbar-thumb);
   border-radius: var(--scrollbar-radius);
   cursor: grab;
   transition: background-color 0.2s ease;
 }
-.c--scrollbar-a__thumb:hover, .c--scrollbar-a--is-dragging .c--scrollbar-a__thumb {
+.c--scrollbar-a__overlay__item:hover, .c--scrollbar-a--second .c--scrollbar-a__overlay__item {
   background: var(--scrollbar-thumb-hover);
 }
-.c--scrollbar-a--is-dragging .c--scrollbar-a__thumb {
+.c--scrollbar-a--second .c--scrollbar-a__overlay__item {
   cursor: grabbing;
 }
 ```
@@ -376,7 +378,7 @@ Without a bundler, import the module by relative path as in the CSS section.
 
 ### How to check it works
 
-- The container has `data-scrollbar-style="pill"` and a `div.c--scrollbar-a__track--y` with a `div.c--scrollbar-a__thumb`.
+- The container has `data-scrollbar-style="pill"` and a `div.c--scrollbar-a__overlay[data-scrollbar-axis="y"]` with a `div.c--scrollbar-a__overlay__item`.
 - The track is 8px wide and the thumb is gray, rounded and darker on hover. The native bar is gone.
 - Without `autoHide` the bar stays visible. If the content does not overflow, the track has the `hidden` attribute.
 - If you copy only `base`, the `thin`, `rail` and `autohide` looks are not styled. That is expected.
@@ -442,7 +444,7 @@ new Scrollbar({
   element: '.my-scroll',
   baseClass: 'my-scroll',
   activeClass: 'my-scroll--is-active',
-  draggingClass: 'my-scroll--is-dragging',
+  draggingClass: 'my-scroll--second',
   width: null,
 });
 ```
@@ -453,7 +455,7 @@ Paste this in the console on a page with one container:
 
 ```js
 const el = document.querySelector('.c--scrollbar-a');
-const track = el.querySelector(':scope > .c--scrollbar-a__track--y');
+const track = el.querySelector(':scope > .c--scrollbar-a__overlay[data-scrollbar-axis="y"]');
 console.log(el.dataset.scrollbarStyle); // "pill": the instance is active
 console.log(track && !track.hidden); // true: the content overflows the container
 console.log(getComputedStyle(track.firstElementChild).backgroundColor); // not "rgba(0, 0, 0, 0)": a style is loaded

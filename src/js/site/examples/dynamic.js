@@ -144,7 +144,7 @@ defineExample({
         append(START);
 
         const showReadout = () => {
-            const thumb = bar.querySelector('.c--scrollbar-a__track--y .c--scrollbar-a__thumb');
+            const thumb = bar.querySelector('.c--scrollbar-a__overlay[data-scrollbar-axis="y"] .c--scrollbar-a__overlay__item');
             const h = thumb ? Math.round(parseFloat(thumb.style.height) || 0) : 0;
             readout.textContent = `${count} cards · ${content.scrollHeight.toLocaleString('en')} px tall · thumb ${h} px`;
         };

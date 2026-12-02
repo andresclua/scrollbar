@@ -20,13 +20,13 @@ describe('chat, table and code-panel examples', () => {
             const demo = host.querySelector(`#example-${id} .c--example-a__demo`);
             const bar = demo.querySelector('.c--scrollbar-a');
             expect(bar.querySelector(':scope > .c--scrollbar-a__content')).not.toBeNull();
-            expect(bar.querySelector(':scope > .c--scrollbar-a__track--y')).not.toBeNull();
+            expect(bar.querySelector(':scope > .c--scrollbar-a__overlay[data-scrollbar-axis="y"]')).not.toBeNull();
         }
-        expect(host.querySelectorAll('.c--scrollbar-a__track--x')).toHaveLength(2); // table + code panel
+        expect(host.querySelectorAll('.c--scrollbar-a__overlay[data-scrollbar-axis="x"]')).toHaveLength(2); // table + code panel
         expect(vi.getTimerCount()).toBeGreaterThan(0); // the chat's incoming-message timer
 
         destroyAll();
-        expect(host.querySelectorAll('.c--scrollbar-a, [class*="__track--"]')).toHaveLength(0);
+        expect(host.querySelectorAll('.c--scrollbar-a, [class*="__overlay"]')).toHaveLength(0);
         expect(vi.getTimerCount()).toBe(0);
         expect(() => destroyAll()).not.toThrow();
     });

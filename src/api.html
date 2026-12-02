@@ -36,7 +36,7 @@
                 <tr><td>disableTouch</td><td><code>true</code></td><td>Do nothing on touch devices, which already have overlay bars.</td></tr>
                 <tr><td>baseClass</td><td><code>'c--scrollbar-a'</code></td><td>BEM block for the container, content, tracks and thumbs.</td></tr>
                 <tr><td>activeClass</td><td><code>'c--scrollbar-a--is-active'</code></td><td>Added while scrolling.</td></tr>
-                <tr><td>draggingClass</td><td><code>'c--scrollbar-a--is-dragging'</code></td><td>Added while a thumb is dragged.</td></tr>
+                <tr><td>draggingClass</td><td><code>'c--scrollbar-a--second'</code></td><td>Added while a thumb is dragged.</td></tr>
                 <tr><td>onInit</td><td><code>null</code></td><td><code>(el) =&gt; void</code>, called once after setup.</td></tr>
                 <tr><td>onScroll</td><td><code>null</code></td><td><code>({ x, y, progressX, progressY }, el) =&gt; void</code>. Progress goes from 0 to 1.</td></tr>
                 <tr><td>onDestroy</td><td><code>null</code></td><td><code>(el) =&gt; void</code>, called by <code>destroy()</code>.</td></tr>
@@ -63,7 +63,7 @@
 
         <section class="c--section-a" aria-labelledby="markup-title">
           <h2 class="c--section-a__title" id="markup-title">Markup</h2>
-          <p class="c--section-a__text">A container with the <code>c--scrollbar-a</code> class and one <code>c--scrollbar-a__content</code> child. The container needs a <code>height</code> or <code>max-height</code> (or a width, for <code>axis: 'x'</code>). The injected layout rules use <code>:where()</code>, so your own CSS on the same classes wins. The library creates the tracks and thumbs (<code>__track--y</code>, <code>__track--x</code>, <code>__thumb</code>); thumbs are <code>aria-hidden</code>. The default stylesheet is optional.</p>
+          <p class="c--section-a__text">A container with the <code>c--scrollbar-a</code> class and one <code>c--scrollbar-a__content</code> child. The container needs a <code>height</code> or <code>max-height</code> (or a width, for <code>axis: 'x'</code>). The injected layout rules for the container and <code>__content</code> use <code>:where()</code>, so your own CSS on those classes wins. The library creates one <code>__overlay</code> per axis with <code>data-scrollbar-axis="y"</code> or <code>"x"</code> (and <code>data-scrollbar-page</code> in page mode), and inside it an <code>__overlay__item</code> that is the thumb; the thumb is <code>aria-hidden</code>. The bar rules key on the attribute, so to move or restyle a bar write <code>.my-list &gt; .c--scrollbar-a__overlay[data-scrollbar-axis='y']</code>; the plain <code>__overlay</code> class is too weak to override width, height, position or background. The default stylesheet is optional.</p>
           <div class="c--chapter-a__snippet" data-snippet="markup" data-lang="html"></div>
           <div class="c--chapter-a__snippet" data-snippet="quickstart"></div>
         </section>

@@ -197,6 +197,51 @@ describe('references cover the library', () => {
     });
 });
 
+describe('2.0 class names and the 1.x migration', () => {
+    const migration = ref('migration.md');
+    // [1.x, 2.0] pairs: every one must be in migration.md, in this order on one table row.
+    const PAIRS = [
+        ['c--scrollbar-a__track--y', "c--scrollbar-a__overlay[data-scrollbar-axis=y]"],
+        ['c--scrollbar-a__track--x', "c--scrollbar-a__overlay[data-scrollbar-axis=x]"],
+        ['c--scrollbar-a__track--page', 'c--scrollbar-a__overlay[data-scrollbar-page]'],
+        ['c--scrollbar-a__thumb', 'c--scrollbar-a__overlay__item'],
+        ['c--scrollbar-a--is-dragging', 'c--scrollbar-a--second'],
+    ];
+    it('migration.md exists and SKILL.md links it', () => {
+        expect(existsSync(resolve(REFS, 'migration.md'))).toBe(true);
+        expect(relLinks(skillMd)).toContain('references/migration.md');
+    });
+    it('migration.md has a table row for every 1.x -> 2.0 pair', () => {
+        const rows = migration.split('\n');
+        for (const [from, to] of PAIRS) {
+            const row = rows.find((l) => l.startsWith('| `' + from + '` |'));
+            expect(row, `migration.md has no row for ${from}`).toBeTruthy();
+            expect(row, `${from} maps to ${to}`).toContain('`' + to + '`');
+        }
+    });
+    it('migration.md says only the default of draggingClass changed, and warns about the attribute form', () => {
+        expect(migration).toMatch(/only the default of `draggingClass` changed/);
+        expect(migration).toContain(".c--scrollbar-a__overlay[data-scrollbar-axis='y']");
+        expect(migration).toMatch(/attribute form/);
+        expect(migration).toMatch(/\(0,1,0\)[^.]*cannot override/);
+    });
+    it('the defaults the references name are the ones defaults.js has', () => {
+        expect(defaults.draggingClass).toBe('c--scrollbar-a--second');
+        expect(defaults.activeClass).toBe('c--scrollbar-a--is-active');
+    });
+    it('SKILL.md tells the agent to read the installed version and handle 1.x (say the names differ, offer upgrade or 1.x names, never upgrade silently)', () => {
+        expect(skillMd).toMatch(/Installed version check/);
+        expect(skillMd).toContain('node_modules/@andresclua/scrollbar/package.json');
+        expect(skillMd).toMatch(/`1\.x`[\s\S]{0,40}say the class names differ/i);
+        expect(skillMd).toMatch(/offer two choices/i);
+        expect(skillMd).toMatch(/only after the user confirms, never silently/i);
+        expect(skillMd).toContain('references/migration.md');
+    });
+    it('the pitfalls and scss-blocks references tell the project to override bars with the attribute form', () => {
+        for (const n of ['pitfalls.md', 'scss-blocks.md', 'install.md']) expect(ref(n), n).toContain("[data-scrollbar-axis='y']");
+    });
+});
+
 describe('documented limits of the runtime themes', () => {
     const readme = read(resolve(ROOT, 'readme.md'));
     const docs = { 'themes.md': ref('themes.md'), 'install.md': ref('install.md'), 'scss-blocks.md': ref('scss-blocks.md'), 'readme.md': readme };

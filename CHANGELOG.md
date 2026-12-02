@@ -5,6 +5,36 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [2.0.0] - 2026-12-02
+
+### BREAKING
+- **The classes the library generates were renamed to Terra's reserved BEM words.** The bars are now `__overlay` elements with a `data-scrollbar-axis` attribute and the thumb is `__overlay__item`; the dragging state is `--second`. There are no compatibility aliases: update your own CSS, SCSS, JS queries and tests (see the migration table below).
+- **The `draggingClass` default changed** to `'c--scrollbar-a--second'`. Option names are unchanged and `activeClass` stays `'c--scrollbar-a--is-active'`.
+- **The bar rules are now keyed on `[data-scrollbar-axis]`**, so they are stronger than before: the library's overlay rules have specificity (0,2,0) (corner inset (0,3,0)). Your own overrides of width, height, position or background must use the attribute form, for example `.my-list > .c--scrollbar-a__overlay[data-scrollbar-axis='y']`; the plain `__overlay` class (0,1,0) cannot override them.
+
+### Changed
+- The SCSS partial, the five themes, `dist/style.css`, `dist/themes.css` and the injected layout style use the new names. `dist/style.css` is the 1.x stylesheet with the selectors renamed; the declarations and the cascade outcomes are the same.
+- The Styling panel, its "Copy the minimum" blocks, the install guides, the examples page and the Claude Code skill use the new names.
+- The skill reads the installed version: with 1.x it says the class names differ and offers to upgrade (never without asking) or to use the 1.x names.
+
+### Added
+- **Migrating from 1.x** section in the readme and `skill/references/migration.md`.
+- Page mode overlays carry `data-scrollbar-page`; every overlay carries `data-scrollbar-axis="y"` or `"x"`.
+- Tests that every generated class is built from Terra's reserved words and that the docs, skill and site do not use the old names.
+
+### Migration
+<!-- migration-allowlist: this subsection is the only part of the 2.0.0 entry that may name the 1.x classes (tests/stale-names.test.js) -->
+
+| 1.x | 2.0.0 |
+| --- | --- |
+| `c--scrollbar-a__track--y` | `c--scrollbar-a__overlay[data-scrollbar-axis='y']` |
+| `c--scrollbar-a__track--x` | `c--scrollbar-a__overlay[data-scrollbar-axis='x']` |
+| `c--scrollbar-a__track--page` | `c--scrollbar-a__overlay[data-scrollbar-page]` (also has `data-scrollbar-axis`) |
+| `c--scrollbar-a__thumb` | `c--scrollbar-a__overlay__item` |
+| `c--scrollbar-a--is-dragging` | `c--scrollbar-a--second` |
+
+In SCSS, `&__track--y` becomes `&__overlay[data-scrollbar-axis='y']`, `&__thumb` becomes `&__overlay__item` and `#{$b}--is-dragging &` becomes `#{$b}--second &`. Re-copy any "minimum" block you pasted from the 1.1.0 docs.
+
 ## [1.1.0] - 2026-12-01
 
 ### Added

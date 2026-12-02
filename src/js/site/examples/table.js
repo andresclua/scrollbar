@@ -22,8 +22,8 @@ new Scrollbar({ element: '.ledger', axis: 'both', style: 'rail' });
 .ledger td { font-variant-numeric: tabular-nums; }
 
 /* Start each track just past the sticky header (44px) and column (168px). */
-.ledger > .c--scrollbar-a__track--y { top: 48px; right: 3px; }
-.ledger > .c--scrollbar-a__track--x { left: 172px; bottom: 3px; }`;
+.ledger > .c--scrollbar-a__overlay[data-scrollbar-axis='y'] { top: 48px; right: 3px; }
+.ledger > .c--scrollbar-a__overlay[data-scrollbar-axis='x'] { left: 172px; bottom: 3px; }`;
 
 const STATUS_TONE = { Cleared: 'ok', 'In transit': 'move', Inspection: 'check', Held: 'stop' };
 

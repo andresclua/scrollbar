@@ -138,7 +138,7 @@ You can define your own theme with the same pattern:
 }
 ```
 
-How to check it: the container gets `data-scrollbar-style="pill"` (and `data-scrollbar-autohide="true"` with `autoHide: true`) and a child `c--scrollbar-a__track--y` that holds a `c--scrollbar-a__thumb`. The native bar is gone and a rounded gray thumb follows the scroll position.
+How to check it: the container gets `data-scrollbar-style="pill"` (and `data-scrollbar-autohide="true"` with `autoHide: true`) and a child `c--scrollbar-a__overlay[data-scrollbar-axis="y"]` that holds a `c--scrollbar-a__overlay__item`. The native bar is gone and a rounded gray thumb follows the scroll position.
 
 ### SCSS (nested, partial)
 
@@ -203,12 +203,12 @@ new Scrollbar({
   element: '.my-scroll',
   baseClass: 'my-scroll',
   activeClass: 'my-scroll--is-active',
-  draggingClass: 'my-scroll--is-dragging',
+  draggingClass: 'my-scroll--second',
   width: null,
 });
 ```
 
-How to check it: the compiled CSS contains your values, the container gets `data-scrollbar-style`, and the track holds a thumb in your colors.
+How to check it: the compiled CSS contains your values, the container gets `data-scrollbar-style`, and the overlay holds a thumb in your colors.
 
 ### Copy the minimum
 
@@ -228,41 +228,43 @@ $track-rail: rgba(128, 128, 128, 0.18);
 $b: '.#{$base-class}';
 
 #{$b} {
-    &__track--y,
-    &__track--x {
-        &[hidden] {
-            display: none;
-        }
-        background: $track;
-        border-radius: $radius;
-        transition: opacity 0.2s ease;
-    }
-
-    &__track--y {
-        width: $width;
-    }
-
-    &__track--x {
-        height: $width;
-    }
-
-    &__track--page {
-        z-index: 2147483000;
-    }
-
-    &__thumb {
-        background: $thumb;
-        border-radius: $radius;
-        cursor: grab;
-        transition: background-color 0.2s ease;
-
-        &:hover,
-        #{$b}--is-dragging & {
-            background: $thumb-hover;
+    &__overlay {
+        &[data-scrollbar-axis='y'],
+        &[data-scrollbar-axis='x'] {
+            &[hidden] {
+                display: none;
+            }
+            background: $track;
+            border-radius: $radius;
+            transition: opacity 0.2s ease;
         }
 
-        #{$b}--is-dragging & {
-            cursor: grabbing;
+        &[data-scrollbar-axis='y'] {
+            width: $width;
+        }
+
+        &[data-scrollbar-axis='x'] {
+            height: $width;
+        }
+
+        &[data-scrollbar-page] {
+            z-index: 2147483000;
+        }
+
+        &__item {
+            background: $thumb;
+            border-radius: $radius;
+            cursor: grab;
+            transition: background-color 0.2s ease;
+
+            &:hover,
+            #{$b}--second & {
+                background: $thumb-hover;
+            }
+
+            #{$b}--second & {
+                cursor: grabbing;
+            }
         }
     }
 }
@@ -278,33 +280,33 @@ $b: '.#{$base-class}';
   --scrollbar-radius: 999px;
 }
 
-.c--scrollbar-a__track--y[hidden], .c--scrollbar-a__track--x[hidden] {
+.c--scrollbar-a__overlay[data-scrollbar-axis=y][hidden], .c--scrollbar-a__overlay[data-scrollbar-axis=x][hidden] {
   display: none;
 }
-.c--scrollbar-a__track--y, .c--scrollbar-a__track--x {
+.c--scrollbar-a__overlay[data-scrollbar-axis=y], .c--scrollbar-a__overlay[data-scrollbar-axis=x] {
   background: var(--scrollbar-track, transparent);
   border-radius: var(--scrollbar-radius);
   transition: opacity 0.2s ease;
 }
-.c--scrollbar-a__track--y {
+.c--scrollbar-a__overlay[data-scrollbar-axis=y] {
   width: var(--scrollbar-width);
 }
-.c--scrollbar-a__track--x {
+.c--scrollbar-a__overlay[data-scrollbar-axis=x] {
   height: var(--scrollbar-width);
 }
-.c--scrollbar-a__track--page {
+.c--scrollbar-a__overlay[data-scrollbar-page] {
   z-index: 2147483000;
 }
-.c--scrollbar-a__thumb {
+.c--scrollbar-a__overlay__item {
   background: var(--scrollbar-thumb);
   border-radius: var(--scrollbar-radius);
   cursor: grab;
   transition: background-color 0.2s ease;
 }
-.c--scrollbar-a__thumb:hover, .c--scrollbar-a--is-dragging .c--scrollbar-a__thumb {
+.c--scrollbar-a__overlay__item:hover, .c--scrollbar-a--second .c--scrollbar-a__overlay__item {
   background: var(--scrollbar-thumb-hover);
 }
-.c--scrollbar-a--is-dragging .c--scrollbar-a__thumb {
+.c--scrollbar-a--second .c--scrollbar-a__overlay__item {
   cursor: grabbing;
 }
 ```
@@ -359,7 +361,7 @@ Install it from the package into your project:
 mkdir -p .claude/skills/scrollbar && cp -R node_modules/@andresclua/scrollbar/skill/. .claude/skills/scrollbar/
 ```
 
-Re-running it updates the files in place. When you upgrade from an older version, delete the folder first if you want files that were removed to go away too.
+It reads the installed version first: with 1.x installed it tells you the class names differ and offers to upgrade (never without asking) or to use the 1.x names. Re-running it updates the files in place. When you upgrade from an older version, delete the folder first if you want files that were removed to go away too.
 
 The site's Skill page also offers the same files as a zip to unzip inside `.claude/skills/`.
 
@@ -389,7 +391,7 @@ The site's Skill page also offers the same files as a zip to unzip inside `.clau
 | `disableTouch`   | `boolean`                         | `true`                          | Do not initialize on coarse-pointer (touch) devices. |
 | `baseClass`      | `string`                          | `'c--scrollbar-a'`              | Base BEM class of the container. |
 | `activeClass`    | `string`                          | `'c--scrollbar-a--is-active'`   | Added to the container while scrolling (removed after `autoHideDelay`). |
-| `draggingClass`  | `string`                          | `'c--scrollbar-a--is-dragging'` | Added to the container while dragging a thumb. |
+| `draggingClass`  | `string`                          | `'c--scrollbar-a--second'` | Added to the container while dragging a thumb. |
 | `onInit`         | `Function \| null`                | `null`                          | Called after initialization with `(el)`. |
 | `onScroll`       | `Function \| null`                | `null`                          | Called on every scroll with `(position, el)`. |
 | `onDestroy`      | `Function \| null`                | `null`                          | Called after `destroy()` with `(el)`. |
@@ -455,8 +457,9 @@ new Scrollbar({
 - **`style`**: `pill` (default, fully rounded thumb), `thin` (half the width), `rail` (visible track background).
 - **`thumbColor` / `trackColor`**: when `null` the CSS variables decide. When set, the option writes `--scrollbar-thumb` / `--scrollbar-track` inline on the container. An inline value you set yourself (for example `style="--scrollbar-thumb: red"` or a framework style binding) is left alone while the option is `null`, and restored when the option goes back to `null`, on `disable()` and on `destroy()`.
 - **`width` vs `--scrollbar-width`**: the option sets the variable inline on the container, so it wins over values from a stylesheet. The default is `8`, so the inline value is present unless you pass `width: null`; pass `null` if you want to size the bar from CSS only.
-- **Custom `baseClass`**: `style.css` only targets `c--scrollbar-a`. If you change `baseClass`, you get layout and bar hiding from the JS but no default styling: compile the SCSS partial with `$base-class` set to the same string (see [SCSS](#scss)), or write your own rules for `__track--y`, `__track--x` and `__thumb`.
-- **Hooks you can style**: `data-scrollbar-style`, `data-scrollbar-autohide`, `data-scrollbar-css` on the container, and the active and dragging classes.
+- **Custom `baseClass`**: `style.css` only targets `c--scrollbar-a`. If you change `baseClass`, you get layout and bar hiding from the JS but no default styling: compile the SCSS partial with `$base-class` set to the same string (see [SCSS](#scss)), or write your own rules for `__overlay[data-scrollbar-axis='y']`, `__overlay[data-scrollbar-axis='x']` and `__overlay__item`.
+- **Generated markup**: per axis, `<div class="c--scrollbar-a__overlay" data-scrollbar-axis="y">` (or `"x"`; page mode also adds `data-scrollbar-page`) holding `<div class="c--scrollbar-a__overlay__item" aria-hidden="true">`, the thumb.
+- **Hooks you can style**: `data-scrollbar-style`, `data-scrollbar-autohide`, `data-scrollbar-css` on the container, `data-scrollbar-axis` and `data-scrollbar-page` on the overlays, and the active (`--is-active`) and dragging (`--second`) classes.
 - **Which native bars are hidden**: only the `__content` that is a direct child of a container with an active instance (`data-scrollbar-style` set, not in `css` mode). Containers you have not initialized yet, disabled or destroyed ones, `css` mode ones and nested containers keep their native bar.
 
 ## Page mode
@@ -492,6 +495,7 @@ The module does not touch `window` or `document` at import time. Create instance
 
 ## Known behaviors
 
+- **Overriding the bars needs the attribute form.** The library's bar rules key on `[data-scrollbar-axis]`, so they are stronger than the plain `__overlay` class (specificity (0,1,0), which cannot override width, height, position or background). To move or restyle a bar, write `.my-list > .c--scrollbar-a__overlay[data-scrollbar-axis='y'] { top: 48px; right: 4px; }`. Even with a parent class, `.my-list > .c--scrollbar-a__overlay` (0,2,0) only ties with the library's rules and the injected style usually comes later, so it silently loses; the attribute form (0,3,0) wins.
 - **Tracks are overlays.** They do not reserve space. If the bar overlapping content matters, add padding to your content.
 - **`onScroll` progress is 0 for an axis not enabled by `axis`.** `x` and `y` are always the real offsets.
 - **Touch devices.** With `disableTouch: true` (the default) the instance is inert: `active === false`, native scrolling, the layout CSS still applies, `scrollTo`, `update`, `enable`, `disable` and `destroy` are no-ops, and `onInit` is not called.
@@ -508,6 +512,25 @@ The module does not touch `window` or `document` at import time. Create instance
 - **`destroy()` leaves the native bar visible.** The layout style stays in the document and keeps `overflow: auto` on `__content`, so the content remains scrollable with the native bar. The container still has `overflow: hidden` from that same style.
 - **`css` mode** applies `scrollbar-width` and `scrollbar-color` inline on the scroller (`html` in page mode) and uses the `::-webkit-scrollbar` fallback from `style.css` where those properties are not supported. `scrollbar-width` is only ever `thin` (style `thin`) or `auto`, so the `width` option only affects the WebKit fallback. `scrollbar-color` is set inline only when `thumbColor` or `trackColor` is set; otherwise it comes from the `style.css` variables. Inline values are restored on `disable()`, `destroy()` and when switching mode.
 - **One instance per element.** Creating a new instance on an element that already has one (container or page mode) destroys the old one.
+
+## Migrating from 1.x
+
+<!-- migration-allowlist: this section is the only place in the readme that may name the 1.x classes (tests/stale-names.test.js) -->
+2.0.0 renames the classes the library generates to Terra's reserved BEM words. No option changed its name, behavior is the same, and there are no compatibility aliases: update your own CSS, SCSS, JS queries and tests.
+
+| 1.x | 2.0.0 |
+| --- | --- |
+| `c--scrollbar-a__track--y` | `c--scrollbar-a__overlay[data-scrollbar-axis='y']` |
+| `c--scrollbar-a__track--x` | `c--scrollbar-a__overlay[data-scrollbar-axis='x']` |
+| `c--scrollbar-a__track--page` | `c--scrollbar-a__overlay[data-scrollbar-page]` (also has `data-scrollbar-axis`) |
+| `c--scrollbar-a__thumb` | `c--scrollbar-a__overlay__item` (a child of the overlay) |
+| `c--scrollbar-a--is-dragging` | `c--scrollbar-a--second` |
+
+- `draggingClass` keeps its name; only its default changed (`'c--scrollbar-a--second'`). If you passed your own `draggingClass`, nothing changes for you. `activeClass` stays `c--scrollbar-a--is-active`.
+- In your SCSS, `&__track--y` becomes `&__overlay[data-scrollbar-axis='y']`, `&__thumb` becomes `&__overlay__item` (nested in `&__overlay` if you want) and `#{$b}--is-dragging &` becomes `#{$b}--second &`. A bare `.c--scrollbar-a__overlay` rule is not enough to override the bars: use the attribute form (see [Known behaviors](#known-behaviors)).
+- JS that queried `.c--scrollbar-a__track--y` or `.c--scrollbar-a__thumb` must use the new selectors.
+- The compiled `dist/style.css` is the 1.x stylesheet with the selectors renamed; the declarations are the same.
+- If you copied the SCSS or CSS "minimum" blocks into your project, copy them again from this readme or from the Styling panel.
 
 ## TypeScript
 

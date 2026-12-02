@@ -82,4 +82,16 @@ describe('stale 1.x class names', () => {
         }
         expect(hits).toEqual([]);
     });
+    // Specificity: the library's overlay rules are (0,2,0)/(0,3,0) because they key on [data-scrollbar-axis]; a site
+    // override written with the bare overlay class (0,1,0 + a parent class) can silently lose the tie.
+    it('every site override of the overlay uses the attribute form', () => {
+        const bare = [];
+        for (const [file, text] of targets()) {
+            if (!/^src\/(scss|js)\/site\//.test(file)) continue;
+            text.split('\n').forEach((line, i) => {
+                if (/c--scrollbar-a__overlay(?![\w-]|\[)/.test(line) && !/querySelector|classList|\/\/|\*/.test(line)) bare.push(`${file}:${i + 1}: ${line.trim()}`);
+            });
+        }
+        expect(bare).toEqual([]);
+    });
 });

@@ -1,7 +1,7 @@
 import { describe, it, expect, afterEach } from 'vitest';
 import * as sass from 'sass';
 import { readFileSync } from 'node:fs';
-import { ruleSet } from '../helpers-css.js';
+import { ruleSet, renameFromV1 } from '../helpers-css.js';
 import { buildBlocks, parseBlocks } from '../../src/js/site/styling/build-blocks.js';
 import { assemble } from '../../src/js/site/styling/assemble.js';
 import { mountStylingPanel } from '../../src/js/site/styling/panel.js';
@@ -11,7 +11,8 @@ const IDS = ['base', 'thin', 'rail', 'autohide', 'reduced-motion', 'css-mode'];
 const NAMES = ['light', 'dark', 'neon', 'paper', 'glass'];
 const SELECTIONS = [[], ['thin'], ['rail', 'autohide'], ['css-mode', 'reduced-motion', 'thin'], IDS];
 const THEME_CHOICES = [null, ...NAMES];
-const fixture = readFileSync('tests/fixtures/style-1.0.0.css', 'utf8');
+// 2.0.0 renamed the classes; the 1.0.0 fixture mapped to the new names is the same rule set (see style-equivalence.test.js).
+const fixture = renameFromV1(readFileSync('tests/fixtures/style-1.0.0.css', 'utf8'));
 const compileScss = (text) => sass.compileString(text, { loadPaths: [] }).css;
 const partialCss = (selected, theme) => {
     const ids = IDS.filter((id) => id === 'base' || selected.includes(id));
@@ -32,7 +33,8 @@ describe('buildBlocks', () => {
     });
     it('keeps the nested body, standalone', () => {
         const base = data.blocks[0];
-        expect(base.source).toContain('&__track--y,');
+        expect(base.source).toContain('&__overlay {');
+        expect(base.source).toContain("&[data-scrollbar-axis='y']");
         expect(base.source).not.toContain('@mixin');
         expect(base.source).not.toContain('config.$');
     });
@@ -76,7 +78,7 @@ describe('assemble', () => {
                 expect(ruleSet(compileScss(text))).toEqual(ruleSet(partialCss(sel, theme)));
             }
     });
-    it('css-vars equals the matching rules of style-1.0.0.css', () => {
+    it('css-vars equals the matching rules of style-1.0.0.css renamed to the 2.0 names', () => {
         const rules = new Set(ruleSet(fixture));
         for (const sel of SELECTIONS) {
             const { text } = assemble({ selected: sel, theme: null, format: 'css-vars', data });

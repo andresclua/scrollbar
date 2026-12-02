@@ -85,12 +85,12 @@
         border-bottom: 1px solid var(--tx-rule);
 
         // Each track starts where the sticky header / column ends; a small inset keeps them off the sheet edge.
-        > .c--scrollbar-a__track--y {
+        > .c--scrollbar-a__overlay[data-scrollbar-axis='y'] {
             top: calc(var(--tx-head) + 4px);
             right: 3px;
         }
 
-        > .c--scrollbar-a__track--x {
+        > .c--scrollbar-a__overlay[data-scrollbar-axis='x'] {
             left: calc(var(--tx-col) + 4px);
             bottom: 3px;
         }

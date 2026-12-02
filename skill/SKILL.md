@@ -7,7 +7,7 @@ description: Install, configure and style the @andresclua/scrollbar library (cus
 
 Set up `@andresclua/scrollbar` in the user's project with a human in the loop: detect what you can, ask one question per turn, propose the exact files, wait for approval, then write only what was approved.
 
-The library draws a custom thumb over a container (`.c--scrollbar-a` with one `.c--scrollbar-a__content` child) or over the page (`element: 'body'`). The JS handles layout and hides the native bar; the styles (CSS with variables, or the SCSS partial) only paint the bar.
+The library draws a custom thumb over a container (`.c--scrollbar-a` with one `.c--scrollbar-a__content` child) or over the page (`element: 'body'`). The JS handles layout and hides the native bar; the styles (CSS with variables, or the SCSS partial) only paint the bar. This skill and its references use the 2.x class names (`__overlay[data-scrollbar-axis]`, `__overlay__item`, `--second`); the names of 1.x installs differ, see the version check in step 1 and [references/migration.md](references/migration.md).
 
 ## References
 
@@ -21,6 +21,7 @@ Read a reference only when the step needs it.
 | [references/themes.md](references/themes.md) | The user wants a built-in theme or runtime theme switching: values, recommended `style`, SCSS and CSS usage, page mode. |
 | [references/integration.md](references/integration.md) | Writing the JS for the detected framework: client-only init, SSR guard, `destroy()` on unmount, `update({})` after new content. |
 | [references/pitfalls.md](references/pitfalls.md) | Checking a proposal before showing it, or diagnosing a problem the user reports. |
+| [references/migration.md](references/migration.md) | The installed version is 1.x, or the user's CSS, SCSS or JS names the 1.x classes, or asks how to upgrade to 2.0. |
 
 ## Only a question?
 
@@ -45,7 +46,8 @@ Read the project and note the answers. Ask nothing in this step.
 
 - **Framework.** From `package.json` dependencies and config files: `nuxt` / `nuxt.config.*` → Nuxt; `next` / `next.config.*` → Next.js (App Router if there is an `app/` folder); `astro` / `astro.config.*` → Astro; `vue` → Vue 3; `react` → React; a `style.css` with a `Theme Name:` header or a `functions.php` → WordPress theme; otherwise vanilla (note whether there is a bundler: `vite`, `webpack`, `parcel`).
 - **Package manager.** `pnpm-lock.yaml` → pnpm; `yarn.lock` → yarn; `bun.lockb` or `bun.lock` → bun; `package-lock.json` or nothing → npm.
-- **Library.** Is `@andresclua/scrollbar` in `package.json`? Read `node_modules/@andresclua/scrollbar/package.json` for the installed version. The SCSS partial and themes need `node_modules/@andresclua/scrollbar/scss/_index.scss` and `dist/themes.css` to exist (added in 1.1.0).
+- **Library.** Is `@andresclua/scrollbar` in `package.json`? Read `node_modules/@andresclua/scrollbar/package.json` for the installed version. The SCSS partial and themes need `node_modules/@andresclua/scrollbar/scss/_index.scss` and `dist/themes.css` to exist (added in 1.1.0; their class names changed in 2.0.0).
+- **Installed version check (read it, do not assume).** Take the `version` field of the installed `package.json`. If it is `2.x`, these references apply as written. If it is `1.x`, **say the class names differ** (2.0.0 generates `__overlay[data-scrollbar-axis]`, `__overlay__item` and `--second`; the 1.x names are in `migration.md`) and **offer two choices**: upgrade first (`npm install @andresclua/scrollbar@latest`, or the project's package manager; run it only after the user confirms, never silently, and then follow `migration.md` for the project's own CSS, SCSS and JS), or keep 1.x and write the 1.x names from [references/migration.md](references/migration.md). Do not mix the two sets of names in one proposal.
 - **Sass.** `sass` or `sass-embedded` in `devDependencies`, or `.scss` files in the source tree. Find the SCSS folder (for example `src/scss`, `assets/scss`, `styles`), how partials are named (`_name.scss`) and how they are loaded (`@use` / `@forward` or `@import`, from which entry file).
 - **Naming convention.** Look at existing class names: BEM with prefixes (`c--card-a__title`, `g--...`), plain BEM, CSS modules, utility classes. The default `c--scrollbar-a` fits BEM projects; only propose another `baseClass` if the project's convention requires it.
 - **JS conventions.** A handlers folder or a central registry of modules, a `CLAUDE.md`, `.claude/skills`, lint and test scripts in `package.json`. Follow what exists.
@@ -110,7 +112,7 @@ Then stop and **wait for approval**. Do not write any file or run any command un
 
 - Run the approved install commands (library, and `sass` as a dev dependency if the SCSS route needs it and it is missing).
 - Create and edit exactly the approved files, with the approved content. If an edit no longer applies cleanly (the file changed), stop and show the difference instead of improvising.
-- Then offer, without running it yet, the project's existing `build`, `lint` or `test` script from `package.json`, and give the user the "How to check it works" list for their route from [references/install.md](references/install.md). In page mode the checks apply to `body`: it carries `data-scrollbar-style`, and the tracks are its direct children with the extra class `c--scrollbar-a__track--page`.
+- Then offer, without running it yet, the project's existing `build`, `lint` or `test` script from `package.json`, and give the user the "How to check it works" list for their route from [references/install.md](references/install.md). In page mode the checks apply to `body`: it carries `data-scrollbar-style`, and the overlays are its direct children with the extra attribute `data-scrollbar-page`.
 
 ### 6. Offer adjustments
 
