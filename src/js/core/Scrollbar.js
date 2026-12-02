@@ -37,7 +37,7 @@ export default class Scrollbar {
         const { element, baseClass } = this.options;
         this.el = typeof element === 'string' ? document.querySelector(element) : element;
         if (!this.el) throw new Error('Scrollbar: element not found');
-        // html is treated as body: hooks, classes and tracks must share one element, and one instance per page.
+        // html is treated as body: hooks, classes and overlays must share one element, and one instance per page.
         if (this.el === document.documentElement && document.body) this.el = document.body;
         // Page mode: this.el is body (classes, hooks and callbacks go there); the scroller is the document's.
         this.page = this.el === document.body || this.el === document.documentElement;
@@ -222,15 +222,15 @@ export default class Scrollbar {
             // uninstantiated, disabled, destroyed, css-mode and nested containers keep their native bar.
             `${b}[data-scrollbar-style]:not([data-scrollbar-css])>${b}__content{scrollbar-width:none}` +
             `${b}[data-scrollbar-style]:not([data-scrollbar-css])>${b}__content::-webkit-scrollbar{display:none}` +
-            `${b}__track--y,${b}__track--x{position:absolute}` +
-            `${b}__track--y{top:0;right:0;bottom:0}` +
-            `${b}__track--x{left:0;bottom:0;right:0}` +
-            `[data-scrollbar-both]>${b}__track--y{bottom:calc(var(--scrollbar-width,8px) + 4px)}` +
-            `[data-scrollbar-both]>${b}__track--x{right:calc(var(--scrollbar-width,8px) + 4px)}` +
-            `${b}__track--page{position:fixed;z-index:2147483000}` +
-            `${b}__thumb{position:absolute;top:0;left:0;touch-action:none}` +
-            `${b}__track--y ${b}__thumb{width:100%}` +
-            `${b}__track--x ${b}__thumb{height:100%}`;
+            `${b}__overlay{position:absolute}` +
+            `${b}__overlay[data-scrollbar-axis='y']{top:0;right:0;bottom:0}` +
+            `${b}__overlay[data-scrollbar-axis='x']{left:0;bottom:0;right:0}` +
+            `[data-scrollbar-both]>${b}__overlay[data-scrollbar-axis='y']{bottom:calc(var(--scrollbar-width,8px) + 4px)}` +
+            `[data-scrollbar-both]>${b}__overlay[data-scrollbar-axis='x']{right:calc(var(--scrollbar-width,8px) + 4px)}` +
+            `${b}__overlay[data-scrollbar-page]{position:fixed;z-index:2147483000}` +
+            `${b}__overlay__item{position:absolute;top:0;left:0;touch-action:none}` +
+            `${b}__overlay[data-scrollbar-axis='y'] ${b}__overlay__item{width:100%}` +
+            `${b}__overlay[data-scrollbar-axis='x'] ${b}__overlay__item{height:100%}`;
         document.head.appendChild(style);
     }
 
@@ -238,9 +238,11 @@ export default class Scrollbar {
         const { baseClass } = this.options;
         this._axes().forEach((axis) => {
             const track = document.createElement('div');
-            track.className = `${baseClass}__track--${axis}${this.page ? ` ${baseClass}__track--page` : ''}`;
+            track.className = `${baseClass}__overlay`;
+            track.setAttribute('data-scrollbar-axis', axis);
+            if (this.page) track.setAttribute('data-scrollbar-page', '');
             const thumb = document.createElement('div');
-            thumb.className = `${baseClass}__thumb`;
+            thumb.className = `${baseClass}__overlay__item`;
             thumb.setAttribute('aria-hidden', 'true');
             thumb.addEventListener('pointerdown', (e) => this._dragStart(axis, thumb, e));
             track.appendChild(thumb);

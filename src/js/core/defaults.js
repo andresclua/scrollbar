@@ -12,7 +12,7 @@ export default {
     disableTouch: true,
     baseClass: 'c--scrollbar-a',
     activeClass: 'c--scrollbar-a--is-active',
-    draggingClass: 'c--scrollbar-a--is-dragging',
+    draggingClass: 'c--scrollbar-a--second',
     onInit: null,
     onScroll: null,
     onDestroy: null,

@@ -18,17 +18,17 @@ describe('native mode', () => {
     it('creates tracks per axis', () => {
         const el = make();
         new Scrollbar({ element: el, axis: 'both' });
-        expect(el.querySelectorAll('.c--scrollbar-a__track--y').length).toBe(1);
-        expect(el.querySelectorAll('.c--scrollbar-a__track--x').length).toBe(1);
+        expect(el.querySelectorAll('.c--scrollbar-a__overlay[data-scrollbar-axis="y"]').length).toBe(1);
+        expect(el.querySelectorAll('.c--scrollbar-a__overlay[data-scrollbar-axis="x"]').length).toBe(1);
         const only = make();
         new Scrollbar({ element: only, axis: 'y' });
-        expect(only.querySelector('.c--scrollbar-a__track--x')).toBeNull();
-        expect(only.querySelector('.c--scrollbar-a__thumb').getAttribute('aria-hidden')).toBe('true');
+        expect(only.querySelector('.c--scrollbar-a__overlay[data-scrollbar-axis="x"]')).toBeNull();
+        expect(only.querySelector('.c--scrollbar-a__overlay__item').getAttribute('aria-hidden')).toBe('true');
     });
     it('sizes the thumb', () => {
         const el = make();
         new Scrollbar({ element: el });
-        expect(el.querySelector('.c--scrollbar-a__track--y .c--scrollbar-a__thumb').style.height).toBe('40px');
+        expect(el.querySelector('.c--scrollbar-a__overlay[data-scrollbar-axis="y"] .c--scrollbar-a__overlay__item').style.height).toBe('40px');
     });
     it('moves the thumb on scroll', () => {
         const el = make();
@@ -36,12 +36,12 @@ describe('native mode', () => {
         const sc = el.querySelector('.c--scrollbar-a__content');
         sc.scrollTop = 400;
         sc.dispatchEvent(new Event('scroll'));
-        expect(el.querySelector('.c--scrollbar-a__thumb').style.transform).toBe('translateY(80px)');
+        expect(el.querySelector('.c--scrollbar-a__overlay__item').style.transform).toBe('translateY(80px)');
     });
     it('hides track without overflow', () => {
         const el = make({ clientHeight: 200, scrollHeight: 200 });
         new Scrollbar({ element: el });
-        expect(el.querySelector('.c--scrollbar-a__track--y').hidden).toBe(true);
+        expect(el.querySelector('.c--scrollbar-a__overlay[data-scrollbar-axis="y"]').hidden).toBe(true);
     });
     it('no NaN with size 0', () => {
         const el = make({ clientHeight: 0, scrollHeight: 0, clientWidth: 0, scrollWidth: 0 });
@@ -57,21 +57,21 @@ describe('native mode', () => {
         const el = make();
         new Scrollbar({ element: el, axis: 'both' });
         new Scrollbar({ element: el, axis: 'both' });
-        expect(el.querySelectorAll('.c--scrollbar-a__track--y').length).toBe(1);
-        expect(el.querySelectorAll('.c--scrollbar-a__track--x').length).toBe(1);
+        expect(el.querySelectorAll('.c--scrollbar-a__overlay[data-scrollbar-axis="y"]').length).toBe(1);
+        expect(el.querySelectorAll('.c--scrollbar-a__overlay[data-scrollbar-axis="x"]').length).toBe(1);
     });
     it('destroy is idempotent and cleans up', () => {
         const el = make();
         const sb = new Scrollbar({ element: el, axis: 'both' });
         sb.destroy();
         expect(() => sb.destroy()).not.toThrow();
-        expect(el.querySelectorAll('[class*="__track"]').length).toBe(0);
+        expect(el.querySelectorAll('[data-scrollbar-axis]').length).toBe(0);
     });
     it('update merges options', () => {
         const el = make();
         const sb = new Scrollbar({ element: el });
         sb.update({ minThumbSize: 60 });
-        expect(el.querySelector('.c--scrollbar-a__thumb').style.height).toBe('60px');
+        expect(el.querySelector('.c--scrollbar-a__overlay__item').style.height).toBe('60px');
     });
     it('injects base style once', () => {
         new Scrollbar({ element: make() });
@@ -81,8 +81,8 @@ describe('native mode', () => {
     it('update({ axis }) rebuilds tracks', () => {
         const el = make();
         const sb = new Scrollbar({ element: el, axis: 'y' });
-        const count = (a) => el.querySelectorAll(`.c--scrollbar-a__track--${a}`).length;
-        const thumbs = (a) => el.querySelectorAll(`.c--scrollbar-a__track--${a} .c--scrollbar-a__thumb`).length;
+        const count = (a) => el.querySelectorAll(`.c--scrollbar-a__overlay[data-scrollbar-axis="${a}"]`).length;
+        const thumbs = (a) => el.querySelectorAll(`.c--scrollbar-a__overlay[data-scrollbar-axis="${a}"] .c--scrollbar-a__overlay__item`).length;
         sb.update({ axis: 'both' });
         expect([count('y'), count('x'), thumbs('y'), thumbs('x')]).toEqual([1, 1, 1, 1]);
         sb.update({ axis: 'both' });
@@ -91,7 +91,7 @@ describe('native mode', () => {
         sb.update({ axis: 'y' });
         sb.update({ axis: 'y' });
         expect([count('y'), count('x')]).toEqual([1, 0]);
-        expect(el.querySelector('.c--scrollbar-a__thumb').style.height).toBe('40px');
+        expect(el.querySelector('.c--scrollbar-a__overlay__item').style.height).toBe('40px');
         expect(el.innerHTML).not.toContain('NaN');
     });
     it('base style makes content functional and is keyed per baseClass', () => {
@@ -113,8 +113,8 @@ describe('native mode', () => {
     it('invalid axis falls back to y', () => {
         const el = make();
         new Scrollbar({ element: el, axis: 'z' });
-        expect(el.querySelectorAll('.c--scrollbar-a__track--y').length).toBe(1);
-        expect(el.querySelectorAll('.c--scrollbar-a__track--x').length).toBe(0);
+        expect(el.querySelectorAll('.c--scrollbar-a__overlay[data-scrollbar-axis="y"]').length).toBe(1);
+        expect(el.querySelectorAll('.c--scrollbar-a__overlay[data-scrollbar-axis="x"]').length).toBe(0);
     });
     describe('listener release', () => {
         let observers;

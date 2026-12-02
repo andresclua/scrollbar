@@ -37,3 +37,30 @@ export const ruleList = (css) => parse(css);
 
 // The same entries, sorted.
 export const ruleSet = (css) => parse(css).sort();
+
+// The 1.x -> 2.0 class mapping applied to selector text (used on the 1.0.0 fixture by the rename-equivalence tests).
+// The source tokens are distinct (none is a substring of another), so the replacement order does not matter.
+export const renameFromV1 = (css) =>
+    css
+        .replaceAll('__track--y', '__overlay[data-scrollbar-axis=y]')
+        .replaceAll('__track--x', '__overlay[data-scrollbar-axis=x]')
+        .replaceAll('__track--page', '__overlay[data-scrollbar-page]')
+        .replaceAll('__thumb', '__overlay__item')
+        .replaceAll('--is-dragging', '--second');
+
+// Specificity [a, b, c] of a selector (ids, classes/attributes/pseudo-classes, types). :is()/:not() count as their most
+// specific argument, :where() as zero. Combinators and descendant relations just add up.
+export const cmp = (p, q) => p[0] - q[0] || p[1] - q[1] || p[2] - q[2];
+const maxSp = (list) => list.reduce((m, x) => (cmp(x, m) > 0 ? x : m));
+export function specificity(sel) {
+    const add = [0, 0, 0];
+    let t = sel.replace(/:where\([^()]*\)/g, '');
+    t = t.replace(/:(is|not)\(([^()]*)\)/g, (_, _fn, args) => {
+        const sp = maxSp(args.split(',').map((a) => specificity(a.trim())));
+        sp.forEach((n, i) => { add[i] += n; });
+        return '';
+    });
+    t = t.replace(/\[[^\]]*\]/g, '.a').replace(/::?[\w-]+/g, (m) => (m === ':root' ? '.r' : m.startsWith('::') ? '*' : '.p'));
+    const own = [(t.match(/#[\w-]+/g) || []).length, (t.match(/\.[\w-]+/g) || []).length, (t.match(/(^|[\s>+~])[a-z][\w-]*/gi) || []).length + (t.match(/\*/g) || []).length];
+    return own.map((n, i) => n + add[i]);
+}

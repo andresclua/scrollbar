@@ -3,10 +3,10 @@
 // CSS-variable values and the :root defaults.
 // Variable contract (consumer-facing): --scrollbar-width, --scrollbar-thumb, --scrollbar-thumb-hover,
 // --scrollbar-radius have :root defaults. --scrollbar-track has NO :root default so it can win over the rail
-// look: tracks use var(--scrollbar-track, transparent); style 'rail' uses
+// look: overlays use var(--scrollbar-track, transparent); style 'rail' uses
 // var(--scrollbar-track, var(--scrollbar-track-rail, <neutral>)). The trackColor option sets --scrollbar-track inline.
 // Hooks: --scrollbar-width / --scrollbar-thumb / --scrollbar-track (inline, set by JS only when the option is set),
-// [data-scrollbar-style], [data-scrollbar-autohide], [data-scrollbar-css], --is-active, --is-dragging.
+// [data-scrollbar-style], [data-scrollbar-autohide], [data-scrollbar-css], --is-active, --second.
 @use '../../scss' as sb with (
     $thumb: var(--scrollbar-thumb),
     $thumb-hover: var(--scrollbar-thumb-hover),

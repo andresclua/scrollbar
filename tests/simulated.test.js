@@ -28,7 +28,7 @@ const wheel = (sc, init) => {
     sc.dispatchEvent(e);
     return spy;
 };
-const tracks = (el) => el.querySelectorAll('[class*="__track"]').length;
+const tracks = (el) => el.querySelectorAll('[data-scrollbar-axis]').length;
 
 beforeEach(() => {
     queue = new Map();
@@ -257,7 +257,7 @@ describe('animation robustness', () => {
         new Scrollbar({ element: el, mode: 'simulated' });
         wheel(sc, { deltaY: 500 });
         flush(2);
-        el.querySelector('.c--scrollbar-a__thumb').dispatchEvent(new Event('pointerdown', { cancelable: true }));
+        el.querySelector('.c--scrollbar-a__overlay__item').dispatchEvent(new Event('pointerdown', { cancelable: true }));
         expect(queue.size).toBe(0);
         const at = pos.top;
         flush();
@@ -338,7 +338,7 @@ describe('container writes bypass scroll-behavior: smooth', () => {
         const restoreTrack = mockTrackLength(200);
         const { el, sc, pos } = withScrollTo();
         new Scrollbar({ element: el });
-        el.querySelector('.c--scrollbar-a__thumb').dispatchEvent(new MouseEvent('pointerdown', { clientY: 0, bubbles: true }));
+        el.querySelector('.c--scrollbar-a__overlay__item').dispatchEvent(new MouseEvent('pointerdown', { clientY: 0, bubbles: true }));
         document.dispatchEvent(new MouseEvent('pointermove', { clientY: 80, buttons: 1, bubbles: true }));
         document.dispatchEvent(new MouseEvent('pointerup', { bubbles: true }));
         expect(sc.scrollTo).toHaveBeenCalledWith({ top: 400, behavior: 'instant' });

@@ -31,9 +31,9 @@ describe('throwing user callbacks', () => {
         let sb;
         expect(() => { sb = new Scrollbar({ element: el, onInit: () => { throw err; } }); }).not.toThrow();
         expect(report).toHaveBeenCalledWith(err);
-        expect(el.querySelectorAll('.c--scrollbar-a__track--y').length).toBe(1);
+        expect(el.querySelectorAll('.c--scrollbar-a__overlay[data-scrollbar-axis="y"]').length).toBe(1);
         sb.destroy();
-        expect(el.querySelectorAll('[class*="__track"]').length).toBe(0);
+        expect(el.querySelectorAll('[data-scrollbar-axis]').length).toBe(0);
     });
     it("a previous instance's throwing onDestroy does not abort the replacement", () => {
         const report = vi.fn();
@@ -43,7 +43,7 @@ describe('throwing user callbacks', () => {
         const onInit = vi.fn();
         expect(() => new Scrollbar({ element: el, onInit })).not.toThrow();
         expect(onInit).toHaveBeenCalledTimes(1);
-        expect(el.querySelectorAll('.c--scrollbar-a__track--y').length).toBe(1);
+        expect(el.querySelectorAll('.c--scrollbar-a__overlay[data-scrollbar-axis="y"]').length).toBe(1);
         expect(report).toHaveBeenCalledTimes(1);
     });
     it('a throwing onScroll does not break the scroll handler', () => {
@@ -55,7 +55,7 @@ describe('throwing user callbacks', () => {
         sc.scrollTop = 400;
         expect(() => sc.dispatchEvent(new Event('scroll'))).not.toThrow();
         expect(report).toHaveBeenCalledTimes(1);
-        expect(el.querySelector('.c--scrollbar-a__thumb').style.transform).toBe('translateY(80px)');
+        expect(el.querySelector('.c--scrollbar-a__overlay__item').style.transform).toBe('translateY(80px)');
     });
     it('rethrows asynchronously when reportError is missing', () => {
         vi.stubGlobal('reportError', undefined);
@@ -73,18 +73,18 @@ describe('update() of element, baseClass and state classes', () => {
         sb.update({ element: 'body', baseClass: 'other', axis: 'both' });
         expect(sb.options.baseClass).toBe('c--scrollbar-a');
         expect(sb.options.element).toBe(el);
-        expect(el.querySelectorAll('.c--scrollbar-a__track--x').length).toBe(1);
-        expect(el.querySelectorAll('.other__track--x').length).toBe(0);
+        expect(el.querySelectorAll('.c--scrollbar-a__overlay[data-scrollbar-axis="x"]').length).toBe(1);
+        expect(el.querySelectorAll('.other__overlay[data-scrollbar-axis="x"]').length).toBe(0);
     });
     it('moves a currently applied activeClass / draggingClass to the new name', () => {
         vi.useFakeTimers();
         const el = make();
         const sb = new Scrollbar({ element: el });
         el.firstElementChild.dispatchEvent(new Event('scroll'));
-        el.querySelector('.c--scrollbar-a__thumb').dispatchEvent(new MouseEvent('pointerdown', { bubbles: true }));
+        el.querySelector('.c--scrollbar-a__overlay__item').dispatchEvent(new MouseEvent('pointerdown', { bubbles: true }));
         sb.update({ activeClass: 'on', draggingClass: 'grab' });
         expect(el.classList.contains('c--scrollbar-a--is-active')).toBe(false);
-        expect(el.classList.contains('c--scrollbar-a--is-dragging')).toBe(false);
+        expect(el.classList.contains('c--scrollbar-a--second')).toBe(false);
         expect(el.classList.contains('on')).toBe(true);
         expect(el.classList.contains('grab')).toBe(true);
         document.dispatchEvent(new MouseEvent('pointerup', { bubbles: true }));
@@ -100,7 +100,7 @@ describe('baseClass escaping', () => {
         try {
             const el = make('ui:bar');
             expect(() => new Scrollbar({ element: el, baseClass: 'ui:bar' })).not.toThrow();
-            expect(el.querySelectorAll(':scope > .ui\\:bar__track--y').length).toBe(1);
+            expect(el.querySelectorAll(':scope > .ui\\:bar__overlay[data-scrollbar-axis="y"]').length).toBe(1);
             const base = document.head.querySelector('style[data-scrollbar-base="ui:bar"]').textContent;
             expect(base).toContain('.ui\\:bar[data-scrollbar-style]');
             const layout = document.head.querySelector('style[data-scrollbar-layout="ui:bar"]').textContent;
@@ -117,7 +117,7 @@ describe('baseClass escaping', () => {
         const el = make('plain');
         new Scrollbar({ element: el, baseClass: 'plain' });
         expect(document.head.querySelector('style[data-scrollbar-layout="plain"]').textContent).toContain(':where(.plain)');
-        expect(el.querySelectorAll('.plain__track--y').length).toBe(1);
+        expect(el.querySelectorAll('.plain__overlay[data-scrollbar-axis="y"]').length).toBe(1);
     });
 });
 

@@ -38,7 +38,7 @@ export interface ScrollbarOptions {
     baseClass?: string;
     /** Class added to the container while scrolling. Default 'c--scrollbar-a--is-active'. */
     activeClass?: string;
-    /** Class added to the container while dragging the thumb. Default 'c--scrollbar-a--is-dragging'. */
+    /** Class added to the container while dragging the thumb. Default 'c--scrollbar-a--second'. */
     draggingClass?: string;
     /** Called after initialization. */
     onInit?: ((el: HTMLElement) => void) | null;

@@ -1,9 +1,12 @@
 import { describe, it, expect } from 'vitest';
 import * as sass from 'sass';
 import { readFileSync } from 'node:fs';
-import { ruleSet, ruleList } from './helpers-css.js';
+import { ruleSet, ruleList, renameFromV1 } from './helpers-css.js';
 
 const B = '.c--scrollbar-a';
+const OV = `${B}__overlay`;
+const Y = "[data-scrollbar-axis=y]";
+const X = "[data-scrollbar-axis=x]";
 // The values the CSS flavor (src/scss/style.scss) feeds the partial: everything goes through custom properties.
 const CSS_FLAVOR = `(
     $width: var(--scrollbar-width),
@@ -29,13 +32,13 @@ describe('helpers-css', () => {
 
 describe('base', () => {
     const r = rules('@include sb.base;');
-    it('emits tracks, page z-index and thumb rules', () => {
-        expect(find(r, `${B}__track--y`)).toEqual([`|${B}__track--y|width: 8px`]);
-        expect(find(r, `${B}__track--x`)).toEqual([`|${B}__track--x|height: 8px`]);
-        expect(find(r, `${B}__track--page`)).toEqual([`|${B}__track--page|z-index: 2147483000`]);
-        expect(find(r, `${B}__thumb`)[0]).toContain('cursor: grab');
-        expect(find(r, `${B}__thumb:hover, ${B}--is-dragging ${B}__thumb`)).toHaveLength(1);
-        expect(find(r, `${B}--is-dragging ${B}__thumb`)).toEqual([`|${B}--is-dragging ${B}__thumb|cursor: grabbing`]);
+    it('emits overlays (keyed by axis), page z-index and item rules', () => {
+        expect(find(r, `${OV}${Y}`)).toEqual([`|${OV}${Y}|width: 8px`]);
+        expect(find(r, `${OV}${X}`)).toEqual([`|${OV}${X}|height: 8px`]);
+        expect(find(r, `${OV}[data-scrollbar-page]`)).toEqual([`|${OV}[data-scrollbar-page]|z-index: 2147483000`]);
+        expect(find(r, `${OV}__item`)[0]).toContain('cursor: grab');
+        expect(find(r, `${OV}__item:hover, ${B}--second ${OV}__item`)).toHaveLength(1);
+        expect(find(r, `${B}--second ${OV}__item`)).toEqual([`|${B}--second ${OV}__item|cursor: grabbing`]);
     });
     it('does not emit :root, layout or native-bar hiding', () => {
         expect(r.some((x) => x.includes(':root'))).toBe(false);
@@ -45,17 +48,17 @@ describe('base', () => {
 describe('thin', () => {
     it('halves a plain length', () => {
         const r = rules('@include sb.thin;');
-        expect(r).toContain(`|[data-scrollbar-style=thin] > ${B}__track--y|width: 4px`);
-        expect(r).toContain(`|[data-scrollbar-style=thin] > ${B}__track--x|height: 4px`);
+        expect(r).toContain(`|[data-scrollbar-style=thin] > ${OV}${Y}|width: 4px`);
+        expect(r).toContain(`|[data-scrollbar-style=thin] > ${OV}${X}|height: 4px`);
     });
     it('keeps calc() for a var() width', () => {
         const r = rules('@include sb.thin;', '($width: var(--scrollbar-width))');
-        expect(r).toContain(`|[data-scrollbar-style=thin] > ${B}__track--y|width: calc(var(--scrollbar-width) / 2)`);
-        expect(r).toContain(`|[data-scrollbar-style=thin] > ${B}__track--x|height: calc(var(--scrollbar-width) / 2)`);
+        expect(r).toContain(`|[data-scrollbar-style=thin] > ${OV}${Y}|width: calc(var(--scrollbar-width) / 2)`);
+        expect(r).toContain(`|[data-scrollbar-style=thin] > ${OV}${X}|height: calc(var(--scrollbar-width) / 2)`);
     });
     it('drops the attribute key when fixed', () => {
         const r = rules('@include sb.thin($fixed: true);');
-        expect(r).toEqual([`|${B}__track--x|height: 4px`, `|${B}__track--y|width: 4px`]);
+        expect(r).toEqual([`|${OV}${X}|height: 4px`, `|${OV}${Y}|width: 4px`]);
     });
 });
 
@@ -63,22 +66,22 @@ describe('rail', () => {
     it('uses $track-rail, keyed or fixed', () => {
         const css = '@include sb.rail;';
         expect(rules(css)).toContain(
-            `|[data-scrollbar-style=rail] > ${B}__track--y, [data-scrollbar-style=rail] > ${B}__track--x|background: rgba(128, 128, 128, 0.18)`,
+            `|[data-scrollbar-style=rail] > ${OV}${Y}, [data-scrollbar-style=rail] > ${OV}${X}|background: rgba(128, 128, 128, 0.18)`,
         );
         expect(rules('@include sb.rail($fixed: true);', '($track-rail: #123)')).toEqual([
-            `|${B}__track--y, ${B}__track--x|background: #123`,
+            `|${OV}${Y}, ${OV}${X}|background: #123`,
         ]);
     });
 });
 
 describe('autohide', () => {
-    it('hides tracks and restores them on state, same selectors as 1.0.0', () => {
+    it('hides overlays and restores them on state, the 1.0.0 selectors renamed', () => {
         const r = rules('@include sb.autohide;');
-        expect(r).toContain(`|[data-scrollbar-autohide] > ${B}__track--y, [data-scrollbar-autohide] > ${B}__track--x|opacity: 0`);
+        expect(r).toContain(`|[data-scrollbar-autohide] > ${OV}${Y}, [data-scrollbar-autohide] > ${OV}${X}|opacity: 0`);
         expect(r).toContain(
-            `|[data-scrollbar-autohide]:is(${B}--is-active, ${B}--is-dragging) > :is(${B}__track--y, ${B}__track--x), ` +
-                `[data-scrollbar-autohide] > :is(${B}__track--y, ${B}__track--x):hover, ` +
-                `${B}[data-scrollbar-autohide]:hover > :is(${B}__track--y, ${B}__track--x)|opacity: 1`,
+            `|[data-scrollbar-autohide]:is(${B}--is-active, ${B}--second) > :is(${OV}${Y}, ${OV}${X}), ` +
+                `[data-scrollbar-autohide] > :is(${OV}${Y}, ${OV}${X}):hover, ` +
+                `${B}[data-scrollbar-autohide]:hover > :is(${OV}${Y}, ${OV}${X})|opacity: 1`,
         );
     });
 });
@@ -86,7 +89,7 @@ describe('autohide', () => {
 describe('reduced-motion', () => {
     it('disables transitions inside the media query', () => {
         const r = rules('@include sb.reduced-motion;');
-        expect(r).toEqual([`@media (prefers-reduced-motion: reduce)|${B}__track--y, ${B}__track--x, ${B}__thumb|transition: none`]);
+        expect(r).toEqual([`@media (prefers-reduced-motion: reduce)|${OV}${Y}, ${OV}${X}, ${OV}__item|transition: none`]);
     });
 });
 
@@ -106,22 +109,27 @@ describe('css-mode', () => {
 describe('config overrides', () => {
     it('changes values and selector prefix', () => {
         const r = rules('@include sb.base; @include sb.thin;', "($thumb: #111, $width: 6px, $base-class: 'x-sb')");
-        expect(r).toContain('|.x-sb__track--y|width: 6px');
-        expect(r).toContain('|[data-scrollbar-style=thin] > .x-sb__track--y|width: 3px');
-        expect(r.some((x) => x.startsWith('|.x-sb__thumb|') && x.includes('background: #111'))).toBe(true);
+        expect(r).toContain(`|.x-sb__overlay${Y}|width: 6px`);
+        expect(r).toContain(`|[data-scrollbar-style=thin] > .x-sb__overlay${Y}|width: 3px`);
+        expect(r.some((x) => x.startsWith('|.x-sb__overlay__item|') && x.includes('background: #111'))).toBe(true);
         expect(r.some((x) => x.includes('c--scrollbar-a'))).toBe(false);
     });
 });
 
-describe('parity with the 1.0.0 fixture', () => {
-    const fixture = readFileSync('tests/fixtures/style-1.0.0.css', 'utf8');
-    const expected = ruleList(fixture).filter((x) => !x.includes(':root'));
+describe('parity with the 1.0.0 fixture (renamed) and the 2.0.0 fixture', () => {
+    // all() == the :root-free rules of the fixtures. The 1.0.0 fixture goes through the rename mapping.
+    const strip = (css) => ruleList(css).filter((x) => !x.includes(':root'));
     const actual = ruleList(build('@include sb.all;', CSS_FLAVOR));
-    it('all() reproduces the fixture rules (same set)', () => {
-        expect(ruleSet(build('@include sb.all;', CSS_FLAVOR))).toEqual([...expected].sort());
+    const v1 = strip(renameFromV1(readFileSync('tests/fixtures/style-1.0.0.css', 'utf8')));
+    const v2 = strip(readFileSync('tests/fixtures/style-2.0.0.css', 'utf8'));
+    it('all() reproduces the renamed 1.0.0 rules (same set)', () => {
+        expect([...actual].sort()).toEqual([...v1].sort());
     });
-    it('all() keeps the fixture cascade order', () => {
-        expect(actual).toEqual(expected);
+    it('all() keeps the 1.0.0 cascade order', () => {
+        expect(actual).toEqual(v1);
+    });
+    it('all() equals the 2.0.0 fixture rules, set and order', () => {
+        expect(actual).toEqual(v2);
     });
 });
 

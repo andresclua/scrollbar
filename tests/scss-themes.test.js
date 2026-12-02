@@ -1,12 +1,15 @@
 import { describe, it, expect } from 'vitest';
 import * as sass from 'sass';
 import { existsSync, readFileSync } from 'node:fs';
-import { ruleSet } from './helpers-css.js';
+import { ruleSet, ruleList, specificity, cmp } from './helpers-css.js';
 import { THEMES } from '../src/js/site/examples/support/themes-data.js';
 
 const NAMES = ['light', 'dark', 'neon', 'paper', 'glass'];
 const KEYS = ['thumb', 'thumb-hover', 'track', 'track-rail', 'width', 'radius', 'style'];
 const B = '.c--scrollbar-a';
+const OV = `${B}__overlay`;
+const Y = '[data-scrollbar-axis=y]';
+const X = '[data-scrollbar-axis=x]';
 
 const compile = (body, withArgs = '') =>
     sass.compileString(`@use 'sass:map'; @use 'sass:meta'; @use 'index' as sb${withArgs ? ' with ' + withArgs : ''}; ${body}`, { loadPaths: ['scss'] }).css;
@@ -22,12 +25,6 @@ function norm(v) {
     }
     const nums = v.match(/[\d.]+/g).map(Number);
     return [nums[0], nums[1], nums[2], nums[3] ?? 1].join(',');
-}
-
-// Specificity [a, b, c] of a simple selector (ids, classes/attributes/pseudo-classes, types).
-function specificity(sel) {
-    const t = sel.replace(/\[[^\]]*\]/g, '.a').replace(/::?[\w-]+/g, (m) => (m === ':root' ? '.r' : m.startsWith('::') ? '*' : '.p'));
-    return [(t.match(/#[\w-]+/g) || []).length, (t.match(/\.[\w-]+/g) || []).length, (t.match(/(^|[\s>+~])[a-z][\w-]*/gi) || []).length + (t.match(/\*/g) || []).length];
 }
 
 // Value of a custom property on `html[data-scrollbar-theme=<theme>]`: flat rules only (no at-rules, no combinators).
@@ -68,9 +65,9 @@ describe('$themes map', () => {
 describe('$theme config', () => {
     it('derives the defaults from the theme', () => {
         const css = compile('@include sb.base;', '($theme: neon)');
-        const r = ruleSet(css).filter((x) => x.startsWith(`|${B}__thumb|`));
+        const r = ruleSet(css).filter((x) => x.startsWith(`|${OV}__item|`));
         expect(r[0]).toContain('background: #2ef2ff');
-        const track = ruleSet(css).find((x) => x.startsWith(`|${B}__track--y,`) || x.includes('__track--y, '));
+        const track = ruleSet(css).find((x) => x.startsWith(`|${OV}${Y},`));
         expect(track).toContain('rgba(255, 47, 178, 0.28)');
     });
     it('an explicit $thumb wins over the theme', () => {
@@ -90,11 +87,11 @@ describe('$theme config', () => {
 describe('themes mixin (literal values)', () => {
     const css = compile('@include sb.themes;');
     const rules = ruleSet(css);
-    it('emits four scoped selectors per theme, no var()', () => {
+    it('emits the scoped item and overlay selectors per theme, no var()', () => {
         expect(css).not.toContain('var(');
         NAMES.forEach((n) => {
             const s = `[data-scrollbar-theme=${n}] ${B}`;
-            [`${s}__thumb`, `${s}__track--y`, `${s}__track--x`, `${s}__track--page`].forEach((sel) => {
+            [`${s}__overlay__item`, `${s}${'__overlay'}${Y}`, `${s}__overlay${X}`, `${s}__overlay[data-scrollbar-page]`].forEach((sel) => {
                 expect(rules.some((r) => r.split('|')[1].split(', ').includes(sel)), sel).toBe(true);
             });
         });
@@ -107,27 +104,80 @@ describe('themes mixin (literal values)', () => {
         THEMES.forEach((t) => {
             const a = `[data-scrollbar-theme=${t.id}]`;
             const v = (k) => norm(t.vars[k]);
-            expect(bg(`${a} ${B}__thumb`), t.id).toBe(v('--scrollbar-thumb'));
-            expect(bg(`${a} ${B}__thumb:hover`), t.id).toBe(v('--scrollbar-thumb-hover'));
-            ['y', 'x', 'page'].forEach((k) => expect(bg(`${a} ${B}__track--${k}`), t.id).toBe(v('--scrollbar-track')));
+            expect(bg(`${a} ${OV}__item`), t.id).toBe(v('--scrollbar-thumb'));
+            expect(bg(`${a} ${OV}__item:hover`), t.id).toBe(v('--scrollbar-thumb-hover'));
+            ['[data-scrollbar-axis=y]', '[data-scrollbar-axis=x]', '[data-scrollbar-page]'].forEach((k) => expect(bg(`${a} ${OV}${k}`), t.id).toBe(v('--scrollbar-track')));
             // dragging keeps the hover color (descendant and same-element forms)
-            expect(bg(`${a} ${B}--is-dragging ${B}__thumb`), t.id).toBe(v('--scrollbar-thumb-hover'));
-            expect(bg(`${a}${B}--is-dragging ${B}__thumb`), t.id).toBe(v('--scrollbar-thumb-hover'));
+            expect(bg(`${a} ${B}--second ${OV}__item`), t.id).toBe(v('--scrollbar-thumb-hover'));
+            expect(bg(`${a}${B}--second ${OV}__item`), t.id).toBe(v('--scrollbar-thumb-hover'));
             // rail keeps track-rail (descendant and same-element forms)
             ['y', 'x'].forEach((k) => {
-                expect(bg(`${a} [data-scrollbar-style=rail] > ${B}__track--${k}`), t.id).toBe(v('--scrollbar-track-rail'));
-                expect(bg(`${a}[data-scrollbar-style=rail] > ${B}__track--${k}`), t.id).toBe(v('--scrollbar-track-rail'));
+                expect(bg(`${a} [data-scrollbar-style=rail] > ${OV}[data-scrollbar-axis=${k}]`), t.id).toBe(v('--scrollbar-track-rail'));
+                expect(bg(`${a}[data-scrollbar-style=rail] > ${OV}[data-scrollbar-axis=${k}]`), t.id).toBe(v('--scrollbar-track-rail'));
             });
         });
     });
-    it('themed dragging and rail rules outrank the base ones and the themed track/thumb rules', () => {
-        expect(specificity(`[data-scrollbar-theme=x] ${B}--is-dragging ${B}__thumb`)).toEqual([0, 3, 0]);
-        expect(specificity(`[data-scrollbar-theme=x] [data-scrollbar-style=rail] > ${B}__track--y`)).toEqual([0, 3, 0]);
-        expect(specificity(`[data-scrollbar-theme=x]${B}--is-dragging ${B}__thumb`)).toEqual([0, 3, 0]);
-        expect(specificity(`[data-scrollbar-theme=x][data-scrollbar-style=rail] > ${B}__track--y`)).toEqual([0, 3, 0]);
-        // base: dragging (0,2,0), rail (0,2,0); themed track (0,2,0)
-        expect(specificity(`${B}--is-dragging ${B}__thumb`)).toEqual([0, 2, 0]);
-        expect(specificity(`[data-scrollbar-style=rail] > ${B}__track--y`)).toEqual([0, 2, 0]);
+    it('selector specificities, re-derived for the overlay selectors (+1 class level vs 1.0.0 on overlay rules only)', () => {
+        // The axis attribute adds one level to every overlay rule; item (thumb) rules keep their 1.0.0 numbers.
+        // base: overlay (0,2,0), item (0,1,0), item hover / dragging (0,2,0), rail (0,3,0), thin (0,3,0)
+        expect(specificity(`${OV}${Y}`)).toEqual([0, 2, 0]);
+        expect(specificity(`${OV}__item`)).toEqual([0, 1, 0]);
+        expect(specificity(`${B}--second ${OV}__item`)).toEqual([0, 2, 0]);
+        expect(specificity(`[data-scrollbar-style=rail] > ${OV}${Y}`)).toEqual([0, 3, 0]);
+        expect(specificity(`[data-scrollbar-style=thin] > ${OV}${Y}`)).toEqual([0, 3, 0]);
+        // themed: track (0,3,0), item (0,2,0), item hover and dragging (0,3,0), themed rail (0,4,0)
+        expect(specificity(`[data-scrollbar-theme=x] ${OV}${Y}`)).toEqual([0, 3, 0]);
+        expect(specificity(`[data-scrollbar-theme=x] ${OV}__item`)).toEqual([0, 2, 0]);
+        expect(specificity(`[data-scrollbar-theme=x] ${B}--second ${OV}__item`)).toEqual([0, 3, 0]);
+        expect(specificity(`[data-scrollbar-theme=x]${B}--second ${OV}__item`)).toEqual([0, 3, 0]);
+        expect(specificity(`[data-scrollbar-theme=x] [data-scrollbar-style=rail] > ${OV}${Y}`)).toEqual([0, 4, 0]);
+        expect(specificity(`[data-scrollbar-theme=x][data-scrollbar-style=rail] > ${OV}${Y}`)).toEqual([0, 4, 0]);
+        // :is() counts as its most specific argument
+        expect(specificity(`[data-scrollbar-autohide] > :is(${OV}${Y}, ${OV}${X}):hover`)).toEqual([0, 4, 0]);
+    });
+    // Cascade outcomes over the real compiled output (sb.all then sb.themes, the order a consumer loads them in):
+    // for each (winner, loser) pair on the same element and property, the winner has higher specificity, or ties and
+    // comes later in the stylesheet.
+    describe('cascade outcomes on the compiled rules', () => {
+        const all = ruleList(compile('@include sb.all; @include sb.themes;'));
+        const head = (r) => r.split('|')[1];
+        // Splits a selector list on its top-level commas (commas inside :is() stay).
+        const splitTop = (h) => h.split(/,\s(?![^()]*\))/);
+        const index = (sel) => {
+            const i = all.findIndex((r) => head(r).split(', ').includes(sel) && !r.startsWith('@'));
+            expect(i, sel).toBeGreaterThanOrEqual(0);
+            return i;
+        };
+        const beats = (win, lose) => {
+            const c = cmp(specificity(win), specificity(lose));
+            return c > 0 || (c === 0 && index(win) > index(lose));
+        };
+        const T = '[data-scrollbar-theme=neon]';
+        it.each([
+            ['thin beats the base width', `[data-scrollbar-style=thin] > ${OV}${Y}`, `${OV}${Y}`],
+            ['thin beats the base height', `[data-scrollbar-style=thin] > ${OV}${X}`, `${OV}${X}`],
+            ['rail beats the base track background', `[data-scrollbar-style=rail] > ${OV}${Y}`, `${OV}${Y}`],
+            ['themed track beats the base track', `${T} ${OV}${Y}`, `${OV}${Y}`],
+            ['themed track beats the base rail', `${T} ${OV}${Y}`, `[data-scrollbar-style=rail] > ${OV}${Y}`],
+            ['themed rail beats the themed track', `${T} [data-scrollbar-style=rail] > ${OV}${Y}`, `${T} ${OV}${Y}`],
+            ['same-element themed rail beats the themed track', `${T}[data-scrollbar-style=rail] > ${OV}${X}`, `${T} ${OV}${X}`],
+            ['themed item beats the base item', `${T} ${OV}__item`, `${OV}__item`],
+            ['themed hover beats the themed item', `${T} ${OV}__item:hover`, `${T} ${OV}__item`],
+            ['themed dragging beats the themed item', `${T} ${B}--second ${OV}__item`, `${T} ${OV}__item`],
+            ['themed dragging beats the base dragging', `${T} ${B}--second ${OV}__item`, `${B}--second ${OV}__item`],
+            ['same-element themed dragging beats the themed item', `${T}${B}--second ${OV}__item`, `${T} ${OV}__item`],
+            ['base dragging beats the base item', `${B}--second ${OV}__item`, `${OV}__item`],
+        ])('%s', (_n, win, lose) => {
+            expect(beats(win, lose)).toBe(true);
+            expect(beats(lose, win)).toBe(false);
+        });
+        it('the autohide restore rules beat the autohide hide rule on every state', () => {
+            const hide = `[data-scrollbar-autohide] > ${OV}${Y}`;
+            const restore = all.find((r) => r.includes(':is(') && r.endsWith('opacity: 1'));
+            splitTop(head(restore)).forEach((sel) => {
+                expect(cmp(specificity(sel), specificity(hide)), sel).toBeGreaterThan(0);
+            });
+        });
     });
     it('does not generate anything from the style field', () => {
         // rail rules key on the host's style attribute (a runtime choice); the theme's own style value emits nothing

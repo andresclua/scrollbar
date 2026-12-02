@@ -8,41 +8,43 @@
     $b: '.#{$base-class}';
 
     #{$b} {
-        &__track--y,
-        &__track--x {
-            &[hidden] {
-                display: none;
-            }
-            background: $track;
-            border-radius: $radius;
-            transition: opacity 0.2s ease;
-        }
-
-        &__track--y {
-            width: $width;
-        }
-
-        &__track--x {
-            height: $width;
-        }
-
-        &__track--page {
-            z-index: 2147483000;
-        }
-
-        &__thumb {
-            background: $thumb;
-            border-radius: $radius;
-            cursor: grab;
-            transition: background-color 0.2s ease;
-
-            &:hover,
-            #{$b}--is-dragging & {
-                background: $thumb-hover;
+        &__overlay {
+            &[data-scrollbar-axis='y'],
+            &[data-scrollbar-axis='x'] {
+                &[hidden] {
+                    display: none;
+                }
+                background: $track;
+                border-radius: $radius;
+                transition: opacity 0.2s ease;
             }
 
-            #{$b}--is-dragging & {
-                cursor: grabbing;
+            &[data-scrollbar-axis='y'] {
+                width: $width;
+            }
+
+            &[data-scrollbar-axis='x'] {
+                height: $width;
+            }
+
+            &[data-scrollbar-page] {
+                z-index: 2147483000;
+            }
+
+            &__item {
+                background: $thumb;
+                border-radius: $radius;
+                cursor: grab;
+                transition: background-color 0.2s ease;
+
+                &:hover,
+                #{$b}--second & {
+                    background: $thumb-hover;
+                }
+
+                #{$b}--second & {
+                    cursor: grabbing;
+                }
             }
         }
     }
@@ -58,12 +60,14 @@
     }
 
     #{$scope}#{$b} {
-        &__track--y {
-            width: calc($width / 2);
-        }
+        &__overlay {
+            &[data-scrollbar-axis='y'] {
+                width: calc($width / 2);
+            }
 
-        &__track--x {
-            height: calc($width / 2);
+            &[data-scrollbar-axis='x'] {
+                height: calc($width / 2);
+            }
         }
     }
 }
@@ -78,9 +82,11 @@
     }
 
     #{$scope}#{$b} {
-        &__track--y,
-        &__track--x {
-            background: $track-rail;
+        &__overlay {
+            &[data-scrollbar-axis='y'],
+            &[data-scrollbar-axis='x'] {
+                background: $track-rail;
+            }
         }
     }
 }
@@ -90,18 +96,20 @@
 @mixin autohide {
     $b: '.#{$base-class}';
 
-    // Tracks fade out; visible while scrolling (active class), hovering or dragging.
+    // Overlays fade out; visible while scrolling (active class), hovering or dragging.
     [data-scrollbar-autohide] > #{$b} {
-        &__track--y,
-        &__track--x {
-            opacity: 0;
+        &__overlay {
+            &[data-scrollbar-axis='y'],
+            &[data-scrollbar-axis='x'] {
+                opacity: 0;
+            }
         }
     }
 
     // The host is the container, or body in page mode (no base class), so key off the state classes alone.
-    [data-scrollbar-autohide]:is(#{$b}--is-active, #{$b}--is-dragging) > :is(#{$b}__track--y, #{$b}__track--x),
-    [data-scrollbar-autohide] > :is(#{$b}__track--y, #{$b}__track--x):hover,
-    #{$b}[data-scrollbar-autohide]:hover > :is(#{$b}__track--y, #{$b}__track--x) {
+    [data-scrollbar-autohide]:is(#{$b}--is-active, #{$b}--second) > :is(#{$b}__overlay[data-scrollbar-axis='y'], #{$b}__overlay[data-scrollbar-axis='x']),
+    [data-scrollbar-autohide] > :is(#{$b}__overlay[data-scrollbar-axis='y'], #{$b}__overlay[data-scrollbar-axis='x']):hover,
+    #{$b}[data-scrollbar-autohide]:hover > :is(#{$b}__overlay[data-scrollbar-axis='y'], #{$b}__overlay[data-scrollbar-axis='x']) {
         opacity: 1;
     }
 }
@@ -112,9 +120,9 @@
     $b: '.#{$base-class}';
 
     @media (prefers-reduced-motion: reduce) {
-        #{$b}__track--y,
-        #{$b}__track--x,
-        #{$b}__thumb {
+        #{$b}__overlay[data-scrollbar-axis='y'],
+        #{$b}__overlay[data-scrollbar-axis='x'],
+        #{$b}__overlay__item {
             transition: none;
         }
     }

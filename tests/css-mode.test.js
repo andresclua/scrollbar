@@ -10,7 +10,7 @@ const make = () => {
     mockLayout(sc, { clientHeight: 200, scrollHeight: 1000 });
     return { el, sc };
 };
-const tracks = (el) => el.querySelectorAll('[class*="__track"]').length;
+const tracks = (el) => el.querySelectorAll('[data-scrollbar-axis]').length;
 
 afterEach(() => {
     document.head.innerHTML = '';

@@ -1,6 +1,7 @@
 import { describe, it, expect, beforeEach, afterEach } from 'vitest';
 import Scrollbar from '../src/js/core/Scrollbar.js';
 import { mockLayout, mockPage, mockTrackLength } from './helpers.js';
+import { specificity, cmp } from './helpers-css.js';
 
 let restore;
 const make = (layout = { clientHeight: 200, scrollHeight: 1000, clientWidth: 200, scrollWidth: 1000 }) => {
@@ -52,6 +53,38 @@ describe('style hooks', () => {
     it('base style sets touch-action none on thumbs', () => {
         new Scrollbar({ element: make() });
         expect(baseCss()).toContain('touch-action:none');
+    });
+});
+
+describe('injected base style cascade (overlay selectors carry the axis attribute)', () => {
+    // Rules of the injected sheet as [selector, body] pairs.
+    const rules = () => [...baseCss().matchAll(/([^{}]+)\{([^{}]*)\}/g)].map((m) => [m[1], m[2]]);
+    const find = (sel, prop) => rules().find(([s, b]) => s === sel && b.includes(prop));
+    const O = '.c--scrollbar-a__overlay';
+    it('positions overlays by axis attribute and the corner inset outranks the plain axis rule', () => {
+        new Scrollbar({ element: make() });
+        const y = find(`${O}[data-scrollbar-axis='y']`, 'top:0');
+        const x = find(`${O}[data-scrollbar-axis='x']`, 'left:0');
+        expect(y && x).toBeTruthy();
+        ['y', 'x'].forEach((a) => {
+            const plain = `${O}[data-scrollbar-axis='${a}']`;
+            const inset = `[data-scrollbar-both]>${plain}`;
+            expect(find(inset, 'calc('), a).toBeTruthy();
+            expect(cmp(specificity(inset), specificity(plain)), a).toBeGreaterThan(0);
+        });
+    });
+    it('the page rule (position:fixed) outranks the base absolute position', () => {
+        new Scrollbar({ element: make() });
+        expect(cmp(specificity(`${O}[data-scrollbar-page]`), specificity(O))).toBeGreaterThan(0);
+        expect(find(`${O}[data-scrollbar-page]`, 'position:fixed')).toBeTruthy();
+        expect(find(O, 'position:absolute')).toBeTruthy();
+    });
+    it('the item is positioned and sized per axis, with touch-action none on the item only', () => {
+        new Scrollbar({ element: make() });
+        expect(find(`${O}__item`, 'touch-action:none')).toBeTruthy();
+        expect(find(`${O}[data-scrollbar-axis='y'] ${O}__item`, 'width:100%')).toBeTruthy();
+        expect(find(`${O}[data-scrollbar-axis='x'] ${O}__item`, 'height:100%')).toBeTruthy();
+        expect(baseCss().match(/touch-action/g)).toHaveLength(1);
     });
 });
 
@@ -108,7 +141,7 @@ describe('thumb geometry vs corner inset', () => {
         const content = el.querySelector('.c--scrollbar-a__content');
         Object.defineProperty(content, 'scrollTop', { configurable: true, writable: true, value: 800 });
         const sb = new Scrollbar({ element: el, axis: 'both' });
-        const thumb = () => el.querySelector('.c--scrollbar-a__track--y .c--scrollbar-a__thumb');
+        const thumb = () => el.querySelector('.c--scrollbar-a__overlay[data-scrollbar-axis="y"] .c--scrollbar-a__overlay__item');
         const fit = (len) => {
             const ts = parseFloat(thumb().style.height);
             const off = parseFloat(/translateY\(([-\d.]+)px\)/.exec(thumb().style.transform)[1]);

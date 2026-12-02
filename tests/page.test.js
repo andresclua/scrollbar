@@ -13,7 +13,7 @@ const flush = (n = 500) => {
     }
 };
 const pageStyle = () => document.querySelectorAll('style[data-scrollbar-page]').length;
-const trackCount = (host) => host.querySelectorAll(':scope > [class*="__track"]').length;
+const trackCount = (host) => host.querySelectorAll(':scope > [data-scrollbar-axis]').length;
 const wheel = (target, init) => {
     const e = new WheelEvent('wheel', { cancelable: true, bubbles: true, ...init });
     const spy = vi.spyOn(e, 'preventDefault');
@@ -68,7 +68,7 @@ describe('page mode', () => {
         expect(document.head.querySelector('style[data-scrollbar-base]').textContent).toContain('position:fixed');
         page.pos.top = 400;
         window.dispatchEvent(new Event('scroll'));
-        const thumb = document.body.querySelector('.c--scrollbar-a__track--y .c--scrollbar-a__thumb');
+        const thumb = document.body.querySelector('.c--scrollbar-a__overlay[data-scrollbar-axis="y"] .c--scrollbar-a__overlay__item');
         expect(thumb.style.height).toBe('40px');
         expect(thumb.style.transform).toBe('translateY(80px)');
         sb.destroy();
@@ -83,7 +83,7 @@ describe('page mode', () => {
     });
     it('drag moves window scroll', () => {
         new Scrollbar({ element: 'body' });
-        const thumb = document.body.querySelector('.c--scrollbar-a__thumb');
+        const thumb = document.body.querySelector('.c--scrollbar-a__overlay__item');
         thumb.dispatchEvent(new MouseEvent('pointerdown', { clientY: 0, bubbles: true, cancelable: true }));
         document.dispatchEvent(new MouseEvent('pointermove', { clientY: 80, buttons: 1, bubbles: true }));
         expect(page.scrollTo).toHaveBeenCalled();
@@ -298,8 +298,8 @@ describe('page mode', () => {
         expect(trackCount(document.body)).toBe(1);
         page.pos.top = 400;
         window.dispatchEvent(new Event('scroll'));
-        expect(document.body.querySelector(':scope > .c--scrollbar-a__track--y .c--scrollbar-a__thumb').style.transform).toBe('translateY(80px)');
-        expect(d.querySelector('.c--scrollbar-a__thumb').style.transform).toBe('translateY(0px)');
+        expect(document.body.querySelector(':scope > .c--scrollbar-a__overlay[data-scrollbar-axis="y"] .c--scrollbar-a__overlay__item').style.transform).toBe('translateY(80px)');
+        expect(d.querySelector('.c--scrollbar-a__overlay__item').style.transform).toBe('translateY(0px)');
         outer.destroy();
         expect(trackCount(d)).toBe(1);
         expect(trackCount(document.body)).toBe(0);
@@ -312,8 +312,8 @@ describe('page mode', () => {
         expect(onInit).toHaveBeenCalledWith(document.body);
         expect(document.documentElement.hasAttribute('data-scrollbar-autohide')).toBe(false);
         expect(document.body.getAttribute('data-scrollbar-autohide')).toBe('true');
-        const track = document.body.querySelector(':scope > .c--scrollbar-a__track--y');
-        expect(track.matches('[data-scrollbar-autohide] > .c--scrollbar-a__track--y')).toBe(true);
+        const track = document.body.querySelector(':scope > .c--scrollbar-a__overlay[data-scrollbar-axis="y"]');
+        expect(track.matches('[data-scrollbar-autohide] > .c--scrollbar-a__overlay[data-scrollbar-axis="y"]')).toBe(true);
         page.pos.top = 100;
         window.dispatchEvent(new Event('scroll'));
         expect(document.body.classList.contains('c--scrollbar-a--is-active')).toBe(true);
