@@ -33,7 +33,7 @@ const readmeMigration = section(readme, '## Migrating to 3.0');
 
 describe('F1: the modifier form beats the base rules and ties with the rest', () => {
     const S =
-        'The modifier form `.my-list > .scrollbar__wrapper--y` (0,2,0) beats the base bar rules (0,1,0) but only ties with the secondary, tertiary, theme and corner-inset rules (all (0,2,0)): load your rule after the library styles, or add the block class, for example `.my-list.scrollbar > .scrollbar__wrapper--y` (0,3,0).';
+        'The modifier form `.my-list > .scrollbar__wrapper--y` (0,2,0) beats the base bar rules (0,1,0) but only ties with the secondary, tertiary, theme and corner-inset rules (all (0,2,0)). Against the secondary, tertiary and theme rules, loading your rule after the library styles is enough. The corner inset (the `bottom` of the y bar and the `right` of the x bar while both bars show) is injected at runtime, appended to the end of `<head>` after your stylesheets, so load order cannot beat it and only a stronger selector wins: in a container add the block class, `.my-list.scrollbar > .scrollbar__wrapper--y` (0,3,0); in page mode key on the body, `body[data-scrollbar-both] > .scrollbar__wrapper--y` (0,2,1).';
     const files = { 'readme.md': readme, 'CHANGELOG.md': entry, 'migration.md': migration, 'pitfalls.md': pitfalls, 'scss-blocks.md': scssBlocks, 'install.md': install };
     it('every file that gives the advice carries the one accurate sentence', () => {
         for (const [n, t] of Object.entries(files)) expect(flat(t), n).toContain(S);
@@ -48,6 +48,7 @@ describe('F1: the modifier form beats the base rules and ties with the rest', ()
         expect(sel('.scrollbar--tertiary > .scrollbar__wrapper--y')).toEqual([0, 2, 0]);
         expect(sel("[data-scrollbar-theme=neon] .scrollbar__wrapper--y")).toEqual([0, 2, 0]);
         expect(specificity('[data-scrollbar-both]>.scrollbar__wrapper--y')).toEqual([0, 2, 0]); // injected corner inset
+        expect(specificity('body[data-scrollbar-both] > .scrollbar__wrapper--y')).toEqual([0, 2, 1]); // page-mode form beats it
     });
     it('no file still gives the 2.0 numbers or the attribute form as the advice', () => {
         for (const [n, t] of Object.entries({ 'pitfalls.md': pitfalls, 'scss-blocks.md': scssBlocks, 'install.md': install, 'api.html': apiHtml, 'options.md': options })) {

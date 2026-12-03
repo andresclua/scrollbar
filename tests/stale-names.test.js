@@ -51,8 +51,9 @@ const rel = (p) => relative(ROOT, p).split('\\').join('/');
 // Removes /* */ and // comments (a // after a colon is a URL, not a comment).
 const stripComments = (t) => t.replace(/\/\*[\s\S]*?\*\//g, '').replace(/(^|[^:])\/\/[^\n]*/g, '$1');
 // A bare reference to the library wrapper (no axis or page modifier) used as a selector: followed, before any ; or },
-// by a {. The library's own wrapper rules key on the modifier classes, so a bare `.scrollbar__wrapper` override of
-// width, height, position or background is one class level weaker than them and silently loses.
+// by a {. The library's own wrapper rules key on the modifier classes: a bare `.scrollbar__wrapper` override ties at
+// (0,1,0) with the base --y/--x rules (load order decides width or background) and loses to the variant, theme,
+// corner-inset and injected positioning rules, so it silently loses some of its declarations.
 const BARE_RULE = /\.scrollbar__wrapper(?![\w-])[^{};]*\{/g;
 // `&__wrapper` (no modifier) nested anywhere inside a block whose selector chain contains the .scrollbar block, with
 // declarations of its own (a `&__wrapper { &--y { } }` wrapper rule that only nests modifiers is fine).
@@ -156,7 +157,8 @@ describe('stale 2.0 and 1.x names', () => {
         expect(hits).toEqual([]);
     });
     // Specificity: the library's wrapper rules key on the modifier classes (.scrollbar__wrapper--y, (0,1,0) and up); a
-    // site override written with the bare wrapper class is weaker than the same override with the modifier. Comments
+    // site override written with the bare wrapper class only ties with the base rules and loses to the variant, theme,
+    // corner-inset and injected positioning rules, unlike the same override with the modifier. Comments
     // are stripped before matching, so a comment cannot hide a rule and a rule cannot hide behind a comment.
     it('every site override of the wrapper uses the axis or page modifier (comments stripped, nested forms included)', () => {
         const bare = [];
