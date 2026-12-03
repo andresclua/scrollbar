@@ -1,20 +1,20 @@
 import { describe, it, expect } from 'vitest';
 import * as sass from 'sass';
 import { readFileSync } from 'node:fs';
-import { ruleSet, ruleList, renameFromV1 } from './helpers-css.js';
+import { ruleSet, ruleList, renameFromV2 } from './helpers-css.js';
 
-const B = '.c--scrollbar-a';
-const OV = `${B}__overlay`;
-const Y = "[data-scrollbar-axis=y]";
-const X = "[data-scrollbar-axis=x]";
+const W = '.scrollbar__wrapper';
+const Y = `${W}--y`;
+const X = `${W}--x`;
+const ITEM = '.scrollbar__item';
 // The values the CSS flavor (src/scss/style.scss) feeds the partial: everything goes through custom properties.
 const CSS_FLAVOR = `(
-    $width: var(--scrollbar-width),
-    $radius: var(--scrollbar-radius),
-    $thumb: var(--scrollbar-thumb),
-    $thumb-hover: var(--scrollbar-thumb-hover),
-    $track: var(--scrollbar-track, transparent),
-    $track-rail: var(--scrollbar-track, var(--scrollbar-track-rail, rgba(128, 128, 128, 0.18)))
+    $scrollbar-width: var(--scrollbar-width),
+    $scrollbar-radius: var(--scrollbar-radius),
+    $scrollbar-thumb: var(--scrollbar-thumb),
+    $scrollbar-thumb-hover: var(--scrollbar-thumb-hover),
+    $scrollbar-track: var(--scrollbar-track, transparent),
+    $scrollbar-track-rail: var(--scrollbar-track, var(--scrollbar-track-rail, rgba(128, 128, 128, 0.18)))
 )`;
 
 const build = (body, withArgs = '') =>
@@ -32,56 +32,55 @@ describe('helpers-css', () => {
 
 describe('base', () => {
     const r = rules('@include sb.base;');
-    it('emits overlays (keyed by axis), page z-index and item rules', () => {
-        expect(find(r, `${OV}${Y}`)).toEqual([`|${OV}${Y}|width: 8px`]);
-        expect(find(r, `${OV}${X}`)).toEqual([`|${OV}${X}|height: 8px`]);
-        expect(find(r, `${OV}[data-scrollbar-page]`)).toEqual([`|${OV}[data-scrollbar-page]|z-index: 2147483000`]);
-        expect(find(r, `${OV}__item`)[0]).toContain('cursor: grab');
-        expect(find(r, `${OV}__item:hover, ${B}--second ${OV}__item`)).toHaveLength(1);
-        expect(find(r, `${B}--second ${OV}__item`)).toEqual([`|${B}--second ${OV}__item|cursor: grabbing`]);
+    it('emits wrappers (keyed by axis modifier), page z-index and item rules', () => {
+        expect(find(r, Y)).toEqual([`|${Y}|width: 8px`]);
+        expect(find(r, X)).toEqual([`|${X}|height: 8px`]);
+        expect(find(r, `${W}--page`)).toEqual([`|${W}--page|z-index: 2147483000`]);
+        expect(find(r, `${Y}[hidden], ${X}[hidden]`)).toEqual([`|${Y}[hidden], ${X}[hidden]|display: none`]);
+        expect(find(r, ITEM)[0]).toContain('cursor: grab');
+        expect(find(r, `${ITEM}:hover, .scrollbar--is-active ${ITEM}`)).toHaveLength(1);
+        expect(find(r, `.scrollbar--is-active ${ITEM}`)).toEqual([`|.scrollbar--is-active ${ITEM}|cursor: grabbing`]);
     });
     it('does not emit :root, layout or native-bar hiding', () => {
         expect(r.some((x) => x.includes(':root'))).toBe(false);
+        expect(r.some((x) => /\|\.scrollbar\|/.test(x) || x.includes('scrollbar-width:'))).toBe(false);
     });
 });
 
-describe('thin', () => {
-    it('halves a plain length', () => {
-        const r = rules('@include sb.thin;');
-        expect(r).toContain(`|[data-scrollbar-style=thin] > ${OV}${Y}|width: 4px`);
-        expect(r).toContain(`|[data-scrollbar-style=thin] > ${OV}${X}|height: 4px`);
+describe('secondary', () => {
+    it('halves a plain length, keyed on the host modifier (page-mode safe: no .scrollbar required on the host)', () => {
+        const r = rules('@include sb.secondary;');
+        expect(r).toContain(`|.scrollbar--secondary > ${Y}|width: 4px`);
+        expect(r).toContain(`|.scrollbar--secondary > ${X}|height: 4px`);
     });
     it('keeps calc() for a var() width', () => {
-        const r = rules('@include sb.thin;', '($width: var(--scrollbar-width))');
-        expect(r).toContain(`|[data-scrollbar-style=thin] > ${OV}${Y}|width: calc(var(--scrollbar-width) / 2)`);
-        expect(r).toContain(`|[data-scrollbar-style=thin] > ${OV}${X}|height: calc(var(--scrollbar-width) / 2)`);
+        const r = rules('@include sb.secondary;', '($scrollbar-width: var(--scrollbar-width))');
+        expect(r).toContain(`|.scrollbar--secondary > ${Y}|width: calc(var(--scrollbar-width) / 2)`);
+        expect(r).toContain(`|.scrollbar--secondary > ${X}|height: calc(var(--scrollbar-width) / 2)`);
     });
-    it('drops the attribute key when fixed', () => {
-        const r = rules('@include sb.thin($fixed: true);');
-        expect(r).toEqual([`|${OV}${X}|height: 4px`, `|${OV}${Y}|width: 4px`]);
+    it('drops the modifier key when fixed', () => {
+        const r = rules('@include sb.secondary($fixed: true);');
+        expect(r).toEqual([`|${X}|height: 4px`, `|${Y}|width: 4px`]);
     });
 });
 
-describe('rail', () => {
-    it('uses $track-rail, keyed or fixed', () => {
-        const css = '@include sb.rail;';
-        expect(rules(css)).toContain(
-            `|[data-scrollbar-style=rail] > ${OV}${Y}, [data-scrollbar-style=rail] > ${OV}${X}|background: rgba(128, 128, 128, 0.18)`,
+describe('tertiary', () => {
+    it('uses $scrollbar-track-rail, keyed or fixed', () => {
+        expect(rules('@include sb.tertiary;')).toContain(
+            `|.scrollbar--tertiary > ${Y}, .scrollbar--tertiary > ${X}|background: rgba(128, 128, 128, 0.18)`,
         );
-        expect(rules('@include sb.rail($fixed: true);', '($track-rail: #123)')).toEqual([
-            `|${OV}${Y}, ${OV}${X}|background: #123`,
-        ]);
+        expect(rules('@include sb.tertiary($fixed: true);', '($scrollbar-track-rail: #123)')).toEqual([`|${Y}, ${X}|background: #123`]);
     });
 });
 
 describe('autohide', () => {
-    it('hides overlays and restores them on state, the 1.0.0 selectors renamed', () => {
+    it('hides wrappers and restores them on state, the 2.0.0 selectors renamed', () => {
         const r = rules('@include sb.autohide;');
-        expect(r).toContain(`|[data-scrollbar-autohide] > ${OV}${Y}, [data-scrollbar-autohide] > ${OV}${X}|opacity: 0`);
+        expect(r).toContain(`|[data-scrollbar-autohide] > ${Y}, [data-scrollbar-autohide] > ${X}|opacity: 0`);
         expect(r).toContain(
-            `|[data-scrollbar-autohide]:is(${B}--is-active, ${B}--second) > :is(${OV}${Y}, ${OV}${X}), ` +
-                `[data-scrollbar-autohide] > :is(${OV}${Y}, ${OV}${X}):hover, ` +
-                `${B}[data-scrollbar-autohide]:hover > :is(${OV}${Y}, ${OV}${X})|opacity: 1`,
+            `|[data-scrollbar-autohide]:is(.scrollbar--is-scrolling, .scrollbar--is-active) > :is(${Y}, ${X}), ` +
+                `[data-scrollbar-autohide] > :is(${Y}, ${X}):hover, ` +
+                `.scrollbar[data-scrollbar-autohide]:hover > :is(${Y}, ${X})|opacity: 1`,
         );
     });
 });
@@ -89,14 +88,14 @@ describe('autohide', () => {
 describe('reduced-motion', () => {
     it('disables transitions inside the media query', () => {
         const r = rules('@include sb.reduced-motion;');
-        expect(r).toEqual([`@media (prefers-reduced-motion: reduce)|${OV}${Y}, ${OV}${X}, ${OV}__item|transition: none`]);
+        expect(r).toEqual([`@media (prefers-reduced-motion: reduce)|${Y}, ${X}, ${ITEM}|transition: none`]);
     });
 });
 
 describe('css-mode', () => {
     const r = rules('@include sb.css-mode;');
     it('emits scrollbar-color', () => {
-        expect(r.some((x) => x.startsWith('|') && x.includes('html[data-scrollbar-css]') && x.includes('scrollbar-color: rgba(128, 128, 128, 0.55) transparent'))).toBe(true);
+        expect(r.some((x) => x.startsWith('|.scrollbar[data-scrollbar-css] .scrollbar__content, html[data-scrollbar-css]') && x.includes('scrollbar-color: rgba(128, 128, 128, 0.55) transparent'))).toBe(true);
     });
     it('emits the webkit fallback under @supports not', () => {
         const ctx = '@supports not (scrollbar-color: auto)';
@@ -106,41 +105,69 @@ describe('css-mode', () => {
     });
 });
 
-describe('config overrides', () => {
-    it('changes values and selector prefix', () => {
-        const r = rules('@include sb.base; @include sb.thin;', "($thumb: #111, $width: 6px, $base-class: 'x-sb')");
-        expect(r).toContain(`|.x-sb__overlay${Y}|width: 6px`);
-        expect(r).toContain(`|[data-scrollbar-style=thin] > .x-sb__overlay${Y}|width: 3px`);
-        expect(r.some((x) => x.startsWith('|.x-sb__overlay__item|') && x.includes('background: #111'))).toBe(true);
-        expect(r.some((x) => x.includes('c--scrollbar-a'))).toBe(false);
+describe('config overrides ($scrollbar-* variables)', () => {
+    it('changes values', () => {
+        const r = rules('@include sb.base; @include sb.secondary;', '($scrollbar-thumb: #111, $scrollbar-width: 6px, $scrollbar-radius: 3px)');
+        expect(r).toContain(`|${Y}|width: 6px`);
+        expect(r).toContain(`|.scrollbar--secondary > ${Y}|width: 3px`);
+        expect(r.some((x) => x.startsWith(`|${ITEM}|`) && x.includes('background: #111') && x.includes('border-radius: 3px'))).toBe(true);
+    });
+    it('track and thumb-hover', () => {
+        const r = rules('@include sb.base;', '($scrollbar-track: #222, $scrollbar-thumb-hover: #333)');
+        expect(r.some((x) => x.startsWith(`|${Y}, ${X}|`) && x.includes('background: #222'))).toBe(true);
+        expect(r).toContain(`|${ITEM}:hover, .scrollbar--is-active ${ITEM}|background: #333`);
+    });
+    it('the variables are readable through the module', () => {
+        const css = build('.x { w: sb.$scrollbar-width; r: sb.$scrollbar-radius; t: sb.$scrollbar-track; tr: sb.$scrollbar-track-rail; }');
+        expect(css).toContain('w: 8px');
+        expect(css).toContain('r: 999px');
+        expect(css).toContain('t: transparent');
+        expect(css).toContain('tr: rgba(128, 128, 128, 0.18)');
+    });
+    it.each(['$base-class: x', '$width: 6px', '$thumb: #111', '$thumb-hover: #111', '$radius: 2px', '$track: #111', '$track-rail: #111', '$theme: neon'])(
+        'the 2.0 variable is gone (%s is an error)',
+        (arg) => {
+            expect(() => build('@include sb.base;', `(${arg})`)).toThrow();
+        },
+    );
+});
+
+describe('mixin names', () => {
+    it('sb.secondary and sb.tertiary exist; sb.thin and sb.rail do not', () => {
+        expect(build('@include sb.secondary;').length).toBeGreaterThan(0);
+        expect(build('@include sb.tertiary;').length).toBeGreaterThan(0);
+        expect(() => build('@include sb.thin;')).toThrow();
+        expect(() => build('@include sb.rail;')).toThrow();
+    });
+    it('$base-class is not a module variable', () => {
+        expect(() => build('.x { b: sb.$base-class; }')).toThrow();
     });
 });
 
-describe('parity with the 1.0.0 fixture (renamed) and the 2.0.0 fixture', () => {
-    // all() == the :root-free rules of the fixtures. The 1.0.0 fixture goes through the rename mapping.
+describe('parity with the 2.0.0 fixture (renamed) and the 3.0.0 fixture', () => {
+    // all() == the :root-free rules of the fixtures. The 2.0.0 fixture goes through the rename mapping.
     const strip = (css) => ruleList(css).filter((x) => !x.includes(':root'));
     const actual = ruleList(build('@include sb.all;', CSS_FLAVOR));
-    const v1 = strip(renameFromV1(readFileSync('tests/fixtures/style-1.0.0.css', 'utf8')));
-    const v2 = strip(readFileSync('tests/fixtures/style-2.0.0.css', 'utf8'));
-    it('all() reproduces the renamed 1.0.0 rules (same set)', () => {
-        expect([...actual].sort()).toEqual([...v1].sort());
+    const v2 = strip(renameFromV2(readFileSync('tests/fixtures/style-2.0.0.css', 'utf8')));
+    it('all() reproduces the renamed 2.0.0 rules (same set)', () => {
+        expect([...actual].sort()).toEqual([...v2].sort());
     });
-    it('all() keeps the 1.0.0 cascade order', () => {
-        expect(actual).toEqual(v1);
-    });
-    it('all() equals the 2.0.0 fixture rules, set and order', () => {
+    it('all() keeps the 2.0.0 cascade order', () => {
         expect(actual).toEqual(v2);
+    });
+    it('all() equals the 3.0.0 fixture rules, set and order', () => {
+        expect(actual).toEqual(strip(readFileSync('tests/fixtures/style-3.0.0.css', 'utf8')));
     });
 });
 
-describe('$base-class override on every mixin', () => {
-    const MIXINS = ['base', 'thin', 'rail', 'autohide', 'reduced-motion', 'css-mode', 'all', 'themes', 'themes-vars'];
+describe('no 2.0 name on any mixin', () => {
+    const MIXINS = ['base', 'secondary', 'tertiary', 'autohide', 'reduced-motion', 'css-mode', 'all', 'themes', 'themes-vars'];
     for (const m of MIXINS) {
-        it(`sb.${m} leaves no stray default class`, () => {
-            const css = build(`@include sb.${m};`, "($base-class: 'x-sb')");
+        it(`sb.${m} emits only 3.0 names`, () => {
+            const css = build(`@include sb.${m};`);
             expect(css.length, `sb.${m} emits something`).toBeGreaterThan(0);
-            expect(css).not.toContain('c--scrollbar-a');
-            if (m !== 'themes-vars') expect(css, `sb.${m} uses the override`).toContain('.x-sb');
+            expect(css).not.toMatch(/c--scrollbar-a|__overlay|data-scrollbar-(axis|page|style)|--second\b/);
+            if (m !== 'themes-vars') expect(css, `sb.${m} uses the block`).toContain('.scrollbar');
         });
     }
 });

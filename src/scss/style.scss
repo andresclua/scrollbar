@@ -2,18 +2,18 @@
 // The rules themselves come from the scss/ partial (@use '../../scss'); this file supplies the
 // CSS-variable values and the :root defaults.
 // Variable contract (consumer-facing): --scrollbar-width, --scrollbar-thumb, --scrollbar-thumb-hover,
-// --scrollbar-radius have :root defaults. --scrollbar-track has NO :root default so it can win over the rail
-// look: overlays use var(--scrollbar-track, transparent); style 'rail' uses
+// --scrollbar-radius have :root defaults. --scrollbar-track has NO :root default so it can win over the tertiary
+// look: wrappers use var(--scrollbar-track, transparent); style 'tertiary' uses
 // var(--scrollbar-track, var(--scrollbar-track-rail, <neutral>)). The trackColor option sets --scrollbar-track inline.
 // Hooks: --scrollbar-width / --scrollbar-thumb / --scrollbar-track (inline, set by JS only when the option is set),
-// [data-scrollbar-style], [data-scrollbar-autohide], [data-scrollbar-css], --is-active, --second.
+// .scrollbar--secondary / --tertiary, [data-scrollbar-autohide], [data-scrollbar-css], --is-scrolling, --is-active.
 @use '../../scss' as sb with (
-    $thumb: var(--scrollbar-thumb),
-    $thumb-hover: var(--scrollbar-thumb-hover),
-    $radius: var(--scrollbar-radius),
-    $width: var(--scrollbar-width),
-    $track: var(--scrollbar-track, transparent),
-    $track-rail: var(--scrollbar-track, var(--scrollbar-track-rail, rgba(128, 128, 128, 0.18)))
+    $scrollbar-thumb: var(--scrollbar-thumb),
+    $scrollbar-thumb-hover: var(--scrollbar-thumb-hover),
+    $scrollbar-radius: var(--scrollbar-radius),
+    $scrollbar-width: var(--scrollbar-width),
+    $scrollbar-track: var(--scrollbar-track, transparent),
+    $scrollbar-track-rail: var(--scrollbar-track, var(--scrollbar-track-rail, rgba(128, 128, 128, 0.18)))
 );
 
 :root {

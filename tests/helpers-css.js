@@ -48,6 +48,22 @@ export const renameFromV1 = (css) =>
         .replaceAll('__thumb', '__overlay__item')
         .replaceAll('--is-dragging', '--second');
 
+// The 2.0 -> 3.0 selector mapping (used on the 2.0.0 fixture by the rename-equivalence tests). Order matters:
+// the longer __overlay forms go before the bare __overlay, and the old scrolling state (--is-active) is renamed to
+// --is-scrolling before the old dragging state (--second) takes the name --is-active. Quoted and unquoted attribute
+// values are both accepted.
+export const renameFromV2 = (css) =>
+    css
+        .replaceAll('c--scrollbar-a__overlay__item', 'scrollbar__item')
+        .replace(/c--scrollbar-a__overlay\[data-scrollbar-axis=(['"]?)([yx])\1\]/g, 'scrollbar__wrapper--$2')
+        .replaceAll('c--scrollbar-a__overlay[data-scrollbar-page]', 'scrollbar__wrapper--page')
+        .replaceAll('c--scrollbar-a__overlay', 'scrollbar__wrapper')
+        .replaceAll('c--scrollbar-a--is-active', 'scrollbar--is-scrolling')
+        .replaceAll('c--scrollbar-a--second', 'scrollbar--is-active')
+        .replace(/\[data-scrollbar-style=(['"]?)thin\1\]/g, '.scrollbar--secondary')
+        .replace(/\[data-scrollbar-style=(['"]?)rail\1\]/g, '.scrollbar--tertiary')
+        .replaceAll('c--scrollbar-a', 'scrollbar');
+
 // Specificity [a, b, c] of a selector (ids, classes/attributes/pseudo-classes, types). :is()/:not() count as their most
 // specific argument, :where() as zero. Combinators and descendant relations just add up.
 export const cmp = (p, q) => p[0] - q[0] || p[1] - q[1] || p[2] - q[2];

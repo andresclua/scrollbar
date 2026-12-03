@@ -1,92 +1,87 @@
 // @andresclua/scrollbar SCSS partial: one mixin per visual block.
 // Blocks only style the scrollbar elements; layout, native-bar hiding and any :root variables are not emitted here.
 // Each block is delimited by "@block" / "@end" markers so its source can be extracted verbatim.
+// Host-modifier rules (secondary, tertiary, autohide) key on the modifier alone (".scrollbar--secondary > ..."), never
+// on ".scrollbar": in page mode the host is <body>, which carries the modifiers but not the block class.
 @use 'config' as *;
 
 // @block base "Base look" required
 @mixin base {
-    $b: '.#{$base-class}';
-
-    #{$b} {
-        &__overlay {
-            &[data-scrollbar-axis='y'],
-            &[data-scrollbar-axis='x'] {
+    .scrollbar {
+        &__wrapper {
+            &--y,
+            &--x {
                 &[hidden] {
                     display: none;
                 }
-                background: $track;
-                border-radius: $radius;
+                background: $scrollbar-track;
+                border-radius: $scrollbar-radius;
                 transition: opacity 0.2s ease;
             }
 
-            &[data-scrollbar-axis='y'] {
-                width: $width;
+            &--y {
+                width: $scrollbar-width;
             }
 
-            &[data-scrollbar-axis='x'] {
-                height: $width;
+            &--x {
+                height: $scrollbar-width;
             }
 
-            &[data-scrollbar-page] {
+            &--page {
                 z-index: 2147483000;
             }
+        }
 
-            &__item {
-                background: $thumb;
-                border-radius: $radius;
-                cursor: grab;
-                transition: background-color 0.2s ease;
+        &__item {
+            background: $scrollbar-thumb;
+            border-radius: $scrollbar-radius;
+            cursor: grab;
+            transition: background-color 0.2s ease;
 
-                &:hover,
-                #{$b}--second & {
-                    background: $thumb-hover;
-                }
+            // Dragging (.scrollbar--is-active on the host) keeps the hover color.
+            &:hover,
+            .scrollbar--is-active & {
+                background: $scrollbar-thumb-hover;
+            }
 
-                #{$b}--second & {
-                    cursor: grabbing;
-                }
+            .scrollbar--is-active & {
+                cursor: grabbing;
             }
         }
     }
 }
 // @end
 
-// @block thin "Thin"
-@mixin thin($fixed: false) {
-    $b: '.#{$base-class}';
-    $scope: "[data-scrollbar-style='thin'] > ";
+// @block secondary "Secondary"
+@mixin secondary($fixed: false) {
+    $scope: '.scrollbar--secondary > ';
     @if $fixed {
         $scope: '';
     }
 
-    #{$scope}#{$b} {
-        &__overlay {
-            &[data-scrollbar-axis='y'] {
-                width: calc($width / 2);
-            }
+    #{$scope}.scrollbar__wrapper {
+        &--y {
+            width: calc($scrollbar-width / 2);
+        }
 
-            &[data-scrollbar-axis='x'] {
-                height: calc($width / 2);
-            }
+        &--x {
+            height: calc($scrollbar-width / 2);
         }
     }
 }
 // @end
 
-// @block rail "Rail"
-@mixin rail($fixed: false) {
-    $b: '.#{$base-class}';
-    $scope: "[data-scrollbar-style='rail'] > ";
+// @block tertiary "Tertiary"
+@mixin tertiary($fixed: false) {
+    $scope: '.scrollbar--tertiary > ';
     @if $fixed {
         $scope: '';
     }
 
-    #{$scope}#{$b} {
-        &__overlay {
-            &[data-scrollbar-axis='y'],
-            &[data-scrollbar-axis='x'] {
-                background: $track-rail;
-            }
+    #{$scope}.scrollbar__wrapper {
+        &--y,
+        &--x {
+            background: $scrollbar-track-rail;
         }
     }
 }
@@ -94,22 +89,18 @@
 
 // @block autohide "Auto hide"
 @mixin autohide {
-    $b: '.#{$base-class}';
-
-    // Overlays fade out; visible while scrolling (active class), hovering or dragging.
-    [data-scrollbar-autohide] > #{$b} {
-        &__overlay {
-            &[data-scrollbar-axis='y'],
-            &[data-scrollbar-axis='x'] {
-                opacity: 0;
-            }
+    // Wrappers fade out; visible while scrolling (--is-scrolling), hovering or dragging (--is-active).
+    [data-scrollbar-autohide] > .scrollbar__wrapper {
+        &--y,
+        &--x {
+            opacity: 0;
         }
     }
 
-    // The host is the container, or body in page mode (no base class), so key off the state classes alone.
-    [data-scrollbar-autohide]:is(#{$b}--is-active, #{$b}--second) > :is(#{$b}__overlay[data-scrollbar-axis='y'], #{$b}__overlay[data-scrollbar-axis='x']),
-    [data-scrollbar-autohide] > :is(#{$b}__overlay[data-scrollbar-axis='y'], #{$b}__overlay[data-scrollbar-axis='x']):hover,
-    #{$b}[data-scrollbar-autohide]:hover > :is(#{$b}__overlay[data-scrollbar-axis='y'], #{$b}__overlay[data-scrollbar-axis='x']) {
+    // The host is the container, or body in page mode (no block class), so key off the state classes alone.
+    [data-scrollbar-autohide]:is(.scrollbar--is-scrolling, .scrollbar--is-active) > :is(.scrollbar__wrapper--y, .scrollbar__wrapper--x),
+    [data-scrollbar-autohide] > :is(.scrollbar__wrapper--y, .scrollbar__wrapper--x):hover,
+    .scrollbar[data-scrollbar-autohide]:hover > :is(.scrollbar__wrapper--y, .scrollbar__wrapper--x) {
         opacity: 1;
     }
 }
@@ -117,13 +108,13 @@
 
 // @block reduced-motion "Reduced motion"
 @mixin reduced-motion {
-    $b: '.#{$base-class}';
-
     @media (prefers-reduced-motion: reduce) {
-        #{$b}__overlay[data-scrollbar-axis='y'],
-        #{$b}__overlay[data-scrollbar-axis='x'],
-        #{$b}__overlay__item {
-            transition: none;
+        .scrollbar {
+            &__wrapper--y,
+            &__wrapper--x,
+            &__item {
+                transition: none;
+            }
         }
     }
 }
@@ -131,32 +122,30 @@
 
 // @block css-mode "CSS mode"
 @mixin css-mode {
-    $b: '.#{$base-class}';
-
     // Native bar stays visible, tinted via the colors.
-    #{$b}[data-scrollbar-css] #{$b}__content,
+    .scrollbar[data-scrollbar-css] .scrollbar__content,
     html[data-scrollbar-css],
     html:has(> body[data-scrollbar-css]) {
-        scrollbar-color: $thumb $track;
+        scrollbar-color: $scrollbar-thumb $scrollbar-track;
     }
 
     // Fallback for WebKit builds without scrollbar-color / scrollbar-width.
     @supports not (scrollbar-color: auto) {
-        #{$b}[data-scrollbar-css] #{$b}__content,
+        .scrollbar[data-scrollbar-css] .scrollbar__content,
         html[data-scrollbar-css],
         html:has(> body[data-scrollbar-css]) {
             &::-webkit-scrollbar {
-                width: $width;
-                height: $width;
+                width: $scrollbar-width;
+                height: $scrollbar-width;
             }
 
             &::-webkit-scrollbar-track {
-                background: $track;
+                background: $scrollbar-track;
             }
 
             &::-webkit-scrollbar-thumb {
-                background: $thumb;
-                border-radius: $radius;
+                background: $scrollbar-thumb;
+                border-radius: $scrollbar-radius;
             }
         }
     }
@@ -166,8 +155,8 @@
 // Every block in cascade order.
 @mixin all($fixed: false) {
     @include base;
-    @include thin($fixed);
-    @include rail($fixed);
+    @include secondary($fixed);
+    @include tertiary($fixed);
     @include autohide;
     @include reduced-motion;
     @include css-mode;

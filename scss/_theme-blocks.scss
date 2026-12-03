@@ -1,7 +1,6 @@
 // @andresclua/scrollbar SCSS partial: theme output.
 // "themes" emits literal values (for the SCSS route); "themes-vars" emits CSS custom properties (for themes.css).
 @use 'sass:map';
-@use 'config' as *;
 @use 'theme-data' as data;
 
 @function theme($name) {
@@ -11,27 +10,25 @@
     @return map.get(data.$themes, $name);
 }
 
-// radius is data-only for the hot-swap routes: it applies only through `$theme` (the config default).
-// width is not emitted by any theme mixin (themes, themes-vars) either: apply it through `$theme` or the JS width option.
+// radius is data-only for the hot-swap routes: it applies only through `$scrollbar-theme` (the config default).
+// width is not emitted by any theme mixin (themes, themes-vars) either: apply it through `$scrollbar-theme` or the JS width option.
 @mixin themes {
-    $b: '.#{$base-class}';
-
     @each $name, $t in data.$themes {
         $attr: "[data-scrollbar-theme='#{$name}']";
 
-        #{$attr} #{$b} {
-            &__overlay {
-                &__item {
-                    background: map.get($t, 'thumb');
+        #{$attr} .scrollbar {
+            &__item {
+                background: map.get($t, 'thumb');
 
-                    &:hover {
-                        background: map.get($t, 'thumb-hover');
-                    }
+                &:hover {
+                    background: map.get($t, 'thumb-hover');
                 }
+            }
 
-                &[data-scrollbar-axis='y'],
-                &[data-scrollbar-axis='x'],
-                &[data-scrollbar-page] {
+            &__wrapper {
+                &--y,
+                &--x,
+                &--page {
                     background: map.get($t, 'track');
                 }
             }
@@ -40,17 +37,17 @@
         // Dragging keeps the hover color (the base dragging rule ties with the themed item rule).
         // Descendant form: attribute on the host or an ancestor (page mode: <html>), state class on the host.
         // Same-element form: the host carries both the attribute and the class.
-        #{$attr} #{$b}--second #{$b}__overlay__item,
-        #{$attr}#{$b}--second #{$b}__overlay__item {
+        #{$attr} .scrollbar--is-active .scrollbar__item,
+        #{$attr}.scrollbar--is-active .scrollbar__item {
             background: map.get($t, 'thumb-hover');
         }
 
-        // The rail look keeps its track-rail color. The overlay selectors carry the axis attribute, so the themed track
-        // rule is (0,3,0) and the base rail rule is (0,3,0); these are (0,4,0) and beat both.
-        #{$attr} [data-scrollbar-style='rail'] > #{$b}__overlay[data-scrollbar-axis='y'],
-        #{$attr} [data-scrollbar-style='rail'] > #{$b}__overlay[data-scrollbar-axis='x'],
-        #{$attr}[data-scrollbar-style='rail'] > #{$b}__overlay[data-scrollbar-axis='y'],
-        #{$attr}[data-scrollbar-style='rail'] > #{$b}__overlay[data-scrollbar-axis='x'] {
+        // The tertiary look keeps its track-rail color. The themed track rule and the base tertiary rule are both
+        // (0,2,0) (the themed one wins by coming later); these are (0,3,0) and beat both.
+        #{$attr} .scrollbar--tertiary > .scrollbar__wrapper--y,
+        #{$attr} .scrollbar--tertiary > .scrollbar__wrapper--x,
+        #{$attr}.scrollbar--tertiary > .scrollbar__wrapper--y,
+        #{$attr}.scrollbar--tertiary > .scrollbar__wrapper--x {
             background: map.get($t, 'track-rail');
         }
     }

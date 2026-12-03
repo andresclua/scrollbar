@@ -1,4 +1,6 @@
 import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest';
+import * as sass from 'sass';
+import { readFileSync } from 'node:fs';
 import Scrollbar from '../src/js/core/Scrollbar.js';
 import { mockLayout, mockPage, mockTrackLength } from './helpers.js';
 
@@ -164,5 +166,41 @@ describe('removed options and errors', () => {
     it('missing content throws', () => {
         document.body.innerHTML = '<div id="a" class="scrollbar"></div>';
         expect(() => new Scrollbar({ element: '#a' })).toThrow('Scrollbar: missing .scrollbar__content');
+    });
+});
+
+describe('compiled and injected CSS', () => {
+    // Every class token of a stylesheet (".name" not starting with a digit, so 0.55 or 0.2s never match).
+    const classTokens = (css) => [...new Set([...css.replace(/\/\*[\s\S]*?\*\//g, '').matchAll(/\.(-?[_a-zA-Z][\w-]*)/g)].map((m) => m[1]))];
+    it('compiled CSS uses only allowed names', () => {
+        const sources = {
+            'src/scss/style.scss': sass.compile('src/scss/style.scss').css,
+            'scss/themes.scss': sass.compile('scss/themes.scss').css,
+            'sb.all + sb.themes + sb.themes-vars': sass.compileString(
+                "@use 'index' as sb; @include sb.all; @include sb.themes; @include sb.themes-vars;",
+                { loadPaths: ['scss'] },
+            ).css,
+            'dist/style.css': readFileSync('dist/style.css', 'utf8'),
+            'dist/themes.css': readFileSync('dist/themes.css', 'utf8'),
+        };
+        for (const [name, css] of Object.entries(sources)) {
+            const found = classTokens(css);
+            found.forEach((c) => {
+                expect(CLASS_NAMES.has(c), `${name}: unexpected class ${c}`).toBe(true);
+                expect(c.startsWith('c--'), `${name}: ${c}`).toBe(false);
+            });
+            expect(css, name).not.toMatch(/data-scrollbar-(axis|page|style)\b/);
+        }
+        const partial = classTokens(sources['sb.all + sb.themes + sb.themes-vars']);
+        ['scrollbar', 'scrollbar__content', 'scrollbar__wrapper--y', 'scrollbar__wrapper--x', 'scrollbar__wrapper--page', 'scrollbar__item',
+            'scrollbar--is-scrolling', 'scrollbar--is-active', 'scrollbar--secondary', 'scrollbar--tertiary'].forEach((c) =>
+            expect(partial, c).toContain(c));
+    });
+    it('injected styles use only allowed names', () => {
+        const { el } = make();
+        new Scrollbar({ element: el, axis: 'both' });
+        const css = [...document.head.querySelectorAll('style')].map((s) => s.textContent).join('\n');
+        expect(css.length).toBeGreaterThan(0);
+        expectAllowed(classTokens(css));
     });
 });

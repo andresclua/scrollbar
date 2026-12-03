@@ -1,24 +1,24 @@
 // @andresclua/scrollbar SCSS partial: configuration.
-// Override with: @use '@andresclua/scrollbar/scss' with ($thumb: #111, $width: 6px);
-// Or start from a theme: @use '@andresclua/scrollbar/scss' with ($theme: neon); an explicit value still wins.
+// Override with: @use '@andresclua/scrollbar/scss' with ($scrollbar-thumb: #111, $scrollbar-width: 6px);
+// Or start from a theme: @use '@andresclua/scrollbar/scss' with ($scrollbar-theme: neon); an explicit value still wins.
 // Values may be plain Sass values or CSS expressions such as var(--scrollbar-width).
+// Class names are fixed (.scrollbar, .scrollbar__wrapper, .scrollbar__item, modifiers): they are not configurable.
 @use 'sass:map';
 @use 'theme-data' as data;
 
-$base-class: 'c--scrollbar-a' !default;
-$theme: null !default;
+$scrollbar-theme: null !default;
 
 $-theme: ();
-@if $theme {
-    @if not map.has-key(data.$themes, $theme) {
-        @error 'Unknown $theme "#{$theme}". Available: #{map.keys(data.$themes)}.';
+@if $scrollbar-theme {
+    @if not map.has-key(data.$themes, $scrollbar-theme) {
+        @error 'Unknown $scrollbar-theme "#{$scrollbar-theme}". Available: #{map.keys(data.$themes)}.';
     }
-    $-theme: map.get(data.$themes, $theme);
+    $-theme: map.get(data.$themes, $scrollbar-theme);
 }
 
-$width: map.get($-theme, 'width') or 8px !default;
-$radius: map.get($-theme, 'radius') or 999px !default;
-$thumb: map.get($-theme, 'thumb') or rgba(128, 128, 128, 0.55) !default;
-$thumb-hover: map.get($-theme, 'thumb-hover') or rgba(128, 128, 128, 0.8) !default;
-$track: map.get($-theme, 'track') or transparent !default;
-$track-rail: map.get($-theme, 'track-rail') or rgba(128, 128, 128, 0.18) !default;
+$scrollbar-width: map.get($-theme, 'width') or 8px !default;
+$scrollbar-radius: map.get($-theme, 'radius') or 999px !default;
+$scrollbar-thumb: map.get($-theme, 'thumb') or rgba(128, 128, 128, 0.55) !default;
+$scrollbar-thumb-hover: map.get($-theme, 'thumb-hover') or rgba(128, 128, 128, 0.8) !default;
+$scrollbar-track: map.get($-theme, 'track') or transparent !default;
+$scrollbar-track-rail: map.get($-theme, 'track-rail') or rgba(128, 128, 128, 0.18) !default;
