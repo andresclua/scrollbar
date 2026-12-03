@@ -4,10 +4,7 @@ import { hasOverflow, thumbSize, thumbOffset, scrollFromThumb, progress } from '
 
 const instances = new WeakMap();
 
-// baseClass goes into selectors and <style> text: escape it where CSS.escape exists (raw value otherwise).
-const esc = (s) => (typeof CSS !== 'undefined' && typeof CSS.escape === 'function' ? CSS.escape(s) : s);
-
-// True when <head> already holds the style injected for this baseClass (compared by value, no selector escaping).
+// True when <head> already holds the style injected for the library (the marker attribute carries the fixed value).
 const hasStyle = (attr, value) => [...document.head.querySelectorAll(`style[${attr}]`)].some((n) => n.getAttribute(attr) === value);
 
 // User callbacks must not corrupt the instance: a throw is reported asynchronously instead of propagating.
@@ -26,6 +23,9 @@ const clean = (o) => Object.fromEntries(Object.entries(o || {}).filter(([, v]) =
 // Page mode: one shared hide-native-bar sheet, reference-counted across page instances.
 const pageHide = { node: null, count: 0 };
 
+// Variant modifiers: primary is the base look and carries no class.
+const VARIANTS = ['secondary', 'tertiary'];
+
 const AXES = {
     y: { client: 'clientHeight', size: 'scrollHeight', pos: 'scrollTop', dim: 'height', move: 'translateY' },
     x: { client: 'clientWidth', size: 'scrollWidth', pos: 'scrollLeft', dim: 'width', move: 'translateX' },
@@ -34,7 +34,7 @@ const AXES = {
 export default class Scrollbar {
     constructor(options = {}) {
         this.options = { ...defaults, ...clean(options) };
-        const { element, baseClass } = this.options;
+        const { element } = this.options;
         this.el = typeof element === 'string' ? document.querySelector(element) : element;
         if (!this.el) throw new Error('Scrollbar: element not found');
         // html is treated as body: hooks, classes and overlays must share one element, and one instance per page.
@@ -43,8 +43,8 @@ export default class Scrollbar {
         this.page = this.el === document.body || this.el === document.documentElement;
         this.scroller = this.page
             ? document.scrollingElement || document.documentElement
-            : this.el.querySelector(`.${esc(baseClass)}__content`);
-        if (!this.scroller) throw new Error(`Scrollbar: missing .${baseClass}__content`);
+            : this.el.querySelector('.scrollbar__content');
+        if (!this.scroller) throw new Error('Scrollbar: missing .scrollbar__content');
 
         // Touch opt-out: inert instance (no DOM, no listeners, no callbacks); matchMedia is absent in jsdom/SSR.
         const coarse = typeof window !== 'undefined' && window.matchMedia?.('(pointer: coarse)')?.matches;
@@ -127,11 +127,12 @@ export default class Scrollbar {
         }
     }
 
-    // Style hooks for style.css: data attributes and inline CSS variables (colors only when set).
+    // Style hooks for style.css: the init marker, the variant modifier, data attributes and inline CSS variables (colors only when set).
     _applyHooks() {
         const { style, autoHide, width, thumbColor, trackColor } = this.options;
         const s = this.el.style;
-        this.el.setAttribute('data-scrollbar-style', style);
+        this.el.setAttribute('data-scrollbar-init', '');
+        VARIANTS.forEach((v) => this.el.classList.toggle(`scrollbar--${v}`, v === style));
         if (autoHide) this.el.setAttribute('data-scrollbar-autohide', 'true');
         else this.el.removeAttribute('data-scrollbar-autohide');
         [['--scrollbar-width', width == null ? null : `${width}px`], ['--scrollbar-thumb', thumbColor], ['--scrollbar-track', trackColor]]
@@ -154,7 +155,8 @@ export default class Scrollbar {
     }
 
     _clearHooks() {
-        ['data-scrollbar-style', 'data-scrollbar-autohide', 'data-scrollbar-both'].forEach((a) => this.el.removeAttribute(a));
+        VARIANTS.forEach((v) => this.el.classList.remove(`scrollbar--${v}`));
+        ['data-scrollbar-init', 'data-scrollbar-autohide', 'data-scrollbar-both'].forEach((a) => this.el.removeAttribute(a));
         ['--scrollbar-width', '--scrollbar-thumb', '--scrollbar-track'].forEach((k) => this._setVar(k, null));
     }
 
@@ -175,7 +177,7 @@ export default class Scrollbar {
         const { style, thumbColor, trackColor } = this.options;
         const s = this._cssTarget().style;
         if (!this._cssPrev) this._cssPrev = { width: s.scrollbarWidth, color: s.scrollbarColor };
-        s.scrollbarWidth = style === 'thin' ? 'thin' : 'auto';
+        s.scrollbarWidth = style === 'secondary' ? 'thin' : 'auto';
         // Both null: no inline color, so the stylesheet's CSS variables decide. Otherwise fill the missing one.
         s.scrollbarColor = thumbColor || trackColor
             ? `${thumbColor || 'var(--scrollbar-thumb, currentColor)'} ${trackColor || 'var(--scrollbar-track, transparent)'}`
@@ -198,54 +200,44 @@ export default class Scrollbar {
 
     // Layout-only rules (no bar hiding): injected for every container instance, including inert touch ones.
     _injectLayoutStyle() {
-        const { baseClass } = this.options;
-        if (this.page || hasStyle('data-scrollbar-layout', baseClass)) return;
-        const b = `.${esc(baseClass)}`;
+        if (this.page || hasStyle('data-scrollbar-layout', 'scrollbar')) return;
         const style = document.createElement('style');
-        style.setAttribute('data-scrollbar-layout', baseClass);
+        style.setAttribute('data-scrollbar-layout', 'scrollbar');
         // :where() keeps these at zero specificity so any developer rule on the same classes wins. The flex column
         // lets __content fill a container sized with height OR max-height (height:100% alone needs a definite height).
         style.textContent =
-            `:where(${b}){position:relative;overflow:hidden;display:flex;flex-direction:column}` +
-            `:where(${b}__content){flex:1 1 auto;min-height:0;height:100%;overflow:auto}`;
+            ':where(.scrollbar){position:relative;overflow:hidden;display:flex;flex-direction:column}' +
+            ':where(.scrollbar__content){flex:1 1 auto;min-height:0;height:100%;overflow:auto}';
         document.head.appendChild(style);
     }
 
     _injectBaseStyle() {
-        const { baseClass } = this.options;
-        if (hasStyle('data-scrollbar-base', baseClass)) return;
-        const b = `.${esc(baseClass)}`;
+        if (hasStyle('data-scrollbar-base', 'scrollbar')) return;
         const style = document.createElement('style');
-        style.setAttribute('data-scrollbar-base', baseClass);
+        style.setAttribute('data-scrollbar-base', 'scrollbar');
         style.textContent =
-            // Keyed on data-scrollbar-style (set only while an instance is active) with a child combinator, so
+            // Keyed on data-scrollbar-init (set only while an instance is active) with a child combinator, so
             // uninstantiated, disabled, destroyed, css-mode and nested containers keep their native bar.
-            `${b}[data-scrollbar-style]:not([data-scrollbar-css])>${b}__content{scrollbar-width:none}` +
-            `${b}[data-scrollbar-style]:not([data-scrollbar-css])>${b}__content::-webkit-scrollbar{display:none}` +
-            // The plain position rules are tied to the axis attribute through :where(), so they only match the library's
-            // own overlays and items (a project block that already has __overlay elements keeps its own) while their
-            // specificity stays exactly what it was without the tie: (0,1,0).
-            `${b}__overlay:where([data-scrollbar-axis]){position:absolute}` +
-            `${b}__overlay[data-scrollbar-axis='y']{top:0;right:0;bottom:0}` +
-            `${b}__overlay[data-scrollbar-axis='x']{left:0;bottom:0;right:0}` +
-            `[data-scrollbar-both]>${b}__overlay[data-scrollbar-axis='y']{bottom:calc(var(--scrollbar-width,8px) + 4px)}` +
-            `[data-scrollbar-both]>${b}__overlay[data-scrollbar-axis='x']{right:calc(var(--scrollbar-width,8px) + 4px)}` +
-            `${b}__overlay[data-scrollbar-page]{position:fixed;z-index:2147483000}` +
-            `:where(${b}__overlay[data-scrollbar-axis])>${b}__overlay__item{position:absolute;top:0;left:0;touch-action:none}` +
-            `${b}__overlay[data-scrollbar-axis='y'] ${b}__overlay__item{width:100%}` +
-            `${b}__overlay[data-scrollbar-axis='x'] ${b}__overlay__item{height:100%}`;
+            '.scrollbar[data-scrollbar-init]:not([data-scrollbar-css])>.scrollbar__content{scrollbar-width:none}' +
+            '.scrollbar[data-scrollbar-init]:not([data-scrollbar-css])>.scrollbar__content::-webkit-scrollbar{display:none}' +
+            '.scrollbar__wrapper{position:absolute}' +
+            '.scrollbar__wrapper--y{top:0;right:0;bottom:0}' +
+            '.scrollbar__wrapper--x{left:0;bottom:0;right:0}' +
+            '[data-scrollbar-both]>.scrollbar__wrapper--y{bottom:calc(var(--scrollbar-width,8px) + 4px)}' +
+            '[data-scrollbar-both]>.scrollbar__wrapper--x{right:calc(var(--scrollbar-width,8px) + 4px)}' +
+            '.scrollbar__wrapper--page{position:fixed;z-index:2147483000}' +
+            '.scrollbar__wrapper>.scrollbar__item{position:absolute;top:0;left:0;touch-action:none}' +
+            '.scrollbar__wrapper--y .scrollbar__item{width:100%}' +
+            '.scrollbar__wrapper--x .scrollbar__item{height:100%}';
         document.head.appendChild(style);
     }
 
     _build() {
-        const { baseClass } = this.options;
         this._axes().forEach((axis) => {
             const track = document.createElement('div');
-            track.className = `${baseClass}__overlay`;
-            track.setAttribute('data-scrollbar-axis', axis);
-            if (this.page) track.setAttribute('data-scrollbar-page', '');
+            track.className = `scrollbar__wrapper scrollbar__wrapper--${axis}${this.page ? ' scrollbar__wrapper--page' : ''}`;
             const thumb = document.createElement('div');
-            thumb.className = `${baseClass}__overlay__item`;
+            thumb.className = 'scrollbar__item';
             thumb.setAttribute('aria-hidden', 'true');
             thumb.addEventListener('pointerdown', (e) => this._dragStart(axis, thumb, e));
             track.appendChild(thumb);
@@ -296,12 +288,12 @@ export default class Scrollbar {
     }
 
     _markActive() {
-        const { activeClass, autoHideDelay } = this.options;
-        this.el.classList.add(activeClass);
+        const { autoHideDelay } = this.options;
+        this.el.classList.add('scrollbar--is-scrolling');
         clearTimeout(this._hideTimer);
         this._hideTimer = setTimeout(() => {
             this._hideTimer = null;
-            this.el.classList.remove(this.options.activeClass);
+            this.el.classList.remove('scrollbar--is-scrolling');
         }, autoHideDelay);
     }
 
@@ -332,7 +324,7 @@ export default class Scrollbar {
             try { thumb.setPointerCapture(e.pointerId); } catch (_) { /* ignore */ }
         }
         thumb.addEventListener('lostpointercapture', this._onUp);
-        this.el.classList.add(this.options.draggingClass);
+        this.el.classList.add('scrollbar--is-active');
         document.addEventListener('pointermove', this._onMove);
         document.addEventListener('pointerup', this._onUp);
         document.addEventListener('pointercancel', this._onUp);
@@ -356,7 +348,7 @@ export default class Scrollbar {
         document.removeEventListener('pointercancel', this._onUp);
         if (this._drag) {
             this._drag.thumb.removeEventListener('lostpointercapture', this._onUp);
-            this.el.classList.remove(this.options.draggingClass);
+            this.el.classList.remove('scrollbar--is-active');
         }
         this._drag = null;
     }
@@ -508,7 +500,7 @@ export default class Scrollbar {
         this._dragEnd();
         clearTimeout(this._hideTimer);
         this._hideTimer = null;
-        this.el.classList.remove(this.options.activeClass);
+        this.el.classList.remove('scrollbar--is-scrolling');
         this._unbind();
         Object.values(this._tracks).forEach(({ track }) => track.remove());
         this._tracks = {};
@@ -557,18 +549,11 @@ export default class Scrollbar {
     update(newOptions = {}) {
         if (this._destroyed) return;
         const prev = this.options;
-        // element and baseClass are fixed at construction (the scroller, tracks and injected styles depend on them).
-        const { element, baseClass, ...rest } = clean(newOptions);
+        // element is fixed at construction (the scroller and tracks depend on it).
+        const { element, ...rest } = clean(newOptions);
         this.options = { ...prev, ...rest };
         const prevAxis = prev.axis;
         const prevMode = prev.mode;
-        // A renamed state class that is currently applied moves to its new name (the timer/drag end remove the new one).
-        ['activeClass', 'draggingClass'].forEach((k) => {
-            if (prev[k] !== this.options[k] && this.el.classList.contains(prev[k])) {
-                this.el.classList.remove(prev[k]);
-                this.el.classList.add(this.options[k]);
-            }
-        });
         if (this._disabled) return;
         if (this.options.mode !== prevMode) {
             this._teardown();

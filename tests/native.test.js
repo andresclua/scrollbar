@@ -5,9 +5,9 @@ import { mockLayout, mockTrackLength } from './helpers.js';
 let restore;
 const make = (layout = { clientHeight: 200, scrollHeight: 1000, clientWidth: 200, scrollWidth: 1000 }) => {
     document.body.innerHTML =
-        '<div id="a" class="c--scrollbar-a"><div class="c--scrollbar-a__content"></div></div>';
+        '<div id="a" class="scrollbar"><div class="scrollbar__content"></div></div>';
     const el = document.getElementById('a');
-    mockLayout(el.querySelector('.c--scrollbar-a__content'), layout);
+    mockLayout(el.querySelector('.scrollbar__content'), layout);
     return el;
 };
 
@@ -18,30 +18,30 @@ describe('native mode', () => {
     it('creates tracks per axis', () => {
         const el = make();
         new Scrollbar({ element: el, axis: 'both' });
-        expect(el.querySelectorAll('.c--scrollbar-a__overlay[data-scrollbar-axis="y"]').length).toBe(1);
-        expect(el.querySelectorAll('.c--scrollbar-a__overlay[data-scrollbar-axis="x"]').length).toBe(1);
+        expect(el.querySelectorAll('.scrollbar__wrapper--y').length).toBe(1);
+        expect(el.querySelectorAll('.scrollbar__wrapper--x').length).toBe(1);
         const only = make();
         new Scrollbar({ element: only, axis: 'y' });
-        expect(only.querySelector('.c--scrollbar-a__overlay[data-scrollbar-axis="x"]')).toBeNull();
-        expect(only.querySelector('.c--scrollbar-a__overlay__item').getAttribute('aria-hidden')).toBe('true');
+        expect(only.querySelector('.scrollbar__wrapper--x')).toBeNull();
+        expect(only.querySelector('.scrollbar__item').getAttribute('aria-hidden')).toBe('true');
     });
     it('sizes the thumb', () => {
         const el = make();
         new Scrollbar({ element: el });
-        expect(el.querySelector('.c--scrollbar-a__overlay[data-scrollbar-axis="y"] .c--scrollbar-a__overlay__item').style.height).toBe('40px');
+        expect(el.querySelector('.scrollbar__wrapper--y .scrollbar__item').style.height).toBe('40px');
     });
     it('moves the thumb on scroll', () => {
         const el = make();
         new Scrollbar({ element: el });
-        const sc = el.querySelector('.c--scrollbar-a__content');
+        const sc = el.querySelector('.scrollbar__content');
         sc.scrollTop = 400;
         sc.dispatchEvent(new Event('scroll'));
-        expect(el.querySelector('.c--scrollbar-a__overlay__item').style.transform).toBe('translateY(80px)');
+        expect(el.querySelector('.scrollbar__item').style.transform).toBe('translateY(80px)');
     });
     it('hides track without overflow', () => {
         const el = make({ clientHeight: 200, scrollHeight: 200 });
         new Scrollbar({ element: el });
-        expect(el.querySelector('.c--scrollbar-a__overlay[data-scrollbar-axis="y"]').hidden).toBe(true);
+        expect(el.querySelector('.scrollbar__wrapper--y').hidden).toBe(true);
     });
     it('no NaN with size 0', () => {
         const el = make({ clientHeight: 0, scrollHeight: 0, clientWidth: 0, scrollWidth: 0 });
@@ -51,27 +51,27 @@ describe('native mode', () => {
     it('throws on bad element and missing content', () => {
         expect(() => new Scrollbar({ element: '#nope' })).toThrow('Scrollbar: element not found');
         document.body.innerHTML = '<div id="b"></div>';
-        expect(() => new Scrollbar({ element: '#b' })).toThrow('Scrollbar: missing .c--scrollbar-a__content');
+        expect(() => new Scrollbar({ element: '#b' })).toThrow('Scrollbar: missing .scrollbar__content');
     });
     it('second instance replaces the first', () => {
         const el = make();
         new Scrollbar({ element: el, axis: 'both' });
         new Scrollbar({ element: el, axis: 'both' });
-        expect(el.querySelectorAll('.c--scrollbar-a__overlay[data-scrollbar-axis="y"]').length).toBe(1);
-        expect(el.querySelectorAll('.c--scrollbar-a__overlay[data-scrollbar-axis="x"]').length).toBe(1);
+        expect(el.querySelectorAll('.scrollbar__wrapper--y').length).toBe(1);
+        expect(el.querySelectorAll('.scrollbar__wrapper--x').length).toBe(1);
     });
     it('destroy is idempotent and cleans up', () => {
         const el = make();
         const sb = new Scrollbar({ element: el, axis: 'both' });
         sb.destroy();
         expect(() => sb.destroy()).not.toThrow();
-        expect(el.querySelectorAll('[data-scrollbar-axis]').length).toBe(0);
+        expect(el.querySelectorAll('.scrollbar__wrapper').length).toBe(0);
     });
     it('update merges options', () => {
         const el = make();
         const sb = new Scrollbar({ element: el });
         sb.update({ minThumbSize: 60 });
-        expect(el.querySelector('.c--scrollbar-a__overlay__item').style.height).toBe('60px');
+        expect(el.querySelector('.scrollbar__item').style.height).toBe('60px');
     });
     it('injects base style once', () => {
         new Scrollbar({ element: make() });
@@ -81,8 +81,8 @@ describe('native mode', () => {
     it('update({ axis }) rebuilds tracks', () => {
         const el = make();
         const sb = new Scrollbar({ element: el, axis: 'y' });
-        const count = (a) => el.querySelectorAll(`.c--scrollbar-a__overlay[data-scrollbar-axis="${a}"]`).length;
-        const thumbs = (a) => el.querySelectorAll(`.c--scrollbar-a__overlay[data-scrollbar-axis="${a}"] .c--scrollbar-a__overlay__item`).length;
+        const count = (a) => el.querySelectorAll(`.scrollbar__wrapper--${a}`).length;
+        const thumbs = (a) => el.querySelectorAll(`.scrollbar__wrapper--${a} .scrollbar__item`).length;
         sb.update({ axis: 'both' });
         expect([count('y'), count('x'), thumbs('y'), thumbs('x')]).toEqual([1, 1, 1, 1]);
         sb.update({ axis: 'both' });
@@ -91,17 +91,16 @@ describe('native mode', () => {
         sb.update({ axis: 'y' });
         sb.update({ axis: 'y' });
         expect([count('y'), count('x')]).toEqual([1, 0]);
-        expect(el.querySelector('.c--scrollbar-a__overlay__item').style.height).toBe('40px');
+        expect(el.querySelector('.scrollbar__item').style.height).toBe('40px');
         expect(el.innerHTML).not.toContain('NaN');
     });
-    it('base style makes content functional and is keyed per baseClass', () => {
+    it('base style makes content functional and is injected once, keyed on the fixed marker', () => {
         new Scrollbar({ element: make() });
-        const css = document.head.querySelector('style[data-scrollbar-layout="c--scrollbar-a"]').textContent;
-        expect(css).toMatch(/:where\(\.c--scrollbar-a__content\)\{[^}]*overflow:auto/);
-        document.body.innerHTML = '<div id="c" class="x"><div class="x__content"></div></div>';
-        new Scrollbar({ element: '#c', baseClass: 'x' });
-        expect(document.head.querySelectorAll('style[data-scrollbar-base]').length).toBe(2);
-        expect(document.head.querySelector('style[data-scrollbar-base="x"]').textContent).toContain('.x__content');
+        const css = document.head.querySelector('style[data-scrollbar-layout="scrollbar"]').textContent;
+        expect(css).toMatch(/:where\(\.scrollbar__content\)\{[^}]*overflow:auto/);
+        new Scrollbar({ element: make() });
+        expect(document.head.querySelectorAll('style[data-scrollbar-base="scrollbar"]').length).toBe(1);
+        expect(document.head.querySelector('style[data-scrollbar-base]').textContent).toContain('.scrollbar__content');
     });
     it('explicit undefined options do not override defaults', () => {
         const sb = new Scrollbar({ element: make(), axis: undefined, minThumbSize: undefined });
@@ -113,8 +112,8 @@ describe('native mode', () => {
     it('invalid axis falls back to y', () => {
         const el = make();
         new Scrollbar({ element: el, axis: 'z' });
-        expect(el.querySelectorAll('.c--scrollbar-a__overlay[data-scrollbar-axis="y"]').length).toBe(1);
-        expect(el.querySelectorAll('.c--scrollbar-a__overlay[data-scrollbar-axis="x"]').length).toBe(0);
+        expect(el.querySelectorAll('.scrollbar__wrapper--y').length).toBe(1);
+        expect(el.querySelectorAll('.scrollbar__wrapper--x').length).toBe(0);
     });
     describe('listener release', () => {
         let observers;
@@ -131,7 +130,7 @@ describe('native mode', () => {
         it('releases scroll listener and observer on destroy', () => {
             const el = make();
             const sb = new Scrollbar({ element: el });
-            const sc = el.querySelector('.c--scrollbar-a__content');
+            const sc = el.querySelector('.scrollbar__content');
             const spy = vi.spyOn(sb, '_render');
             sb.destroy();
             sc.dispatchEvent(new Event('scroll'));
@@ -143,7 +142,7 @@ describe('native mode', () => {
             const first = new Scrollbar({ element: el });
             const spy = vi.spyOn(first, '_render');
             new Scrollbar({ element: el });
-            el.querySelector('.c--scrollbar-a__content').dispatchEvent(new Event('scroll'));
+            el.querySelector('.scrollbar__content').dispatchEvent(new Event('scroll'));
             expect(spy).not.toHaveBeenCalled();
             expect(observers[0].disconnected).toBe(true);
             expect(observers[1].disconnected).toBe(false);

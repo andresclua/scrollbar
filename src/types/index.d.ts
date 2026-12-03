@@ -16,8 +16,8 @@ export interface ScrollbarOptions {
     mode?: 'native' | 'css' | 'simulated';
     /** Scroll axis to decorate. Default 'y'. */
     axis?: 'y' | 'x' | 'both';
-    /** Visual variant (needs style.css). Default 'pill'. */
-    style?: 'pill' | 'thin' | 'rail';
+    /** Visual variant, applied as a scrollbar--secondary / scrollbar--tertiary modifier (needs style.css); 'primary' adds none. Default 'primary'. */
+    style?: 'primary' | 'secondary' | 'tertiary';
     /** Fade the bar out when idle. Default false. */
     autoHide?: boolean;
     /** Milliseconds of inactivity before the bar hides. Default 800. */
@@ -34,12 +34,6 @@ export interface ScrollbarOptions {
     lerp?: number;
     /** Skip initialization on coarse-pointer (touch) devices. Default true. */
     disableTouch?: boolean;
-    /** Base BEM class of the container. Default 'c--scrollbar-a'. */
-    baseClass?: string;
-    /** Class added to the container while scrolling. Default 'c--scrollbar-a--is-active'. */
-    activeClass?: string;
-    /** Class added to the container while dragging the thumb. Default 'c--scrollbar-a--second'. */
-    draggingClass?: string;
     /** Called after initialization. */
     onInit?: ((el: HTMLElement) => void) | null;
     /** Called on every scroll with the position and progress. */

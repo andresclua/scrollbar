@@ -6,9 +6,9 @@ import { specificity, cmp } from './helpers-css.js';
 let restore;
 const make = (layout = { clientHeight: 200, scrollHeight: 1000, clientWidth: 200, scrollWidth: 1000 }) => {
     document.body.innerHTML =
-        '<div id="a" class="c--scrollbar-a"><div class="c--scrollbar-a__content"></div></div>';
+        '<div id="a" class="scrollbar"><div class="scrollbar__content"></div></div>';
     const el = document.getElementById('a');
-    mockLayout(el.querySelector('.c--scrollbar-a__content'), layout);
+    mockLayout(el.querySelector('.scrollbar__content'), layout);
     return el;
 };
 const baseCss = () => document.head.querySelector('style[data-scrollbar-base]').textContent;
@@ -19,8 +19,10 @@ afterEach(() => { restore(); document.head.innerHTML = ''; document.body.innerHT
 describe('style hooks', () => {
     it('exposes style, autoHide and CSS variables on the container', () => {
         const el = make();
-        new Scrollbar({ element: el, style: 'rail', autoHide: true, width: 12, thumbColor: '#f00', trackColor: '#00f' });
-        expect(el.dataset.scrollbarStyle).toBe('rail');
+        new Scrollbar({ element: el, style: 'tertiary', autoHide: true, width: 12, thumbColor: '#f00', trackColor: '#00f' });
+        expect(el.hasAttribute('data-scrollbar-init')).toBe(true);
+        expect(el.classList.contains('scrollbar--tertiary')).toBe(true);
+        expect(el.classList.contains('scrollbar--secondary')).toBe(false);
         expect(el.dataset.scrollbarAutohide).toBe('true');
         expect(el.style.getPropertyValue('--scrollbar-width')).toBe('12px');
         expect(el.style.getPropertyValue('--scrollbar-thumb')).toBe('#f00');
@@ -32,18 +34,21 @@ describe('style hooks', () => {
         expect(el.style.getPropertyValue('--scrollbar-thumb')).toBe('');
         expect(el.style.getPropertyValue('--scrollbar-track')).toBe('');
         expect(el.hasAttribute('data-scrollbar-autohide')).toBe(false);
-        expect(el.dataset.scrollbarStyle).toBe('pill');
+        expect(el.hasAttribute('data-scrollbar-init')).toBe(true);
+        expect(el.classList.contains('scrollbar--secondary') || el.classList.contains('scrollbar--tertiary')).toBe(false);
     });
     it('cleans hooks on destroy and refreshes them on update', () => {
         const el = make();
         const sb = new Scrollbar({ element: el, thumbColor: '#f00' });
-        sb.update({ thumbColor: null, width: 4, style: 'thin' });
+        sb.update({ thumbColor: null, width: 4, style: 'secondary' });
         expect(el.style.getPropertyValue('--scrollbar-thumb')).toBe('');
         expect(el.style.getPropertyValue('--scrollbar-width')).toBe('4px');
-        expect(el.dataset.scrollbarStyle).toBe('thin');
+        expect(el.classList.contains('scrollbar--secondary')).toBe(true);
         sb.destroy();
         expect(el.style.getPropertyValue('--scrollbar-width')).toBe('');
-        expect(el.hasAttribute('data-scrollbar-style')).toBe(false);
+        expect(el.hasAttribute('data-scrollbar-init')).toBe(false);
+        expect(el.classList.contains('scrollbar--secondary')).toBe(false);
+        expect(el.classList.contains('scrollbar')).toBe(true);
     });
     it('also exposes them in css mode', () => {
         const el = make();
@@ -56,73 +61,56 @@ describe('style hooks', () => {
     });
 });
 
-describe('injected base style cascade (overlay selectors carry the axis attribute)', () => {
+describe('injected base style cascade (the library owns .scrollbar__wrapper)', () => {
     // Rules of the injected sheet as [selector, body] pairs.
     const rules = () => [...baseCss().matchAll(/([^{}]+)\{([^{}]*)\}/g)].map((m) => [m[1], m[2]]);
     const find = (sel, prop) => rules().find(([s, b]) => s === sel && b.includes(prop));
-    const O = '.c--scrollbar-a__overlay';
-    it('positions overlays by axis attribute and the corner inset outranks the plain axis rule', () => {
+    const O = '.scrollbar__wrapper';
+    it('positions wrappers by axis modifier and the corner inset outranks the plain axis rule', () => {
         new Scrollbar({ element: make() });
-        const y = find(`${O}[data-scrollbar-axis='y']`, 'top:0');
-        const x = find(`${O}[data-scrollbar-axis='x']`, 'left:0');
-        expect(y && x).toBeTruthy();
+        expect(find(`${O}--y`, 'top:0') && find(`${O}--x`, 'left:0')).toBeTruthy();
         ['y', 'x'].forEach((a) => {
-            const plain = `${O}[data-scrollbar-axis='${a}']`;
+            const plain = `${O}--${a}`;
             const inset = `[data-scrollbar-both]>${plain}`;
             expect(find(inset, 'calc('), a).toBeTruthy();
             expect(cmp(specificity(inset), specificity(plain)), a).toBeGreaterThan(0);
         });
     });
-    // The plain position rules are tied to the axis attribute with :where(): same specificity as before, but they only
-    // match the library's own overlays and items.
-    const ABS = `${O}:where([data-scrollbar-axis])`;
-    const ITEM = `:where(${O}[data-scrollbar-axis])>${O}__item`;
-    it('the page rule (position:fixed) outranks the base absolute position, which keeps its (0,1,0) specificity', () => {
+    it('the page rule (position:fixed) follows the base absolute position in source order, both at (0,1,0)', () => {
         new Scrollbar({ element: make() });
-        expect(specificity(ABS)).toEqual(specificity(O));
-        expect(specificity(ABS)).toEqual([0, 1, 0]);
-        expect(cmp(specificity(`${O}[data-scrollbar-page]`), specificity(ABS))).toBeGreaterThan(0);
-        expect(find(`${O}[data-scrollbar-page]`, 'position:fixed')).toBeTruthy();
-        expect(find(ABS, 'position:absolute')).toBeTruthy();
+        expect(specificity(O)).toEqual([0, 1, 0]);
+        expect(specificity(`${O}--page`)).toEqual([0, 1, 0]);
+        expect(find(O, 'position:absolute')).toBeTruthy();
+        expect(find(`${O}--page`, 'position:fixed')).toBeTruthy();
+        const css = baseCss();
+        expect(css.indexOf(`${O}--page{`)).toBeGreaterThan(css.indexOf(`${O}{position:absolute`));
     });
     it('the item is positioned and sized per axis, with touch-action none on the item only', () => {
         new Scrollbar({ element: make() });
-        expect(specificity(ITEM)).toEqual([0, 1, 0]);
+        const ITEM = `${O}>.scrollbar__item`;
         expect(find(ITEM, 'touch-action:none')).toBeTruthy();
         expect(find(ITEM, 'position:absolute;top:0;left:0')).toBeTruthy();
-        expect(find(`${O}[data-scrollbar-axis='y'] ${O}__item`, 'width:100%')).toBeTruthy();
-        expect(find(`${O}[data-scrollbar-axis='x'] ${O}__item`, 'height:100%')).toBeTruthy();
+        expect(find(`${O}--y .scrollbar__item`, 'width:100%')).toBeTruthy();
+        expect(find(`${O}--x .scrollbar__item`, 'height:100%')).toBeTruthy();
         expect(baseCss().match(/touch-action/g)).toHaveLength(1);
     });
-    it('does not position a project __overlay (or its __overlay__item) that has no axis attribute; library ones are matched', () => {
-        const host = make();
-        new Scrollbar({ element: host, axis: 'both' });
-        const positioning = rules().filter(([, b]) => /position:(absolute|fixed)/.test(b)).map(([s]) => s);
-        expect(positioning.length).toBeGreaterThanOrEqual(3);
+    it('no injected rule matches a bare project .scrollbar (only the :where() layout may)', () => {
+        new Scrollbar({ element: make(), axis: 'both' });
         const own = document.createElement('div');
-        own.className = 'c--scrollbar-a__overlay';
-        const ownItem = document.createElement('div');
-        ownItem.className = 'c--scrollbar-a__overlay__item';
-        own.append(ownItem);
+        own.className = 'scrollbar';
         document.body.append(own);
-        for (const sel of positioning) {
-            expect(own.matches(sel), `project overlay matched by ${sel}`).toBe(false);
-            expect(ownItem.matches(sel), `project item matched by ${sel}`).toBe(false);
-        }
-        const mine = [...host.querySelectorAll(':scope > .c--scrollbar-a__overlay')];
-        expect(mine).toHaveLength(2);
-        for (const o of mine) {
-            expect(positioning.some((s) => o.matches(s)), 'library overlay is positioned').toBe(true);
-            expect(positioning.some((s) => o.firstElementChild.matches(s)), 'library item is positioned').toBe(true);
+        for (const [sel] of rules()) {
+            expect(own.matches(sel), `bare .scrollbar matched by ${sel}`).toBe(false);
         }
         own.remove();
     });
-    it('page overlays match both the absolute and the fixed rule, the fixed one outranking', () => {
+    it('page wrappers match the absolute and the fixed rule, the fixed one coming later', () => {
         const page = mockPage();
         document.body.innerHTML = '';
         const sb = new Scrollbar({ element: document.body, axis: 'y' });
-        const o = document.body.querySelector(':scope > .c--scrollbar-a__overlay[data-scrollbar-page]');
-        expect(o.matches(ABS) && o.matches(`${O}[data-scrollbar-page]`)).toBe(true);
+        const o = document.body.querySelector(`:scope > ${O}--page`);
+        expect(o.classList.contains('scrollbar__wrapper--y')).toBe(true);
+        expect(o.matches(O) && o.matches(`${O}--page`)).toBe(true);
         sb.destroy();
         page.restore();
     });
@@ -139,7 +127,7 @@ describe('corner-free tracks', () => {
         const el = make({ clientHeight: 200, scrollHeight: 1000, clientWidth: 200, scrollWidth: 200 });
         const sb = new Scrollbar({ element: el, axis: 'both' });
         expect(el.hasAttribute('data-scrollbar-both')).toBe(false);
-        mockLayout(el.querySelector('.c--scrollbar-a__content'), { clientHeight: 200, scrollHeight: 1000, clientWidth: 200, scrollWidth: 900 });
+        mockLayout(el.querySelector('.scrollbar__content'), { clientHeight: 200, scrollHeight: 1000, clientWidth: 200, scrollWidth: 900 });
         sb.update();
         expect(el.getAttribute('data-scrollbar-both')).toBe('true');
         sb.destroy();
@@ -178,10 +166,10 @@ describe('thumb geometry vs corner inset', () => {
         restore();
         restore = mockTrackLength(inset);
         const el = make({ clientHeight: 200, scrollHeight: 1000, clientWidth: 200, scrollWidth: 1000 });
-        const content = el.querySelector('.c--scrollbar-a__content');
+        const content = el.querySelector('.scrollbar__content');
         Object.defineProperty(content, 'scrollTop', { configurable: true, writable: true, value: 800 });
         const sb = new Scrollbar({ element: el, axis: 'both' });
-        const thumb = () => el.querySelector('.c--scrollbar-a__overlay[data-scrollbar-axis="y"] .c--scrollbar-a__overlay__item');
+        const thumb = () => el.querySelector('.scrollbar__wrapper--y .scrollbar__item');
         const fit = (len) => {
             const ts = parseFloat(thumb().style.height);
             const off = parseFloat(/translateY\(([-\d.]+)px\)/.exec(thumb().style.transform)[1]);

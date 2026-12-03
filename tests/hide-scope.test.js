@@ -4,13 +4,13 @@ import { mockLayout, mockTrackLength } from './helpers.js';
 
 // The selector of the injected rule that hides the native bar (scrollbar-width:none).
 const hideSelector = () => {
-    const css = document.head.querySelector('style[data-scrollbar-base="c--scrollbar-a"]').textContent;
+    const css = document.head.querySelector('style[data-scrollbar-base="scrollbar"]').textContent;
     return /(?:^|\})([^{}]+)\{scrollbar-width:none\}/.exec(css)[1];
 };
 const hidden = (content) => content.matches(hideSelector());
 const panel = (id, inner = '') =>
-    `<div id="${id}" class="c--scrollbar-a"><div class="c--scrollbar-a__content">${inner}</div></div>`;
-const content = (id) => document.querySelector(`#${id} > .c--scrollbar-a__content`);
+    `<div id="${id}" class="scrollbar"><div class="scrollbar__content">${inner}</div></div>`;
+const content = (id) => document.querySelector(`#${id} > .scrollbar__content`);
 const init = (id, o = {}) => {
     mockLayout(content(id), { clientHeight: 200, scrollHeight: 1000 });
     return new Scrollbar({ element: `#${id}`, ...o });
@@ -53,6 +53,25 @@ describe('native bar hiding scope', () => {
         inner.destroy();
         expect(hidden(content('inner'))).toBe(false);
         expect(hidden(content('outer'))).toBe(true);
+    });
+    it('an inert touch instance keeps the native bar and is not marked', () => {
+        document.body.innerHTML = panel('a') + panel('b');
+        init('b');
+        window.matchMedia = () => ({ matches: true });
+        try {
+            init('a');
+        } finally {
+            delete window.matchMedia;
+        }
+        expect(document.getElementById('a').hasAttribute('data-scrollbar-init')).toBe(false);
+        expect(hidden(content('a'))).toBe(false);
+    });
+    it('the hide rule is keyed on data-scrollbar-init', () => {
+        document.body.innerHTML = panel('a');
+        init('a');
+        expect(hideSelector()).toContain('.scrollbar[data-scrollbar-init]');
+        document.getElementById('a').removeAttribute('data-scrollbar-init');
+        expect(hidden(content('a'))).toBe(false);
     });
     it('the webkit rule uses the same scope', () => {
         document.body.innerHTML = panel('a');

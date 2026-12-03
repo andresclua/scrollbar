@@ -4,13 +4,13 @@ import { mockLayout } from './helpers.js';
 
 const make = () => {
     document.body.innerHTML =
-        '<div id="a" class="c--scrollbar-a"><div class="c--scrollbar-a__content"></div></div>';
+        '<div id="a" class="scrollbar"><div class="scrollbar__content"></div></div>';
     const el = document.getElementById('a');
-    const sc = el.querySelector('.c--scrollbar-a__content');
+    const sc = el.querySelector('.scrollbar__content');
     mockLayout(sc, { clientHeight: 200, scrollHeight: 1000 });
     return { el, sc };
 };
-const tracks = (el) => el.querySelectorAll('[data-scrollbar-axis]').length;
+const tracks = (el) => el.querySelectorAll('.scrollbar__wrapper').length;
 
 afterEach(() => {
     document.head.innerHTML = '';
@@ -21,7 +21,7 @@ afterEach(() => {
 describe('css mode', () => {
     it('creates no tracks and applies scrollbar-width thin', () => {
         const { el, sc } = make();
-        const sb = new Scrollbar({ element: el, mode: 'css', style: 'thin' });
+        const sb = new Scrollbar({ element: el, mode: 'css', style: 'secondary' });
         expect(tracks(el)).toBe(0);
         expect(sc.style.scrollbarWidth).toBe('thin');
         expect(sb.active).toBe(true);

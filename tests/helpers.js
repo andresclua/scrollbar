@@ -10,7 +10,7 @@ export const mockLayout = (el, { clientHeight = 0, scrollHeight = 0, clientWidth
     define(el, 'scrollWidth', scrollWidth);
 };
 
-// Patches clientHeight/clientWidth for overlay elements (those with data-scrollbar-axis). `len` may be a number or a
+// Patches clientHeight/clientWidth for track elements (those with .scrollbar__wrapper). `len` may be a number or a
 // function (trackElement) => number. Returns a restore fn.
 export const mockTrackLength = (len) => {
     const proto = HTMLElement.prototype;
@@ -20,7 +20,7 @@ export const mockTrackLength = (len) => {
         Object.defineProperty(proto, p, {
             configurable: true,
             get() {
-                return this.hasAttribute?.('data-scrollbar-axis') ? (typeof len === 'function' ? len(this) : len) : saved[p] ? saved[p].get.call(this) : 0;
+                return this.classList?.contains('scrollbar__wrapper') ? (typeof len === 'function' ? len(this) : len) : saved[p] ? saved[p].get.call(this) : 0;
             },
         });
     });

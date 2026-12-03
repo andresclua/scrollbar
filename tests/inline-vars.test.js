@@ -4,7 +4,7 @@ import { mockLayout, mockPage, mockTrackLength } from './helpers.js';
 
 let restore;
 const make = (style) => {
-    document.body.innerHTML = `<div id="a" class="c--scrollbar-a" style="${style}"><div class="c--scrollbar-a__content"></div></div>`;
+    document.body.innerHTML = `<div id="a" class="scrollbar" style="${style}"><div class="scrollbar__content"></div></div>`;
     const el = document.getElementById('a');
     mockLayout(el.firstElementChild, { clientHeight: 200, scrollHeight: 1000 });
     return el;
@@ -50,7 +50,7 @@ describe("developer's inline CSS variables", () => {
         const el = make('--scrollbar-thumb:red');
         const sb = new Scrollbar({ element: el });
         el.style.setProperty('--scrollbar-thumb', 'orange');
-        sb.update({ style: 'thin' });
+        sb.update({ style: 'secondary' });
         sb.destroy();
         expect(v(el, '--scrollbar-thumb')).toBe('orange');
     });

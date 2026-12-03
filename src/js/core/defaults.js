@@ -1,7 +1,7 @@
 export default {
     mode: 'native',
     axis: 'y',
-    style: 'pill',
+    style: 'primary',
     autoHide: false,
     autoHideDelay: 800,
     width: 8,
@@ -10,9 +10,6 @@ export default {
     trackColor: null,
     lerp: 0.1,
     disableTouch: true,
-    baseClass: 'c--scrollbar-a',
-    activeClass: 'c--scrollbar-a--is-active',
-    draggingClass: 'c--scrollbar-a--second',
     onInit: null,
     onScroll: null,
     onDestroy: null,

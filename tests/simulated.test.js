@@ -13,9 +13,9 @@ const flush = (n = 500) => {
 
 const make = (layout = {}) => {
     document.body.innerHTML =
-        '<div id="a" class="c--scrollbar-a"><div class="c--scrollbar-a__content"></div></div>';
+        '<div id="a" class="scrollbar"><div class="scrollbar__content"></div></div>';
     const el = document.getElementById('a');
-    const sc = el.querySelector('.c--scrollbar-a__content');
+    const sc = el.querySelector('.scrollbar__content');
     mockLayout(sc, { clientHeight: 200, scrollHeight: 1000, clientWidth: 100, scrollWidth: 500, ...layout });
     const pos = { top: 0, left: 0 };
     Object.defineProperty(sc, 'scrollTop', { configurable: true, get: () => pos.top, set: (v) => { pos.top = v; } });
@@ -28,7 +28,7 @@ const wheel = (sc, init) => {
     sc.dispatchEvent(e);
     return spy;
 };
-const tracks = (el) => el.querySelectorAll('[data-scrollbar-axis]').length;
+const tracks = (el) => el.querySelectorAll('.scrollbar__wrapper').length;
 
 beforeEach(() => {
     queue = new Map();
@@ -257,7 +257,7 @@ describe('animation robustness', () => {
         new Scrollbar({ element: el, mode: 'simulated' });
         wheel(sc, { deltaY: 500 });
         flush(2);
-        el.querySelector('.c--scrollbar-a__overlay__item').dispatchEvent(new Event('pointerdown', { cancelable: true }));
+        el.querySelector('.scrollbar__item').dispatchEvent(new Event('pointerdown', { cancelable: true }));
         expect(queue.size).toBe(0);
         const at = pos.top;
         flush();
@@ -338,7 +338,7 @@ describe('container writes bypass scroll-behavior: smooth', () => {
         const restoreTrack = mockTrackLength(200);
         const { el, sc, pos } = withScrollTo();
         new Scrollbar({ element: el });
-        el.querySelector('.c--scrollbar-a__overlay__item').dispatchEvent(new MouseEvent('pointerdown', { clientY: 0, bubbles: true }));
+        el.querySelector('.scrollbar__item').dispatchEvent(new MouseEvent('pointerdown', { clientY: 0, bubbles: true }));
         document.dispatchEvent(new MouseEvent('pointermove', { clientY: 80, buttons: 1, bubbles: true }));
         document.dispatchEvent(new MouseEvent('pointerup', { bubbles: true }));
         expect(sc.scrollTo).toHaveBeenCalledWith({ top: 400, behavior: 'instant' });
