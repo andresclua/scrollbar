@@ -49,8 +49,8 @@ afterAll(() => {
 });
 
 describe('packed package', () => {
-    it('is version 2.0.0', () => {
-        expect(pkgJson.version).toBe('2.0.0');
+    it('is version 3.0.0', () => {
+        expect(pkgJson.version).toBe('3.0.0');
     });
 
     it('contains the build, the partial, the skill and the project files', () => {
