@@ -5,15 +5,15 @@ import { COLUMNS, ledgerRows, formatCell } from './support/ledger.js';
 const CODE = `import Scrollbar from '@andresclua/scrollbar';
 import '@andresclua/scrollbar/style.css';
 
-// <div class="ledger c--scrollbar-a">
-//   <div class="c--scrollbar-a__content" tabindex="0" role="region" aria-labelledby="ledger-title">
+// <div class="ledger scrollbar">
+//   <div class="scrollbar__content" tabindex="0" role="region" aria-labelledby="ledger-title">
 //     <table>
 //       <thead><tr><th scope="col">Container</th><th scope="col">Vessel</th>…</tr></thead>
 //       <tbody><tr><th scope="row">CALU 482193 7</th><td>Nordic Wren</td>…</tr></tbody>
 //     </table>
 //   </div>
 // </div>
-new Scrollbar({ element: '.ledger', axis: 'both', style: 'rail' });
+new Scrollbar({ element: '.ledger', axis: 'both', style: 'tertiary' });
 
 /* ledger.css: sticky works because __content is the scrolling box. */
 .ledger thead th { position: sticky; top: 0; z-index: 2; }
@@ -22,8 +22,8 @@ new Scrollbar({ element: '.ledger', axis: 'both', style: 'rail' });
 .ledger td { font-variant-numeric: tabular-nums; }
 
 /* Start each track just past the sticky header (44px) and column (168px). */
-.ledger > .c--scrollbar-a__overlay[data-scrollbar-axis='y'] { top: 48px; right: 3px; }
-.ledger > .c--scrollbar-a__overlay[data-scrollbar-axis='x'] { left: 172px; bottom: 3px; }`;
+.ledger > .scrollbar__wrapper--y { top: 48px; right: 3px; }
+.ledger > .scrollbar__wrapper--x { left: 172px; bottom: 3px; }`;
 
 const STATUS_TONE = { Cleared: 'ok', 'In transit': 'move', Inspection: 'check', Held: 'stop' };
 
@@ -54,8 +54,8 @@ function markup(rows, ids) {
                     <div><dt title="Held or under inspection">Flagged</dt><dd>${held}</dd></div>
                 </dl>
             </header>
-            <div class="c--scrollbar-a c--table-x__scroller">
-                <div class="c--scrollbar-a__content c--table-x__content" tabindex="0" role="region" aria-labelledby="${ids.title}" aria-describedby="${ids.hint}">
+            <div class="scrollbar c--table-x__scroller">
+                <div class="scrollbar__content c--table-x__content" tabindex="0" role="region" aria-labelledby="${ids.title}" aria-describedby="${ids.hint}">
                     <div class="c--table-x__pad">
                         <table class="c--table-x__table">
                             <caption class="u--visually-hidden">Container ledger, week 48: ${rows.length} containers by vessel, route, cargo, value and customs status.</caption>
@@ -75,13 +75,13 @@ defineExample({
     title: 'Table with sticky header',
     description:
         'Sixty containers across twelve columns. The header row and the container column are position: sticky inside the scrolling __content, so they hold while the body moves under them. Two rail tracks, each starting where the sticky edge ends, with a gap where they would meet.',
-    options: ["axis: 'both'", "style: 'rail'", 'position: sticky', '<th scope>'],
+    options: ["axis: 'both'", "style: 'tertiary'", 'position: sticky', '<th scope>'],
     code: CODE,
     mount(root) {
         root.classList.add('c--table-x');
         root.innerHTML = markup(ledgerRows(48, 60), { title: 'table-x-title', hint: 'table-x-hint' });
         const scroller = root.querySelector('.c--table-x__scroller');
-        const scrollbar = new Scrollbar({ element: scroller, axis: 'both', style: 'rail' });
+        const scrollbar = new Scrollbar({ element: scroller, axis: 'both', style: 'tertiary' });
 
         let done = false;
         return () => {

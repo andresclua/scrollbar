@@ -7,15 +7,15 @@ const scrollbar = new Scrollbar({
   element: '.js--scroll', // or 'body' for page mode
   mode: 'native',         // 'native' | 'css' | 'simulated'
   axis: 'y',
-  style: 'thin',
+  style: 'secondary',
   autoHide: true,
   onScroll({ x, y, progressX, progressY }) {
     console.log(progressY);
   },
 });`;
 
-export const MARKUP = `<div class="js--scroll c--scrollbar-a" style="height: 320px">
-  <div class="c--scrollbar-a__content">
+export const MARKUP = `<div class="js--scroll scrollbar" style="height: 320px">
+  <div class="scrollbar__content">
     <!-- long content -->
   </div>
 </div>`;

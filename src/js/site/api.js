@@ -12,7 +12,7 @@ document.querySelectorAll('[data-snippet]').forEach((el) => {
   renderSnippet(el, SNIPPETS[el.dataset.snippet], { lang: el.dataset.lang || 'js' });
 });
 
-new Scrollbar({ element: 'body', mode: 'native', style: 'thin', autoHide: true });
+new Scrollbar({ element: 'body', mode: 'native', style: 'secondary', autoHide: true });
 mountPlayground(document.querySelector('[data-playground-mount]'));
 mountStylingPanel(document.querySelector('[data-styling-mount]'), stylingData);
 mountInstallGuide(document.querySelector('[data-install-mount]'), installGuide);

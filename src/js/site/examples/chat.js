@@ -6,8 +6,8 @@ import { PEOPLE, HISTORY, INCOMING } from './support/chat-script.js';
 const CODE = `import Scrollbar from '@andresclua/scrollbar';
 import '@andresclua/scrollbar/style.css';
 
-const thread = document.querySelector('.thread'); // .c--scrollbar-a
-const list = thread.querySelector('.c--scrollbar-a__content');
+const thread = document.querySelector('.thread'); // .scrollbar
+const list = thread.querySelector('.scrollbar__content');
 const jump = document.querySelector('.jump'); // <button hidden>
 const status = document.querySelector('.unread'); // role="status"
 let following = true;
@@ -20,7 +20,7 @@ const shouldStick = ({ progressY, remaining, tolerance }) =>
 
 const scrollbar = new Scrollbar({
   element: thread,
-  style: 'pill',
+  style: 'primary',
   autoHide: true,
   onScroll: ({ y, progressY }) => {
     const remaining = list.scrollHeight - list.clientHeight - y;
@@ -105,8 +105,8 @@ function markup(ids) {
             </header>
             <div class="c--chat-x__main">
             <div class="c--chat-x__body">
-                <div class="c--scrollbar-a c--chat-x__thread">
-                    <div class="c--scrollbar-a__content c--chat-x__content" tabindex="0" role="region" aria-labelledby="${ids.title}" aria-describedby="${ids.hint}">
+                <div class="scrollbar c--chat-x__thread">
+                    <div class="scrollbar__content c--chat-x__content" tabindex="0" role="region" aria-labelledby="${ids.title}" aria-describedby="${ids.hint}">
                         <p class="c--chat-x__day"><span>Today</span></p>
                         <ol class="c--chat-x__list" data-list></ol>
                     </div>
@@ -147,7 +147,7 @@ defineExample({
     title: 'Chat with auto-scroll',
     description:
         'A team thread where messages keep landing. At the bottom, each one eases into view with scrollTo({ y }, true). Scroll up to read and the thread stays put; a button counts what arrived and takes you back down. onScroll decides which of the two is happening.',
-    options: ["style: 'pill'", 'autoHide: true', 'onScroll', 'scrollTo({ y }, true)'],
+    options: ["style: 'primary'", 'autoHide: true', 'onScroll', 'scrollTo({ y }, true)'],
     code: CODE,
     mount(root) {
         root.classList.add('c--chat-x');
@@ -197,7 +197,7 @@ defineExample({
             if (atBottom && unread) setUnread(0);
         };
 
-        const scrollbar = new Scrollbar({ element: thread, style: 'pill', autoHide: true, onScroll: onPosition });
+        const scrollbar = new Scrollbar({ element: thread, style: 'primary', autoHide: true, onScroll: onPosition });
         // Inert on touch (no onScroll, no scrollTo): read the native scroll and scroll natively instead.
         const fallback = scrollbar.active ? null : () => onPosition({ y: content.scrollTop, progressY: 0 });
         if (fallback) content.addEventListener('scroll', fallback, { passive: true });

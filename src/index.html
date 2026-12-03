@@ -43,10 +43,10 @@
           <p class="c--chapter-a__category u--mono">02</p>
           <h2 class="c--chapter-a__title" id="axes-title">Both axes.</h2>
           <p class="c--chapter-a__content">Set <code>axis</code> to <code>'y'</code>, <code>'x'</code> or <code>'both'</code>. With both, the tracks leave the corner free. The strip below scrolls horizontally with its own thumb.</p>
-          <div class="c--strip-a c--scrollbar-a" id="strip" aria-label="Horizontal scroll demo" role="region">
-            <div class="c--strip-a__content c--scrollbar-a__content" tabindex="0">
+          <div class="c--strip-a scrollbar" id="strip" aria-label="Horizontal scroll demo" role="region">
+            <div class="c--strip-a__content scrollbar__content" tabindex="0">
               <div class="c--strip-a__list-item"><strong>One</strong><span>axis: 'x'</span></div>
-              <div class="c--strip-a__list-item"><strong>Two</strong><span>style: 'rail'</span></div>
+              <div class="c--strip-a__list-item"><strong>Two</strong><span>style: 'tertiary'</span></div>
               <div class="c--strip-a__list-item"><strong>Three</strong><span>mode: 'native'</span></div>
               <div class="c--strip-a__list-item"><strong>Four</strong><span>minThumbSize: 32</span></div>
               <div class="c--strip-a__list-item"><strong>Five</strong><span>width: 8</span></div>
@@ -59,7 +59,7 @@
           <p class="c--chapter-a__category u--mono">03</p>
           <h2 class="c--chapter-a__title" id="page-title">Replace the page scrollbar.</h2>
           <p class="c--chapter-a__content">Pass <code>element: 'body'</code> and the library listens to <code>window</code> and measures <code>document.scrollingElement</code>. The track is a fixed overlay on top of the page and does not reserve space. <code>destroy()</code> brings the system bar back.</p>
-          <p class="c--page-demo-a">You are looking at it: the system bar on this page is hidden, and the thumb at the right edge is this library in <code>simulated</code> mode with <code>style: 'thin'</code> and <code>autoHide: true</code>. On touch devices the page keeps its native overlay bars.</p>
+          <p class="c--page-demo-a">You are looking at it: the system bar on this page is hidden, and the thumb at the right edge is this library in <code>simulated</code> mode with <code>style: 'secondary'</code> and <code>autoHide: true</code>. On touch devices the page keeps its native overlay bars.</p>
         </section>
 
         <section class="c--chapter-a" id="ch-install" data-chapter="Install" aria-labelledby="install-title">

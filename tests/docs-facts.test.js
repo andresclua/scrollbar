@@ -1,108 +1,153 @@
 // @vitest-environment node
-// Pins the facts the 2.0.0 docs state about migration, specificity and baseClass, in every place that carries them.
-// Each fact was verified against the code (Sass compile and a real browser) before it was written; see the wave report.
+// Pins the facts the 3.0.0 docs state about specificity, the variant modifier, the --is-active meaning flip, the Terra
+// sibling class and the migration, in every place that carries them. Each fact was checked against the code (the
+// injected style text, the Sass compile and the class-names tests) before it was written.
 import { describe, it, expect } from 'vitest';
 import { readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
+import * as sass from 'sass';
+import { specificity } from './helpers-css.js';
 
 const ROOT = resolve(__dirname, '..');
 const read = (p) => readFileSync(resolve(ROOT, p), 'utf8');
 const readme = read('readme.md');
 const changelog = read('CHANGELOG.md');
-const entry = changelog.match(/^## \[2\.0\.0\][\s\S]*?(?=^## \[)/m)[0];
+const entry = changelog.match(/^## \[3\.0\.0\][\s\S]*?(?=^## \[)/m)?.[0] ?? '';
 const migration = read('skill/references/migration.md');
 const skillMd = read('skill/SKILL.md');
 const pitfalls = read('skill/references/pitfalls.md');
 const scssBlocks = read('skill/references/scss-blocks.md');
 const install = read('skill/references/install.md');
 const options = read('skill/references/options.md');
+const integration = read('skill/references/integration.md');
 const apiHtml = read('src/api.html');
 const flat = (s) => s.replace(/\s+/g, ' ');
+const section = (md, heading) => {
+    const i = md.indexOf(heading);
+    if (i < 0) return '';
+    const rest = md.slice(i + heading.length);
+    const next = rest.search(/^## /m);
+    return next < 0 ? rest : rest.slice(0, next);
+};
+const readmeMigration = section(readme, '## Migrating to 3.0');
 
-describe('I1: a custom draggingClass is NOT unaffected', () => {
-    const FACT = 'key on `<base>--second`';
-    it('readme, CHANGELOG and migration.md say the stylesheet and partial key on <base>--second and what to change', () => {
-        for (const [n, t] of [['readme.md', readme], ['CHANGELOG.md', entry], ['migration.md', migration]]) {
-            const f = flat(t);
-            expect(f, n).toContain(FACT);
-            expect(f, `${n} says to rename a passed <base>--is-dragging`).toMatch(/passed `<base>--is-dragging`[\s\S]{0,200}?must change it to `<base>--second`/i);
-            expect(f, `${n} offers keeping own dragging rules`).toMatch(/keep your own dragging rules/i);
-        }
-    });
-    it('the old claim is gone', () => {
-        for (const t of [readme, entry, migration]) {
-            expect(t).not.toMatch(/nothing changes for you/i);
-            expect(t).not.toMatch(/is not affected/i);
-            expect(t).not.toMatch(/nothing to do; if it styled/i);
-        }
-    });
-});
-
-describe('I2: the skill targets 2.x', () => {
-    it('every 1.1.0 in SKILL.md is the "partial and themes were added in 1.1.0" fact', () => {
-        for (const l of skillMd.split('\n').filter((x) => x.includes('1.1.0'))) expect(l, l.slice(0, 80)).toMatch(/added in 1\.1\.0/);
-    });
-    it('the unverified-proposal statement and its example name 2.x', () => {
-        expect(flat(skillMd)).toContain('the proposal follows the references for 2.0.0 and is unverified');
-        expect(flat(skillMd)).toMatch(/upgrade to 2\.x first/);
-    });
-    it('the worked example reads the installed version and states the 1.x branch', () => {
-        const ex = skillMd.slice(skillMd.indexOf('## Example: the shape of a proposal'));
-        expect(ex).toContain('already installed (2.0.0)');
-        expect(ex).toMatch(/Version check[^\n]*`node_modules\/@andresclua\/scrollbar\/package\.json`[^\n]*2\.0\.0/);
-        expect(ex).toMatch(/1\.x[^\n]*class names differ[^\n]*upgrade/i);
-    });
-});
-
-describe('I3: the attribute form ties, it does not always win', () => {
-    const S = "The attribute form (0,3,0) beats the base bar rules (0,2,0) but only ties with the thin, rail, theme and corner-inset rules (all (0,3,0)): load your rule after the library styles, or add the host attribute, for example `.my-list[data-scrollbar-style] > .c--scrollbar-a__overlay[data-scrollbar-axis='y']` (0,4,0).";
+describe('F1: the modifier form beats the base rules and ties with the rest', () => {
+    const S =
+        'The modifier form `.my-list > .scrollbar__wrapper--y` (0,2,0) beats the base bar rules (0,1,0) but only ties with the secondary, tertiary, theme and corner-inset rules (all (0,2,0)): load your rule after the library styles, or add the block class, for example `.my-list.scrollbar > .scrollbar__wrapper--y` (0,3,0).';
     const files = { 'readme.md': readme, 'CHANGELOG.md': entry, 'migration.md': migration, 'pitfalls.md': pitfalls, 'scss-blocks.md': scssBlocks, 'install.md': install };
     it('every file that gives the advice carries the one accurate sentence', () => {
         for (const [n, t] of Object.entries(files)) expect(flat(t), n).toContain(S);
     });
-    it('no file says the attribute form wins', () => {
-        for (const [n, t] of Object.entries({ ...files, 'api.html': apiHtml })) {
-            expect(flat(t), n).not.toMatch(/attribute form[^.]{0,40}\bwins?\b/i);
-            expect(flat(t), n).not.toMatch(/\(0,3,0\) wins/);
-        }
+    it('the numbers in the sentence are the real ones', () => {
+        expect(specificity('.my-list > .scrollbar__wrapper--y')).toEqual([0, 2, 0]);
+        expect(specificity('.my-list.scrollbar > .scrollbar__wrapper--y')).toEqual([0, 3, 0]);
+        const css = sass.compile(resolve(ROOT, 'src/scss/style.scss')).css + sass.compileString("@use 'index' as sb; @include sb.themes;", { loadPaths: [resolve(ROOT, 'scss')] }).css;
+        const sel = (s) => css.includes(s) && specificity(s);
+        expect(sel('.scrollbar__wrapper--y')).toEqual([0, 1, 0]); // base
+        expect(sel('.scrollbar--secondary > .scrollbar__wrapper--y')).toEqual([0, 2, 0]);
+        expect(sel('.scrollbar--tertiary > .scrollbar__wrapper--y')).toEqual([0, 2, 0]);
+        expect(sel("[data-scrollbar-theme=neon] .scrollbar__wrapper--y")).toEqual([0, 2, 0]);
+        expect(specificity('[data-scrollbar-both]>.scrollbar__wrapper--y')).toEqual([0, 2, 0]); // injected corner inset
     });
-    it('api.html does not call the plain class "too weak" without the tie caveat', () => {
-        expect(flat(apiHtml)).toContain('only ties with the thin, rail, theme and corner-inset rules');
+    it('no file still gives the 2.0 numbers or the attribute form as the advice', () => {
+        for (const [n, t] of Object.entries({ 'pitfalls.md': pitfalls, 'scss-blocks.md': scssBlocks, 'install.md': install, 'api.html': apiHtml, 'options.md': options })) {
+            expect(flat(t), n).not.toContain('(0,4,0)');
+            expect(flat(t), n).not.toMatch(/attribute form/i);
+        }
+        expect(flat(readme.replace(readmeMigration, ''))).not.toMatch(/attribute form/i);
     });
 });
 
-describe('I4: baseClass needs a dedicated block', () => {
-    const NOTE = 'dedicated block';
-    it('readme, SKILL.md, pitfalls.md, options.md and install.md say so, and mention the --second strip on drag end', () => {
-        for (const [n, t] of Object.entries({ 'readme.md': readme, 'SKILL.md': skillMd, 'pitfalls.md': pitfalls, 'options.md': options, 'install.md': install })) {
-            const f = flat(t);
-            expect(f, n).toContain(NOTE);
-            expect(f, n).toMatch(/already (?:has|have|uses?)[^.]*`__overlay`/);
-            expect(f, n).toMatch(/`--second`[^.]*(?:removed|strip)[^.]*drag/i);
+describe('F2: the --is-active meaning flip is stated plainly', () => {
+    const W =
+        '`--is-active` changed meaning: `c--scrollbar-a--is-active` was the scrolling state, `scrollbar--is-active` is the dragging state (scrolling is now `scrollbar--is-scrolling`).';
+    it('readme, CHANGELOG and migration.md carry the warning', () => {
+        for (const [n, t] of [['readme.md', readmeMigration], ['CHANGELOG.md', entry], ['migration.md', migration]]) expect(flat(t), n).toContain(W);
+    });
+    it('SKILL.md warns about it in the version check', () => {
+        expect(flat(skillMd)).toMatch(/`--is-active` changed meaning/);
+    });
+    it('no doc outside the migration notes uses --is-active for scrolling', () => {
+        const docs = { 'readme.md': readme.replace(readmeMigration, ''), 'options.md': options, 'pitfalls.md': pitfalls, 'integration.md': integration, 'install.md': install, 'api.html': apiHtml };
+        for (const [n, t] of Object.entries(docs)) {
+            for (const m of flat(t).matchAll(/`'?[\w-]*--is-active'?`[^`;]{0,60}/g)) expect(m[0], `${n}: ${m[0]}`).not.toMatch(/while scrolling|scrolling state|added while scroll|while you scroll/i);
         }
     });
 });
 
-describe('included minors', () => {
-    it('migration.md 1.x example uses a child combinator', () => {
-        expect(migration).toContain('> .c--scrollbar-a__track--y { top: 48px; }');
-        expect(migration).not.toContain('&.c--scrollbar-a__track--y');
+describe('F3: the style option owns the variant modifier', () => {
+    const V =
+        'The `style` option owns the variant modifier: a `scrollbar--secondary` or `scrollbar--tertiary` written in the markup is replaced on init by the one `style` sets (none for `primary`) and removed on `disable()` and `destroy()`.';
+    it('readme, options.md and SKILL.md say so', () => {
+        for (const [n, t] of [['readme.md', readme], ['options.md', options], ['SKILL.md', skillMd]]) expect(flat(t), n).toContain(V);
     });
+});
+
+describe('F4: a project rule on one modifier class now ties instead of losing', () => {
+    const T =
+        "In 3.0 the library's wrapper rules are one class level lower than in 2.0: a project rule like `.scrollbar__wrapper--y { ... }` (0,1,0) now ties with the library's base rule and load order decides, where in 2.0 the equivalent `.c--scrollbar-a__overlay` (0,1,0) lost to `.c--scrollbar-a__overlay[data-scrollbar-axis='y']` (0,2,0).";
+    it('the migration notes carry it (readme, CHANGELOG, migration.md)', () => {
+        for (const [n, t] of [['readme.md', readmeMigration], ['CHANGELOG.md', entry], ['migration.md', migration]]) expect(flat(t), n).toContain(T);
+    });
+});
+
+describe('F5: Terra projects use a sibling class and flexible.mjs', () => {
+    const LINE = "return ['content', 'table', 'slider', 'scrollbar'];";
+    const terra = section(readme, '## Using it in a Terra project');
+    it('the readme has the section with the sibling class, a _c--scrollbar-a.scss example and the flexible.mjs line', () => {
+        expect(terra.length).toBeGreaterThan(200);
+        expect(terra).toContain('class="c--scrollbar-a scrollbar"');
+        expect(terra).toContain('_c--scrollbar-a.scss');
+        expect(terra).toContain('flexible.mjs');
+        expect(terra).toContain(LINE);
+    });
+    it('the Terra SCSS example compiles and only styles library names under the sibling class', () => {
+        const block = terra.match(/```scss\n([\s\S]*?)\n```/)?.[1];
+        expect(block).toBeTruthy();
+        const css = sass.compileString(block).css;
+        expect(css).toContain('.c--scrollbar-a');
+        expect(css).toMatch(/\.scrollbar__wrapper--y|\.scrollbar__item/);
+        expect(css).not.toMatch(/c--scrollbar-a(__|--)/);
+    });
+});
+
+describe('F6: the foreign .scrollbar limitation', () => {
+    it('the readme names it in Known behaviors', () => {
+        const kb = section(readme, '## Known behaviors');
+        expect(flat(kb)).toMatch(/\*\*Known limitation: a `\.scrollbar` class that is not this library's\.\*\*/);
+        expect(flat(kb)).toContain(':where(.scrollbar)');
+    });
+});
+
+describe('F7: the CHANGELOG 3.0.0 entry', () => {
+    it('has BREAKING, Fixed (the unreleased edbed76 fix, superseded) and Migration with both tables', () => {
+        expect(entry).toMatch(/^### BREAKING$/m);
+        expect(entry).toMatch(/^### Fixed$/m);
+        const fixed = section(entry.replace(/^### /gm, '## '), '## Fixed');
+        expect(flat(fixed)).toMatch(/never released/i);
+        expect(flat(fixed)).toMatch(/superseded/i);
+        expect(entry).toMatch(/^#### 2\.0 to 3\.0$/m);
+        expect(entry).toMatch(/^#### 1\.x to 3\.0$/m);
+        expect(changelog).not.toMatch(/^## \[2\.0\.1\]/m);
+    });
+});
+
+describe('upgrade notes', () => {
     it('the upgrade symptom is stated plainly (readme, CHANGELOG, migration.md)', () => {
-        for (const [n, t] of [['readme.md', readme], ['CHANGELOG.md', entry], ['migration.md', migration]]) {
+        for (const [n, t] of [['readme.md', readmeMigration], ['CHANGELOG.md', entry], ['migration.md', migration]]) {
             expect(flat(t), n).toMatch(/no bar shows while the native bar stays hidden/i);
             expect(flat(t), n).toMatch(/querying the old names gets `null`/i);
+            expect(flat(t), n).toMatch(/markup must add `scrollbar`/i);
         }
     });
-    it('CHANGELOG: themes.css has no class names, and the renamed rules live in the injected base style', () => {
-        expect(flat(entry)).toMatch(/`dist\/themes\.css`[^.]*(?:no class names|variables only)[^.]*unaffected/i);
-        expect(flat(entry)).toMatch(/injected base style/i);
-        expect(flat(entry)).not.toMatch(/injected layout style/i);
-    });
-    it('readme and migration.md say to query the overlay when using data-scrollbar-page as a hook', () => {
-        for (const [n, t] of [['readme.md', readme], ['migration.md', migration]]) {
+    it('readme and migration.md say the <style data-scrollbar-page> marker stays and the track hook is the page modifier', () => {
+        for (const [n, t] of [['readme.md', readmeMigration], ['migration.md', migration]]) {
             expect(flat(t), n).toMatch(/`<style data-scrollbar-page>`/);
-            expect(flat(t), n).toContain('.c--scrollbar-a__overlay[data-scrollbar-page]');
+            expect(flat(t), n).toContain('.scrollbar__wrapper--page');
         }
+    });
+    it('api.html lists no removed option and the 3.0 style values', () => {
+        for (const k of ['baseClass', 'activeClass', 'draggingClass']) expect(apiHtml).not.toContain(k);
+        expect(apiHtml).toContain("<code>'primary'</code>");
     });
 });

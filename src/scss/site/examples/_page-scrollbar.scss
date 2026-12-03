@@ -140,16 +140,16 @@
             background: var(--ink-2);
         }
 
-        &--pill i {
+        &--primary i {
             width: 6px;
             border-radius: 999px;
         }
 
-        &--thin i {
+        &--secondary i {
             width: 2px;
         }
 
-        &--rail {
+        &--tertiary {
             &::before {
                 content: '';
                 position: absolute;

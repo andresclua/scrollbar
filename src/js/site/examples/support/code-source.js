@@ -5,21 +5,21 @@ export const SOURCE = `import Scrollbar from '@andresclua/scrollbar';
 import '@andresclua/scrollbar/style.css';
 
 // A live deploy log: new lines stream in at the bottom, the reader can scroll back through history.
-// Markup: <div class="log c--scrollbar-a"><pre class="c--scrollbar-a__content" tabindex="0"></pre></div>
+// Markup: <div class="log scrollbar"><pre class="scrollbar__content" tabindex="0"></pre></div>
 
 const MAX_LINES = 2000;
 const LINE_HEIGHT = 20;
 const TOLERANCE = 2 * LINE_HEIGHT;
 
 export function createLogViewer(element, { onLine } = {}) {
-  const pre = element.querySelector('.c--scrollbar-a__content');
+  const pre = element.querySelector('.scrollbar__content');
   let following = true;
   let lastY = 0;
 
   const scrollbar = new Scrollbar({
     element,
     axis: 'both', // long stack traces scroll sideways instead of wrapping
-    style: 'rail',
+    style: 'tertiary',
     width: 6,
     autoHide: false,
     onScroll: ({ y }) => {

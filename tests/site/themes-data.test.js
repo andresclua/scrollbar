@@ -27,20 +27,20 @@ describe('theme definitions', () => {
     });
 
     it.each(THEMES.map((t) => [t.id, t]))('%s has a valid style and width', (_, theme) => {
-        expect(['pill', 'thin', 'rail']).toContain(theme.style);
+        expect(['primary', 'secondary', 'tertiary']).toContain(theme.style);
         expect(Number.isFinite(theme.width) && theme.width > 0).toBe(true);
     });
 
-    it.each(THEMES.map((t) => [t.id, t]))('%s: a rail theme never hides its rail behind --scrollbar-track', (_, theme) => {
-        if (theme.style !== 'rail') return;
+    it.each(THEMES.map((t) => [t.id, t]))('%s: a tertiary theme never hides its rail behind --scrollbar-track', (_, theme) => {
+        if (theme.style !== 'tertiary') return;
         const track = theme.vars['--scrollbar-track'];
         if (track === undefined) return;
         expect(track).not.toBe('transparent');
         expect(track).toBe(theme.vars['--scrollbar-track-rail']);
     });
 
-    it('neon uses the rail style', () => {
-        expect(THEMES.find((t) => t.id === 'neon').style).toBe('rail');
+    it('neon uses the tertiary style', () => {
+        expect(THEMES.find((t) => t.id === 'neon').style).toBe('tertiary');
     });
 });
 

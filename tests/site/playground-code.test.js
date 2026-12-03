@@ -18,8 +18,8 @@ describe('buildCode', () => {
     });
 
     it('prints changed options in the order of defaults.js, whatever order they come in', () => {
-        const code = buildCode({ width: 12, style: 'rail', axis: 'both', element: '.preview' });
-        expect(code).toBe(ctor(["element: '.preview'", "axis: 'both'", "style: 'rail'", 'width: 12']));
+        const code = buildCode({ width: 12, style: 'tertiary', axis: 'both', element: '.preview' });
+        expect(code).toBe(ctor(["element: '.preview'", "axis: 'both'", "style: 'tertiary'", 'width: 12']));
     });
 
     it('quotes strings and escapes quotes and backslashes', () => {

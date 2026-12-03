@@ -103,7 +103,7 @@ describe('packed package', () => {
 });
 
 describe('packed package used as a consumer', () => {
-    const entry = "@use '@andresclua/scrollbar/scss' as sb with ($theme: neon);\n@include sb.all;\n@include sb.themes;\n";
+    const entry = "@use '@andresclua/scrollbar/scss' as sb with ($scrollbar-theme: neon);\n@include sb.all;\n@include sb.themes;\n";
 
     it('compiles through loadPaths', () => {
         const { css } = sass.compileString(entry, { loadPaths: [nm] });

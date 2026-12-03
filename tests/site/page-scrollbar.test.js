@@ -11,9 +11,9 @@ const NAMES = ['light', 'dark', 'neon', 'paper', 'glass'];
 
 describe('recommendedStyle', () => {
     it('returns the recommended style per theme', () => {
-        expect(recommendedStyle('neon')).toBe('rail');
-        expect(recommendedStyle('paper')).toBe('thin');
-        expect(recommendedStyle('light')).toBe('pill');
+        expect(recommendedStyle('neon')).toBe('tertiary');
+        expect(recommendedStyle('paper')).toBe('secondary');
+        expect(recommendedStyle('light')).toBe('primary');
     });
     it('returns null for no theme and for unknown names', () => {
         expect(recommendedStyle(null)).toBeNull();
@@ -58,7 +58,7 @@ describe('page-scrollbar example', () => {
         const { root } = mount();
         expect(root.querySelectorAll('fieldset')).toHaveLength(2);
         root.querySelectorAll('fieldset').forEach((f) => expect(f.querySelector('legend').textContent.trim()).not.toBe(''));
-        expect([...root.querySelectorAll('input[name="pagebar-style"]')].map((i) => i.value)).toEqual(['pill', 'thin', 'rail']);
+        expect([...root.querySelectorAll('input[name="pagebar-style"]')].map((i) => i.value)).toEqual(['primary', 'secondary', 'tertiary']);
         expect([...root.querySelectorAll('input[name="pagebar-theme"]')].map((i) => i.value)).toEqual(['', ...NAMES]);
         expect(root.querySelector('button[aria-pressed]').getAttribute('aria-pressed')).toBe('true');
         expect(root.querySelector('input[type="checkbox"]')).not.toBeNull();
@@ -68,14 +68,14 @@ describe('page-scrollbar example', () => {
         const ctor = vi.spyOn(Scrollbar.prototype, 'destroy');
         const { root, spy } = mount();
         spy.mockClear();
-        pick(root, 'pagebar-style', 'rail');
-        expect(spy).toHaveBeenLastCalledWith({ style: 'rail' });
+        pick(root, 'pagebar-style', 'tertiary');
+        expect(spy).toHaveBeenLastCalledWith({ style: 'tertiary' });
         const box = root.querySelector('input[type="checkbox"]');
         box.checked = false;
         box.dispatchEvent(new Event('change', { bubbles: true }));
         expect(spy).toHaveBeenLastCalledWith({ autoHide: false });
         pick(root, 'pagebar-theme', 'paper');
-        expect(spy).toHaveBeenLastCalledWith({ style: 'thin' });
+        expect(spy).toHaveBeenLastCalledWith({ style: 'secondary' });
         expect(new Set(spy.mock.contexts).size).toBe(1);
         expect(spy.mock.contexts[0].el).toBe(document.body);
         expect(ctor).not.toHaveBeenCalled(); // never recreated (a new instance would destroy the old one)
@@ -85,11 +85,11 @@ describe('page-scrollbar example', () => {
         const { root } = mount();
         pick(root, 'pagebar-theme', 'neon');
         expect(document.documentElement.dataset.scrollbarTheme).toBe('neon');
-        expect(root.querySelector('input[name="pagebar-style"]:checked').value).toBe('rail');
+        expect(root.querySelector('input[name="pagebar-style"]:checked').value).toBe('tertiary');
         pick(root, 'pagebar-theme', 'paper');
         expect(document.documentElement.dataset.scrollbarTheme).toBe('paper');
-        expect(root.querySelector('input[name="pagebar-style"]:checked').value).toBe('thin');
-        pick(root, 'pagebar-style', 'pill'); // a manual style choice stays; the theme is untouched
+        expect(root.querySelector('input[name="pagebar-style"]:checked').value).toBe('secondary');
+        pick(root, 'pagebar-style', 'primary'); // a manual style choice stays; the theme is untouched
         expect(document.documentElement.dataset.scrollbarTheme).toBe('paper');
     });
 
@@ -100,7 +100,7 @@ describe('page-scrollbar example', () => {
         pick(root, 'pagebar-theme', '');
         expect(document.documentElement.hasAttribute('data-scrollbar-theme')).toBe(false);
         expect(spy).not.toHaveBeenCalled();
-        expect(root.querySelector('input[name="pagebar-style"]:checked').value).toBe('rail');
+        expect(root.querySelector('input[name="pagebar-style"]:checked').value).toBe('tertiary');
     });
 
     it('the toggle uses disable() and enable() and keeps aria-pressed in sync', () => {

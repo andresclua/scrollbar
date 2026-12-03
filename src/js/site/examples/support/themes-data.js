@@ -33,7 +33,7 @@ export const THEMES = [
         id: 'light',
         label: 'Light',
         product: 'Ledger',
-        style: 'pill',
+        style: 'primary',
         width: 8,
         vars: {
             '--t-backdrop': 'radial-gradient(#c3c9d3 1px, transparent 1.2px) 0 0 / 18px 18px, #eceff3',
@@ -60,7 +60,7 @@ export const THEMES = [
         id: 'dark',
         label: 'Dark',
         product: 'Graphite',
-        style: 'pill',
+        style: 'primary',
         width: 10,
         vars: {
             '--t-backdrop': 'linear-gradient(160deg, #1b1d21 0%, #0a0b0d 70%)',
@@ -87,7 +87,7 @@ export const THEMES = [
         id: 'neon',
         label: 'Neon',
         product: 'NIGHTSHIFT//OS',
-        style: 'rail',
+        style: 'tertiary',
         width: 6,
         vars: {
             '--t-backdrop':
@@ -115,7 +115,7 @@ export const THEMES = [
         id: 'paper',
         label: 'Paper',
         product: 'The Weekly Gazette',
-        style: 'thin',
+        style: 'secondary',
         width: 10,
         vars: {
             '--t-backdrop': 'repeating-linear-gradient(92deg, rgb(70 45 20 / 0.05) 0 2px, transparent 2px 9px), #b9a382',
@@ -142,7 +142,7 @@ export const THEMES = [
         id: 'glass',
         label: 'Glass',
         product: 'Aurora',
-        style: 'pill',
+        style: 'primary',
         width: 12,
         vars: {
             '--t-backdrop':

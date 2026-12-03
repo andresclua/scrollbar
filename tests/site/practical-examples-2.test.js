@@ -20,9 +20,9 @@ describe('drawer example', () => {
         const demo = host.querySelector('#example-drawer .c--example-a__demo');
         const opener = demo.querySelector('[data-open]');
         const dialog = demo.querySelector('dialog');
-        const content = dialog.querySelector('.c--scrollbar-a__content');
+        const content = dialog.querySelector('.scrollbar__content');
         expect(dialog.getAttribute('aria-labelledby')).toBe('drawer-x-title');
-        expect(dialog.querySelector('.c--scrollbar-a > .c--scrollbar-a__overlay[data-scrollbar-axis="y"]')).not.toBeNull();
+        expect(dialog.querySelector('.scrollbar > .scrollbar__wrapper--y')).not.toBeNull();
 
         opener.click();
         expect(dialog.hasAttribute('open')).toBe(true);
@@ -125,15 +125,15 @@ describe('playground', () => {
         document.body.append(root);
         const teardown = mountPlayground(root);
         const form = root.querySelector('form');
-        const preview = root.querySelector('.c--scrollbar-a');
+        const preview = root.querySelector('.scrollbar');
         const code = () => root.querySelector('[data-code] code').textContent;
         expect(code()).toContain("element: '.preview',\n});");
 
         radio(form, 'axis', 'both');
-        expect(preview.querySelector(':scope > .c--scrollbar-a__overlay[data-scrollbar-axis="x"]')).not.toBeNull();
+        expect(preview.querySelector(':scope > .scrollbar__wrapper--x')).not.toBeNull();
         radio(form, 'mode', 'css');
         expect(preview.hasAttribute('data-scrollbar-css')).toBe(true);
-        expect(preview.querySelector('[class*="__overlay"]')).toBeNull();
+        expect(preview.querySelector('[class*="scrollbar__wrapper"]')).toBeNull();
         expect(form.elements.namedItem('lerp').disabled).toBe(true);
         radio(form, 'mode', 'simulated');
         expect(form.elements.namedItem('lerp').disabled).toBe(false);
@@ -164,12 +164,13 @@ describe('playground', () => {
         document.body.append(a, b);
         const ta = mountPlayground(a);
         const tb = mountPlayground(b);
-        radio(a.querySelector('form'), 'style', 'rail');
-        expect(a.querySelector('.c--scrollbar-a').getAttribute('data-scrollbar-style')).toBe('rail');
-        expect(b.querySelector('.c--scrollbar-a').getAttribute('data-scrollbar-style')).toBe('pill');
-        expect(b.querySelector('input[name="style"][value="pill"]').checked).toBe(true);
+        radio(a.querySelector('form'), 'style', 'tertiary');
+        expect(a.querySelector('.scrollbar').classList.contains('scrollbar--tertiary')).toBe(true);
+        expect(b.querySelector('.scrollbar').classList.contains('scrollbar--tertiary')).toBe(false);
+        expect(b.querySelector('.scrollbar').hasAttribute('data-scrollbar-init')).toBe(true);
+        expect(b.querySelector('input[name="style"][value="primary"]').checked).toBe(true);
         ta();
-        expect(b.querySelector('.c--scrollbar-a__overlay[data-scrollbar-axis="y"]')).not.toBeNull();
+        expect(b.querySelector('.scrollbar__wrapper--y')).not.toBeNull();
         tb();
     });
 });

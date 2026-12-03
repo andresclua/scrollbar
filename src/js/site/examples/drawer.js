@@ -7,18 +7,18 @@ import '@andresclua/scrollbar/style.css';
 
 // <dialog class="drawer" aria-labelledby="drawer-title">
 //   <h3 id="drawer-title">…</h3> <button class="close">Close</button>
-//   <div class="c--scrollbar-a">
-//     <div class="c--scrollbar-a__content" tabindex="0">…long content…</div>
+//   <div class="scrollbar">
+//     <div class="scrollbar__content" tabindex="0">…long content…</div>
 //   </div>
 // </dialog>
 const drawer = document.querySelector('.drawer');
 const opener = document.querySelector('.open-drawer');
-const content = drawer.querySelector('.c--scrollbar-a__content');
+const content = drawer.querySelector('.scrollbar__content');
 
 // Its own instance, next to the page's: a wheel inside the drawer scrolls only the drawer.
 new Scrollbar({
-  element: drawer.querySelector('.c--scrollbar-a'),
-  style: 'pill',
+  element: drawer.querySelector('.scrollbar'),
+  style: 'primary',
   autoHide: true,
 });
 
@@ -101,8 +101,8 @@ function markup(ids) {
                     </div>
                     <button type="button" class="c--drawer-x__close" data-close aria-label="Close trip details">${ICON_CLOSE}</button>
                 </header>
-                <div class="c--scrollbar-a c--drawer-x__scroller" data-scroller>
-                    <div class="c--scrollbar-a__content c--drawer-x__content" tabindex="0" role="region" aria-label="Trip details" data-content>
+                <div class="scrollbar c--drawer-x__scroller" data-scroller>
+                    <div class="scrollbar__content c--drawer-x__content" tabindex="0" role="region" aria-label="Trip details" data-content>
                         ${drawerBody()}
                     </div>
                 </div>
@@ -120,7 +120,7 @@ defineExample({
     title: 'Drawer with its own scrollbar',
     description:
         "A side drawer with long trip details and its own pill bar that fades when idle. The page keeps its instance too: a wheel inside the drawer scrolls only the drawer, with the Smooth scroll switch of the Page scrollbar example on or off. It is a modal dialog: Escape, the close button and the backdrop close it, and focus goes back to the button that opened it.",
-    options: ["style: 'pill'", 'autoHide: true', 'two instances', '<dialog> showModal()'],
+    options: ["style: 'primary'", 'autoHide: true', 'two instances', '<dialog> showModal()'],
     code: CODE,
     mount(root) {
         root.classList.add('c--drawer-x');
@@ -130,7 +130,7 @@ defineExample({
         const content = root.querySelector('[data-content]');
         const closers = [...root.querySelectorAll('[data-close]')];
 
-        const scrollbar = new Scrollbar({ element: root.querySelector('[data-scroller]'), style: 'pill', autoHide: true });
+        const scrollbar = new Scrollbar({ element: root.querySelector('[data-scroller]'), style: 'primary', autoHide: true });
 
         // showModal() makes the rest of the page inert and handles Escape; the attribute fallback is only for old engines.
         const open = () => {

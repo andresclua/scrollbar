@@ -18,15 +18,15 @@ describe('chat, table and code-panel examples', () => {
 
         for (const id of ['chat', 'table', 'code-panel']) {
             const demo = host.querySelector(`#example-${id} .c--example-a__demo`);
-            const bar = demo.querySelector('.c--scrollbar-a');
-            expect(bar.querySelector(':scope > .c--scrollbar-a__content')).not.toBeNull();
-            expect(bar.querySelector(':scope > .c--scrollbar-a__overlay[data-scrollbar-axis="y"]')).not.toBeNull();
+            const bar = demo.querySelector('.scrollbar');
+            expect(bar.querySelector(':scope > .scrollbar__content')).not.toBeNull();
+            expect(bar.querySelector(':scope > .scrollbar__wrapper.scrollbar__wrapper--y > .scrollbar__item')).not.toBeNull();
         }
-        expect(host.querySelectorAll('.c--scrollbar-a__overlay[data-scrollbar-axis="x"]')).toHaveLength(2); // table + code panel
+        expect(host.querySelectorAll('.scrollbar__wrapper--x')).toHaveLength(2); // table + code panel
         expect(vi.getTimerCount()).toBeGreaterThan(0); // the chat's incoming-message timer
 
         destroyAll();
-        expect(host.querySelectorAll('.c--scrollbar-a, [class*="__overlay"]')).toHaveLength(0);
+        expect(host.querySelectorAll('.scrollbar, [class*="scrollbar__wrapper"]')).toHaveLength(0);
         expect(vi.getTimerCount()).toBe(0);
         expect(() => destroyAll()).not.toThrow();
     });

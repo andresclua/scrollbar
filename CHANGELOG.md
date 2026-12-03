@@ -5,6 +5,85 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [3.0.0] - 2026-12-03
+
+### BREAKING
+- **The library has its own class names.** The container is `scrollbar` with one `scrollbar__content` child (both written in the markup), each bar is a `scrollbar__wrapper` with an axis modifier (`scrollbar__wrapper--y`, `--x`, plus `--page` in page mode), the thumb is `scrollbar__item`, the states are `scrollbar--is-scrolling` (scrolling) and `scrollbar--is-active` (dragging), and the variants are `scrollbar--secondary` and `scrollbar--tertiary`. No `c--` prefix, no Terra words, no compatibility aliases: update your markup, CSS, SCSS, JS queries and tests (see the migration tables below). In a Terra project keep your component class next to `scrollbar` and add `'scrollbar'` to `stylelint-terra/flexible.mjs` (readme, "Using it in a Terra project").
+- **`--is-active` changed meaning: it is now the dragging state.** The scrolling state is `scrollbar--is-scrolling`; see the warning in the migration notes below.
+- **The class names are fixed.** The three class-name options and the SCSS class variable are removed; passing them does nothing.
+- **`style` takes `'primary' | 'secondary' | 'tertiary'`** (default `'primary'`) and adds the variant modifier to the container (none for `primary`). The `style` option owns the variant modifier: a `scrollbar--secondary` or `scrollbar--tertiary` written in the markup is replaced on init by the one `style` sets (none for `primary`) and removed on `disable()` and `destroy()`. In `css` mode `secondary` maps to `scrollbar-width: thin`. The themes recommend the new values.
+- **The SCSS variables carry a `scrollbar-` prefix** (`$scrollbar-width`, `$scrollbar-radius`, `$scrollbar-thumb`, `$scrollbar-thumb-hover`, `$scrollbar-track`, `$scrollbar-track-rail`, `$scrollbar-theme`) and the variant mixins are `sb.secondary` and `sb.tertiary` (same `$fixed` argument).
+- **The bar rules are one class level lower.** The library's wrapper rules key on the modifier classes: base (0,1,0), secondary, tertiary, theme and corner inset (0,2,0). The modifier form `.my-list > .scrollbar__wrapper--y` (0,2,0) beats the base bar rules (0,1,0) but only ties with the secondary, tertiary, theme and corner-inset rules (all (0,2,0)): load your rule after the library styles, or add the block class, for example `.my-list.scrollbar > .scrollbar__wrapper--y` (0,3,0). A project rule that kept its old selector with the new names can now tie or win where it used to lose (see the migration notes).
+
+### Changed
+- The injected styles, `dist/style.css`, the SCSS partial, `sb.themes`, the Styling panel, its "Copy the minimum" blocks, the install guides, the site and the Claude Code skill use the new names. `dist/style.css` is the 2.0.0 stylesheet with the selectors renamed; the declarations and the cascade outcomes are the same. `dist/themes.css` holds only CSS variables, so its users are unaffected.
+- An active instance is marked with `data-scrollbar-init` on the container (on `body` in page mode); the native bar is hidden only under it, as before.
+- Page mode: `body` gets only the modifiers, never the `scrollbar` block class, so the container layout never reaches the page; the variant, auto-hide and theme rules key on the modifiers and still apply to the page bars.
+- The skill reads the installed version: with 2.x or 1.x it says the class names differ (and that `--is-active` changed meaning) and offers to upgrade (never without asking) or to keep the installed names. It explains the Terra sibling class and the `flexible.mjs` line.
+
+### Added
+- **Using it in a Terra project** and **Migrating to 3.0** sections in the readme; `skill/references/migration.md` covers 2.x and 1.x installs.
+- A known limitation in the readme: a `.scrollbar` element that is not this library's gets the zero-specificity injected layout.
+- Tests that every class the library generates is in the 3.0 list and that the docs, skill and site do not use the 2.0 or 1.x names.
+
+### Fixed
+- The injected positioning of the bars in 2.0.0 matched any element with the same block and element names, so a project block that already had elements of that name got the library's positioning. The fix (tie the positioning to the axis attribute) was never released as 2.0.1; it ships here and is superseded by the 3.0 names: the positioning keys on the library's own `scrollbar__wrapper` classes.
+
+### Migration
+<!-- migration-allowlist: this subsection is the only part of the 3.0.0 entry that may name the 2.0 and 1.x names (tests/stale-names.test.js) -->
+
+`--is-active` changed meaning: `c--scrollbar-a--is-active` was the scrolling state, `scrollbar--is-active` is the dragging state (scrolling is now `scrollbar--is-scrolling`). A rule or a JS check that used `--is-active` for "the user is scrolling" (an auto-hide of your own, a scroll shadow) now fires only while a thumb is dragged: rename it to `scrollbar--is-scrolling`.
+
+#### 2.0 to 3.0
+
+| 2.0 | 3.0 |
+| --- | --- |
+| `c--scrollbar-a` | `scrollbar` (in a Terra project keep `c--scrollbar-a` next to it) |
+| `c--scrollbar-a__content` | `scrollbar__content` |
+| `c--scrollbar-a__overlay` | `scrollbar__wrapper` |
+| `[data-scrollbar-axis='y']` | `scrollbar__wrapper--y` |
+| `[data-scrollbar-axis='x']` | `scrollbar__wrapper--x` |
+| `[data-scrollbar-page]` | `scrollbar__wrapper--page` (on the page wrappers, together with the axis modifier) |
+| `c--scrollbar-a__overlay__item` | `scrollbar__item` |
+| `c--scrollbar-a--is-active` | `scrollbar--is-scrolling` |
+| `c--scrollbar-a--second` | `scrollbar--is-active` |
+| `[data-scrollbar-style='thin']` | `scrollbar--secondary` |
+| `[data-scrollbar-style='rail']` | `scrollbar--tertiary` |
+| `[data-scrollbar-style]` (any instance) | `[data-scrollbar-init]` |
+| `style: 'pill'` | `style: 'primary'` (no modifier class) |
+| `style: 'thin'` | `style: 'secondary'` |
+| `style: 'rail'` | `style: 'tertiary'` |
+| `sb.thin` | `sb.secondary` (same `$fixed` argument) |
+| `sb.rail` | `sb.tertiary` (same `$fixed` argument) |
+| `$base-class` | removed: the class names are fixed |
+| `baseClass` | removed: the class names are fixed |
+| `activeClass` | removed: the scrolling state is always `scrollbar--is-scrolling` |
+| `draggingClass` | removed: the dragging state is always `scrollbar--is-active` |
+| `$width` | `$scrollbar-width` |
+| `$radius` | `$scrollbar-radius` |
+| `$thumb` | `$scrollbar-thumb` |
+| `$thumb-hover` | `$scrollbar-thumb-hover` |
+| `$track` | `$scrollbar-track` |
+| `$track-rail` | `$scrollbar-track-rail` |
+| `$theme` | `$scrollbar-theme` |
+
+#### 1.x to 3.0
+
+| 1.x | 3.0 |
+| --- | --- |
+| `c--scrollbar-a` | `scrollbar` |
+| `c--scrollbar-a__content` | `scrollbar__content` |
+| `c--scrollbar-a__track--y` | `scrollbar__wrapper scrollbar__wrapper--y` |
+| `c--scrollbar-a__track--x` | `scrollbar__wrapper scrollbar__wrapper--x` |
+| `c--scrollbar-a__track--page` | `scrollbar__wrapper--page` (together with the axis modifier) |
+| `c--scrollbar-a__thumb` | `scrollbar__item` (a child of the wrapper) |
+| `c--scrollbar-a--is-active` | `scrollbar--is-scrolling` |
+| `c--scrollbar-a--is-dragging` | `scrollbar--is-active` |
+
+The 1.x `data-scrollbar-style` values, options, mixins and variables map as in the 2.0 table (1.x had the same ones).
+
+The markup must add `scrollbar` to the container and `scrollbar__content` to its child: without `scrollbar__content` the constructor throws `Scrollbar: missing .scrollbar__content`, and without `scrollbar` the injected layout and the native-bar hiding do not apply. In 3.0 the library's wrapper rules are one class level lower than in 2.0: a project rule like `.scrollbar__wrapper--y { ... }` (0,1,0) now ties with the library's base rule and load order decides, where in 2.0 the equivalent `.c--scrollbar-a__overlay` (0,1,0) lost to `.c--scrollbar-a__overlay[data-scrollbar-axis='y']` (0,2,0). Rules that used to need the attribute form to win can drop it: `.my-list > .scrollbar__wrapper--y` (0,2,0) has the same standing against the 3.0 rules as `.my-list > .c--scrollbar-a__overlay[data-scrollbar-axis='y']` (0,3,0) had against the 2.0 ones. If your own rules on the old names were the only bar styles you had, after upgrading the wrappers get no width, so no bar shows while the native bar stays hidden, and JS querying the old names gets `null`. The `<style data-scrollbar-page>` that hides the native bar in `<head>` keeps its marker, but the page tracks no longer carry `data-scrollbar-page`: as a hook, query `.scrollbar__wrapper--page`. Re-copy any "minimum" block you pasted from older docs.
+
 ## [2.0.0] - 2026-12-02
 
 ### BREAKING

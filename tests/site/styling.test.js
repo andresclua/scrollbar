@@ -1,22 +1,22 @@
 import { describe, it, expect, afterEach } from 'vitest';
 import * as sass from 'sass';
 import { readFileSync } from 'node:fs';
-import { ruleSet, renameFromV1 } from '../helpers-css.js';
+import { ruleSet } from '../helpers-css.js';
 import { buildBlocks, parseBlocks } from '../../src/js/site/styling/build-blocks.js';
 import { assemble } from '../../src/js/site/styling/assemble.js';
 import { mountStylingPanel } from '../../src/js/site/styling/panel.js';
 
 const data = buildBlocks();
-const IDS = ['base', 'thin', 'rail', 'autohide', 'reduced-motion', 'css-mode'];
+const IDS = ['base', 'secondary', 'tertiary', 'autohide', 'reduced-motion', 'css-mode'];
 const NAMES = ['light', 'dark', 'neon', 'paper', 'glass'];
-const SELECTIONS = [[], ['thin'], ['rail', 'autohide'], ['css-mode', 'reduced-motion', 'thin'], IDS];
+const SELECTIONS = [[], ['secondary'], ['tertiary', 'autohide'], ['css-mode', 'reduced-motion', 'secondary'], IDS];
 const THEME_CHOICES = [null, ...NAMES];
-// 2.0.0 renamed the classes; the 1.0.0 fixture mapped to the new names is the same rule set (see style-equivalence.test.js).
-const fixture = renameFromV1(readFileSync('tests/fixtures/style-1.0.0.css', 'utf8'));
+// The 3.0.0 stylesheet fixture (pinned to the 2.0.0 and 1.0.0 ones through the rename maps in style-equivalence.test.js).
+const fixture = readFileSync('tests/fixtures/style-3.0.0.css', 'utf8');
 const compileScss = (text) => sass.compileString(text, { loadPaths: [] }).css;
 const partialCss = (selected, theme) => {
     const ids = IDS.filter((id) => id === 'base' || selected.includes(id));
-    const w = theme ? ` with ($theme: ${theme})` : '';
+    const w = theme ? ` with ($scrollbar-theme: ${theme})` : '';
     return sass.compileString(`@use 'index' as sb${w}; ${ids.map((i) => `@include sb.${i};`).join(' ')}`, { loadPaths: ['scss'] }).css;
 };
 
@@ -33,8 +33,11 @@ describe('buildBlocks', () => {
     });
     it('keeps the nested body, standalone', () => {
         const base = data.blocks[0];
-        expect(base.source).toContain('&__overlay {');
-        expect(base.source).toContain("&[data-scrollbar-axis='y']");
+        expect(base.source).toContain('.scrollbar {');
+        expect(base.source).toContain('&__wrapper {');
+        expect(base.source).toContain('&--y {');
+        expect(base.source).toContain('&__item {');
+        expect(base.source).not.toMatch(/c--scrollbar-a|data-scrollbar-(axis|page|style)|base-class|\$b\b/);
         expect(base.source).not.toContain('@mixin');
         expect(base.source).not.toContain('config.$');
     });
@@ -52,7 +55,13 @@ describe('assemble', () => {
     it('includes base only for an empty selection', () => {
         const { text } = assemble({ selected: [], theme: null, format: 'scss-partial', data });
         expect(text).toContain('@include sb.base;');
-        expect(text).not.toContain('sb.thin');
+        expect(text).not.toContain('sb.secondary');
+    });
+    it('the minimum (base only) compiles to the base rules of the 3.0.0 fixture, in every format', () => {
+        const base = ruleSet(assemble({ selected: [], theme: null, format: 'css-vars', data }).text);
+        for (const r of base) expect(r).toMatch(/^\|(:root|\.scrollbar(__wrapper--(y|x|page)|__item|--is-active ))/);
+        expect(ruleSet(compileScss(assemble({ selected: [], theme: null, format: 'scss-nested', data }).text))).toEqual(ruleSet(partialCss([], null)));
+        expect(assemble({ selected: [], theme: null, format: 'scss-nested', data }).text).toMatch(/^\$scrollbar-width: 8px;$/m);
     });
     it('is deterministic, ordered, and counts non-empty lines', () => {
         for (const format of ['scss-partial', 'scss-nested', 'css-vars'])
@@ -65,10 +74,11 @@ describe('assemble', () => {
                 }
     });
     it('scss-partial carries the theme in @use', () => {
-        const none = assemble({ selected: ['thin'], theme: null, format: 'scss-partial', data }).text;
-        const neon = assemble({ selected: ['thin'], theme: 'neon', format: 'scss-partial', data }).text;
+        const none = assemble({ selected: ['secondary'], theme: null, format: 'scss-partial', data }).text;
+        const neon = assemble({ selected: ['secondary'], theme: 'neon', format: 'scss-partial', data }).text;
         expect(none).toContain("@use '@andresclua/scrollbar/scss' as sb;");
-        expect(neon).toContain("@use '@andresclua/scrollbar/scss' as sb with ($theme: neon);");
+        expect(neon).toContain("@use '@andresclua/scrollbar/scss' as sb with ($scrollbar-theme: neon);");
+        expect(none).toContain('@include sb.secondary;');
     });
     it('scss-nested compiles standalone to the same rules as the partial', () => {
         for (const sel of SELECTIONS)
@@ -78,7 +88,7 @@ describe('assemble', () => {
                 expect(ruleSet(compileScss(text))).toEqual(ruleSet(partialCss(sel, theme)));
             }
     });
-    it('css-vars equals the matching rules of style-1.0.0.css renamed to the 2.0 names', () => {
+    it('css-vars equals the matching rules of the style-3.0.0.css fixture', () => {
         const rules = new Set(ruleSet(fixture));
         for (const sel of SELECTIONS) {
             const { text } = assemble({ selected: sel, theme: null, format: 'css-vars', data });
@@ -121,7 +131,7 @@ describe('assemble', () => {
             }
     });
     it('css-vars hint is generated from the output', () => {
-        const { text } = assemble({ selected: ['rail'], theme: null, format: 'css-vars', data });
+        const { text } = assemble({ selected: ['tertiary'], theme: null, format: 'css-vars', data });
         expect(text).toContain('width: null');
         expect(text).toMatch(/--scrollbar-track-rail/);
     });
@@ -160,7 +170,7 @@ describe('css-vars theme hint', () => {
         radio.checked = true;
         radio.dispatchEvent(new Event('change', { bubbles: true }));
         expect(note()).toContain('data-scrollbar-theme="neon"');
-        expect(note()).toContain('recommends the rail look');
+        expect(note()).toContain('recommends the tertiary look');
         teardown();
         root.remove();
     });
@@ -169,20 +179,20 @@ describe('css-vars theme hint', () => {
 describe('parseBlocks validation', () => {
     const blk = (id, extra = '', mixin = id) => `// @block ${id} "L ${id}"${extra}\n@mixin ${mixin} {\n    a { b: c; }\n}\n// @end\n`;
     it('accepts a well-formed file', () => {
-        expect(parseBlocks(blk('base', ' required') + blk('thin')).map((b) => b.id)).toEqual(['base', 'thin']);
+        expect(parseBlocks(blk('base', ' required') + blk('secondary')).map((b) => b.id)).toEqual(['base', 'secondary']);
     });
     it('throws on a typo in a marker', () => {
-        expect(() => parseBlocks(blk('base', ' required') + '// @block thin Thin\n@mixin thin {\n}\n// @end\n')).toThrow(/marker/i);
+        expect(() => parseBlocks(blk('base', ' required') + '// @block secondary Secondary\n@mixin secondary {\n}\n// @end\n')).toThrow(/marker/i);
     });
     it('throws on a missing @end', () => {
-        expect(() => parseBlocks(blk('base', ' required').replace('// @end\n', '') + blk('thin'))).toThrow(/@end|marker/i);
+        expect(() => parseBlocks(blk('base', ' required').replace('// @end\n', '') + blk('secondary'))).toThrow(/@end|marker/i);
     });
     it('throws unless exactly one block is required', () => {
-        expect(() => parseBlocks(blk('base') + blk('thin'))).toThrow(/required/);
-        expect(() => parseBlocks(blk('base', ' required') + blk('thin', ' required'))).toThrow(/required/);
+        expect(() => parseBlocks(blk('base') + blk('secondary'))).toThrow(/required/);
+        expect(() => parseBlocks(blk('base', ' required') + blk('secondary', ' required'))).toThrow(/required/);
     });
     it('throws when the mixin name differs from the id', () => {
-        expect(() => parseBlocks(blk('base', ' required') + blk('thin', '', 'thick'))).toThrow(/mixin/);
+        expect(() => parseBlocks(blk('base', ' required') + blk('secondary', '', 'thicker'))).toThrow(/mixin/);
     });
     it('throws on a missing closing brace', () => {
         expect(() => parseBlocks('// @block base "B" required\n@mixin base {\n    a { b: c; }\n// @end\n')).toThrow(/brace|\}/);
@@ -219,19 +229,20 @@ describe('mountStylingPanel', () => {
     it('updates the output, total and live region when toggled', () => {
         setup();
         const code = () => root.querySelector('.c--code-a__code').textContent;
-        const thin = root.querySelector('input[value=thin]');
-        expect(thin.checked).toBe(false);
-        expect(code()).not.toContain('sb.thin');
-        thin.checked = true;
-        thin.dispatchEvent(new Event('change', { bubbles: true }));
-        expect(code()).toContain('sb.thin');
-        thin.checked = false;
-        thin.dispatchEvent(new Event('change', { bubbles: true }));
-        expect(code()).not.toContain('sb.thin');
+        const secondary = root.querySelector('input[value=secondary]');
+        expect(secondary.checked).toBe(false);
+        expect(code()).not.toContain('sb.secondary');
+        secondary.checked = true;
+        secondary.dispatchEvent(new Event('change', { bubbles: true }));
+        expect(code()).toContain('sb.secondary');
+        secondary.checked = false;
+        secondary.dispatchEvent(new Event('change', { bubbles: true }));
+        expect(code()).not.toContain('sb.secondary');
         const radio = root.querySelector('input[type=radio][value=scss-nested]');
         radio.checked = true;
         radio.dispatchEvent(new Event('change', { bubbles: true }));
-        expect(code()).toContain('$width');
+        expect(code()).toContain('$scrollbar-width');
+        expect(code()).not.toMatch(/\$(width|base-class):/);
         const sel = root.querySelector('select');
         sel.value = 'neon';
         sel.dispatchEvent(new Event('change', { bubbles: true }));
@@ -239,7 +250,7 @@ describe('mountStylingPanel', () => {
         const n = assemble({ selected: [], theme: 'neon', format: 'scss-nested', data }).lines;
         expect(root.querySelector('[data-total]').textContent).toContain(String(n));
         expect(root.querySelector('[role=status][data-live]').textContent).toContain(String(n));
-        expect(root.textContent).toContain("update({ style: 'rail' })");
+        expect(root.textContent).toContain("update({ style: 'tertiary' })");
     });
     it('starts at the minimum and offers select all / minimum only', () => {
         setup();

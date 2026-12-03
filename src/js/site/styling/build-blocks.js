@@ -7,16 +7,16 @@ import * as sass from 'sass';
 
 // The var(--scrollbar-*) values src/scss/style.scss passes to the partial (the CSS flavor).
 const CSS_VARS_WITH = `(
-    $thumb: var(--scrollbar-thumb),
-    $thumb-hover: var(--scrollbar-thumb-hover),
-    $radius: var(--scrollbar-radius),
-    $width: var(--scrollbar-width),
-    $track: var(--scrollbar-track, transparent),
-    $track-rail: var(--scrollbar-track, var(--scrollbar-track-rail, rgba(128, 128, 128, 0.18)))
+    $scrollbar-thumb: var(--scrollbar-thumb),
+    $scrollbar-thumb-hover: var(--scrollbar-thumb-hover),
+    $scrollbar-radius: var(--scrollbar-radius),
+    $scrollbar-width: var(--scrollbar-width),
+    $scrollbar-track: var(--scrollbar-track, transparent),
+    $scrollbar-track-rail: var(--scrollbar-track, var(--scrollbar-track-rail, rgba(128, 128, 128, 0.18)))
 )`;
 
-// The configuration variables of scss/_config.scss that the standalone nested text declares.
-export const VARIABLES = ['base-class', 'width', 'radius', 'thumb', 'thumb-hover', 'track', 'track-rail'];
+// The configuration variables of scss/_config.scss that the standalone nested text declares ($scrollbar-<key>).
+export const VARIABLES = ['width', 'radius', 'thumb', 'thumb-hover', 'track', 'track-rail'];
 
 const countLines = (text) => text.split('\n').filter((l) => l.trim()).length;
 
@@ -72,7 +72,7 @@ function themeData(root) {
 }
 
 function defaultValues(root) {
-    const css = compile(`@use 'config' as c; x { ${VARIABLES.map((k) => `--${k}: #{c.$${k}};`).join(' ')} }`, root);
+    const css = compile(`@use 'config' as c; x { ${VARIABLES.map((k) => `--${k}: #{c.$scrollbar-${k}};`).join(' ')} }`, root);
     const values = {};
     for (const d of css.matchAll(/--([\w-]+): ([^;]+);/g)) values[d[1]] = d[2].trim();
     return values;

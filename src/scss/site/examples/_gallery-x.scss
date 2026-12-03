@@ -114,7 +114,7 @@
 
     &__scroller {
         // The thin bar sits in the reserved strip under the row, inset like the cards.
-        .c--scrollbar-a__overlay[data-scrollbar-axis='x'] {
+        .scrollbar__wrapper--x {
             left: var(--gx-gutter);
             right: var(--gx-gutter);
             bottom: 1.4rem;

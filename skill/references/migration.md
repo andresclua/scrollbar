@@ -1,54 +1,98 @@
-# Migrating from 1.x to 2.0
+# Migrating to 3.0
 
-2.0.0 renamed every class the library generates to Terra's reserved BEM words. Option names did not change and neither did the behavior; there are no compatibility aliases. This file is the only place in the skill that names the 1.x classes.
+3.0.0 gives the library its own class names: the `scrollbar` block with its elements and modifiers, no `c--` prefix and no Terra words. The three class-name options are gone, the `style` values are renamed, the SCSS variables carry a `scrollbar-` prefix and `sb.thin` / `sb.rail` are `sb.secondary` / `sb.tertiary`. Behavior is the same and there are no compatibility aliases. This file is the only place in the skill that names the 2.x and 1.x names.
 
-## Names, 1.x to 2.0
+**`--is-active` changed meaning: `c--scrollbar-a--is-active` was the scrolling state, `scrollbar--is-active` is the dragging state (scrolling is now `scrollbar--is-scrolling`).** A rule or a JS check that used `--is-active` for "the user is scrolling" (an auto-hide of your own, a scroll shadow) now fires only while a thumb is dragged: rename it to `scrollbar--is-scrolling`.
 
-| 1.x | 2.0.0 |
+## Names, 2.0 to 3.0
+
+| 2.0 | 3.0 |
 | --- | --- |
-| `c--scrollbar-a__track--y` | `c--scrollbar-a__overlay[data-scrollbar-axis=y]` |
-| `c--scrollbar-a__track--x` | `c--scrollbar-a__overlay[data-scrollbar-axis=x]` |
-| `c--scrollbar-a__track--page` | `c--scrollbar-a__overlay[data-scrollbar-page]` (it also has `data-scrollbar-axis`) |
-| `c--scrollbar-a__thumb` | `c--scrollbar-a__overlay__item` (a child of the overlay) |
-| `c--scrollbar-a--is-dragging` | `c--scrollbar-a--second` |
+| `c--scrollbar-a` | `scrollbar` (in a Terra project keep `c--scrollbar-a` next to it) |
+| `c--scrollbar-a__content` | `scrollbar__content` |
+| `c--scrollbar-a__overlay` | `scrollbar__wrapper` |
+| `[data-scrollbar-axis='y']` | `scrollbar__wrapper--y` |
+| `[data-scrollbar-axis='x']` | `scrollbar__wrapper--x` |
+| `[data-scrollbar-page]` | `scrollbar__wrapper--page` (on the page wrappers, together with the axis modifier) |
+| `c--scrollbar-a__overlay__item` | `scrollbar__item` |
+| `c--scrollbar-a--is-active` | `scrollbar--is-scrolling` |
+| `c--scrollbar-a--second` | `scrollbar--is-active` |
+| `[data-scrollbar-style='thin']` | `scrollbar--secondary` |
+| `[data-scrollbar-style='rail']` | `scrollbar--tertiary` |
+| `[data-scrollbar-style]` (any instance) | `[data-scrollbar-init]` |
+| `style: 'pill'` | `style: 'primary'` (no modifier class) |
+| `style: 'thin'` | `style: 'secondary'` |
+| `style: 'rail'` | `style: 'tertiary'` |
+| `sb.thin` | `sb.secondary` (same `$fixed` argument) |
+| `sb.rail` | `sb.tertiary` (same `$fixed` argument) |
+| `$base-class` | removed: the class names are fixed |
+| `baseClass` | removed: the class names are fixed |
+| `activeClass` | removed: the scrolling state is always `scrollbar--is-scrolling` |
+| `draggingClass` | removed: the dragging state is always `scrollbar--is-active` |
+| `$width` | `$scrollbar-width` |
+| `$radius` | `$scrollbar-radius` |
+| `$thumb` | `$scrollbar-thumb` |
+| `$thumb-hover` | `$scrollbar-thumb-hover` |
+| `$track` | `$scrollbar-track` |
+| `$track-rail` | `$scrollbar-track-rail` |
+| `$theme` | `$scrollbar-theme` |
 
-`--is-active` (the `activeClass` default) and `__content` keep their names. The option names are unchanged: only the default of `draggingClass` changed, from `c--scrollbar-a--is-dragging` to `c--scrollbar-a--second`. The option name is the same but the styles are not: The stylesheet and the SCSS partial key on `<base>--second` (`c--scrollbar-a--second` for the default base), so a setup that passed `<base>--is-dragging` as `draggingClass` (the pattern the 1.x docs showed for a custom `baseClass`) must change it to `<base>--second` or keep your own dragging rules; otherwise the dragging colour, the grabbing cursor and the auto-hide "stay visible while dragging" rule stop applying, with no error.
+## Names, 1.x to 3.0
+
+| 1.x | 3.0 |
+| --- | --- |
+| `c--scrollbar-a` | `scrollbar` |
+| `c--scrollbar-a__content` | `scrollbar__content` |
+| `c--scrollbar-a__track--y` | `scrollbar__wrapper scrollbar__wrapper--y` |
+| `c--scrollbar-a__track--x` | `scrollbar__wrapper scrollbar__wrapper--x` |
+| `c--scrollbar-a__track--page` | `scrollbar__wrapper--page` (together with the axis modifier) |
+| `c--scrollbar-a__thumb` | `scrollbar__item` (a child of the wrapper) |
+| `c--scrollbar-a--is-active` | `scrollbar--is-scrolling` |
+| `c--scrollbar-a--is-dragging` | `scrollbar--is-active` |
+
+The 1.x `data-scrollbar-style` values, options, mixins and variables map as in the 2.0 table (1.x had the same ones).
 
 ## Which names to write
 
 Read the installed version (`node_modules/@andresclua/scrollbar/package.json`).
 
-- `2.x`: write the 2.0 names, as the other references do.
-- `1.x`: tell the user the class names differ and offer to upgrade first (confirm before running the install command) or to keep 1.x and write the 1.x names from the left column. Never mix the two sets in one proposal.
+- `3.x`: write the 3.0 names, as the other references do.
+- `2.x` or `1.x`: tell the user the class names differ (and that `--is-active` changed meaning) and offer to upgrade first (confirm before running the install command) or to keep the installed version and write its names from the left column of the matching table. Never mix two sets of names in one proposal.
 
 ## Updating the project's own code
 
-Search the project (`grep -rnE "__track|__thumb|is-dragging"`) and change:
+Search the project (`grep -rnE "c--scrollbar-a__|c--scrollbar-a--|data-scrollbar-(axis|page|style)|baseClass|activeClass|draggingClass|sb\.(thin|rail)|base-class|__track|__thumb|is-dragging"`) and change:
 
 ```scss
-// 1.x
-.my-list {
-  > .c--scrollbar-a__track--y { top: 48px; }
-  .c--scrollbar-a__thumb { box-shadow: 0 0 6px #000; }
-}
 // 2.0
 .my-list {
   > .c--scrollbar-a__overlay[data-scrollbar-axis='y'] { top: 48px; }
   .c--scrollbar-a__overlay__item { box-shadow: 0 0 6px #000; }
+  &.c--scrollbar-a--is-active { outline: 1px solid; }
+}
+// 3.0
+.my-list {
+  > .scrollbar__wrapper--y { top: 48px; }
+  .scrollbar__item { box-shadow: 0 0 6px #000; }
+  &.scrollbar--is-scrolling { outline: 1px solid; }
 }
 ```
 
+- The markup must add `scrollbar` to the container and `scrollbar__content` to its child: without `scrollbar__content` the constructor throws `Scrollbar: missing .scrollbar__content`, and without `scrollbar` the injected layout and the native-bar hiding do not apply.
+- Options: drop `baseClass`, `activeClass` and `draggingClass`; rename the `style` values (`pill` to `primary`, `thin` to `secondary`, `rail` to `tertiary`). The `style` option owns the variant modifier: a `scrollbar--secondary` or `scrollbar--tertiary` written in the markup is replaced on init by the one `style` sets (none for `primary`) and removed on `disable()` and `destroy()`.
+- SCSS: `@use ... with ($theme: neon, $width: 10px)` becomes `with ($scrollbar-theme: neon, $scrollbar-width: 10px)`; `$base-class` is gone; `sb.thin` / `sb.rail` become `sb.secondary` / `sb.tertiary`.
 - Copied "minimum" blocks (nested SCSS or CSS variables): copy them again from `install.md` or the Styling panel; the old ones style classes that no longer exist.
-- JS that queries the bars (`querySelector('.c--scrollbar-a__track--y .c--scrollbar-a__thumb')`) becomes `querySelector(".c--scrollbar-a__overlay[data-scrollbar-axis='y'] .c--scrollbar-a__overlay__item")`.
+- JS that queries the bars (`querySelector(".c--scrollbar-a__overlay[data-scrollbar-axis='y'] .c--scrollbar-a__overlay__item")`) becomes `querySelector('.scrollbar__wrapper--y .scrollbar__item')`; a check for `data-scrollbar-style` becomes a check for `data-scrollbar-init` (an active instance) or for the variant class.
 - Tests and snapshots that assert the old classes need the new ones.
-- `draggingClass`: if the project passed `<base>--is-dragging` (the documented 1.x pattern with a custom `baseClass`), change it to `<base>--second`, or keep its own dragging rules and its own class. If it styled `c--scrollbar-a--is-dragging`, style `c--scrollbar-a--second`.
-- Upgrade symptom: If your own rules on the old names were the only bar styles you had, after upgrading the overlays get no width, so no bar shows while the native bar stays hidden, and JS querying the old names gets `null`.
-- `data-scrollbar-page` also marks the `<style data-scrollbar-page>` that hides the native bar in `<head>`: as a hook, query `.c--scrollbar-a__overlay[data-scrollbar-page]`.
+- Upgrade symptom: If your own rules on the old names were the only bar styles you had, after upgrading the wrappers get no width, so no bar shows while the native bar stays hidden, and JS querying the old names gets `null`.
+- The `<style data-scrollbar-page>` that hides the native bar in `<head>` keeps its marker, but the page tracks no longer carry `data-scrollbar-page`: as a hook, query `.scrollbar__wrapper--page`.
 
-## Specificity: use the attribute form
+## Specificity
 
-The 2.0 bar rules key on `[data-scrollbar-axis]`: the library's overlay rules have specificity (0,2,0) and the corner inset with `axis: 'both'` has (0,3,0). The plain `.c--scrollbar-a__overlay` class is (0,1,0) and cannot override width, height, position or background; even `.my-list > .c--scrollbar-a__overlay` (0,2,0) only ties with the base rules and loses to the later injected style. The attribute form (0,3,0) beats the base bar rules (0,2,0) but only ties with the thin, rail, theme and corner-inset rules (all (0,3,0)): load your rule after the library styles, or add the host attribute, for example `.my-list[data-scrollbar-style] > .c--scrollbar-a__overlay[data-scrollbar-axis='y']` (0,4,0). The themed rail and the auto-hide hide and restore rules are (0,4,0), so against those the order still decides. Example:
+In 3.0 the library's wrapper rules are one class level lower than in 2.0: a project rule like `.scrollbar__wrapper--y { ... }` (0,1,0) now ties with the library's base rule and load order decides, where in 2.0 the equivalent `.c--scrollbar-a__overlay` (0,1,0) lost to `.c--scrollbar-a__overlay[data-scrollbar-axis='y']` (0,2,0). Rules that used to need the attribute form to win can drop it: `.my-list > .scrollbar__wrapper--y` (0,2,0) has the same standing against the 3.0 rules as `.my-list > .c--scrollbar-a__overlay[data-scrollbar-axis='y']` (0,3,0) had against the 2.0 ones.
+
+The modifier form `.my-list > .scrollbar__wrapper--y` (0,2,0) beats the base bar rules (0,1,0) but only ties with the secondary, tertiary, theme and corner-inset rules (all (0,2,0)): load your rule after the library styles, or add the block class, for example `.my-list.scrollbar > .scrollbar__wrapper--y` (0,3,0). The themed tertiary rail and the auto-hide restore rules are (0,3,0) or more: against those, load order or a stronger selector decides. Example:
 
 ```css
-.my-list > .c--scrollbar-a__overlay[data-scrollbar-axis='y'] { top: 48px; right: 3px; }
+.my-list > .scrollbar__wrapper--y { top: 48px; right: 3px; }
 ```

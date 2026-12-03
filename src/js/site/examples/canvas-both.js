@@ -6,8 +6,8 @@ import { MAP, renderSurvey, gridRef } from './support/survey-map.js';
 const CODE = `import Scrollbar from '@andresclua/scrollbar';
 import '@andresclua/scrollbar/style.css';
 
-// <div class="map c--scrollbar-a">
-//   <div class="c--scrollbar-a__content" tabindex="0">
+// <div class="map scrollbar">
+//   <div class="scrollbar__content" tabindex="0">
 //     <canvas width="2200" height="1500"></canvas>
 //   </div>
 // </div>
@@ -16,7 +16,7 @@ const readout = document.querySelector('.readout');
 new Scrollbar({
   element: '.map',
   axis: 'both',
-  style: 'pill',
+  style: 'primary',
   autoHide: true,
   onScroll: ({ x, y, progressX, progressY }) => {
     readout.textContent = \`x \${Math.round(x)} · y \${Math.round(y)} · \${Math.round(progressX * 100)}% / \${Math.round(progressY * 100)}%\`;
@@ -29,14 +29,14 @@ defineExample({
     title: 'Large canvas',
     description:
         'A 2200 × 1500 survey sheet drawn from a seeded generator, panned in both directions. Two tracks that never meet in the corner, hidden until you scroll or hover. Drag either thumb, use the wheel (shift or a trackpad for sideways) or focus the map and use the arrow keys.',
-    options: ["axis: 'both'", 'autoHide: true', "style: 'pill'", 'onScroll'],
+    options: ["axis: 'both'", 'autoHide: true', "style: 'primary'", 'onScroll'],
     code: CODE,
     mount(root) {
         root.classList.add('c--canvas-x');
         root.innerHTML = `
             <div class="c--canvas-x__frame">
-                <div class="c--scrollbar-a c--canvas-x__viewport">
-                    <div class="c--scrollbar-a__content c--canvas-x__content" tabindex="0" role="region" aria-label="Survey map of the Isles of Vell, ${MAP.width} by ${MAP.height} pixels. Use the arrow keys to pan.">
+                <div class="scrollbar c--canvas-x__viewport">
+                    <div class="scrollbar__content c--canvas-x__content" tabindex="0" role="region" aria-label="Survey map of the Isles of Vell, ${MAP.width} by ${MAP.height} pixels. Use the arrow keys to pan.">
                         <div class="c--canvas-x__sheet"></div>
                     </div>
                 </div>
@@ -65,7 +65,7 @@ defineExample({
             });
         };
 
-        const scrollbar = new Scrollbar({ element: viewport, axis: 'both', style: 'pill', autoHide: true, onScroll: show });
+        const scrollbar = new Scrollbar({ element: viewport, axis: 'both', style: 'primary', autoHide: true, onScroll: show });
         // Inert on touch (no onScroll): feed the readout from the native scroll instead.
         const fallback = scrollbar.active ? null : read;
         if (fallback) content.addEventListener('scroll', fallback, { passive: true });

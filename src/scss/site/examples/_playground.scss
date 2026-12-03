@@ -284,27 +284,27 @@
         --scrollbar-track-rail: rgb(36 38 42 / 0.12);
 
         // --scrollbar-track beats --scrollbar-track-rail, so the rail style needs its own value.
-        &[data-scrollbar-style='rail'] {
+        &.scrollbar--tertiary {
             --scrollbar-track: rgb(36 38 42 / 0.12);
         }
 
-        > .c--scrollbar-a__overlay[data-scrollbar-axis='y'] {
+        > .scrollbar__wrapper--y {
             top: 4px;
             right: 4px;
             bottom: 4px;
         }
 
-        > .c--scrollbar-a__overlay[data-scrollbar-axis='x'] {
+        > .scrollbar__wrapper--x {
             left: calc(var(--px-label) + 4px);
             right: 4px;
             bottom: 4px;
         }
 
-        &[data-scrollbar-both] > .c--scrollbar-a__overlay[data-scrollbar-axis='y'] {
+        &[data-scrollbar-both] > .scrollbar__wrapper--y {
             bottom: calc(var(--scrollbar-width, 8px) + 8px);
         }
 
-        &[data-scrollbar-both] > .c--scrollbar-a__overlay[data-scrollbar-axis='x'] {
+        &[data-scrollbar-both] > .scrollbar__wrapper--x {
             right: calc(var(--scrollbar-width, 8px) + 8px);
         }
     }

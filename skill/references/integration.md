@@ -5,7 +5,7 @@ Every recipe follows the same four rules, which come from the library itself:
 1. **Create the instance on the client only.** Importing the module is safe on the server (it does not touch `window` or `document` at import time); the constructor needs the DOM. Use the framework's mount hook.
 2. **Destroy it when the owner unmounts.** `destroy()` removes the tracks and listeners and calls `onDestroy`. A second call does nothing.
 3. **Call `update({})` after injecting content.** The instance does not observe added children.
-4. **Keep the markup contract.** Container `.c--scrollbar-a` (or the chosen `baseClass`) with exactly one direct child `.c--scrollbar-a__content`, and a `height` or `max-height` on the container (a width for `axis: 'x'`). Page mode (`element: 'body'`) needs no markup.
+4. **Keep the markup contract.** Container `.scrollbar` (the class names are fixed; add the project's own class next to it) with exactly one direct child `.scrollbar__content`, and a `height` or `max-height` on the container (a width for `axis: 'x'`). Page mode (`element: 'body'`) needs no markup.
 
 Load the styles once, globally, with the route chosen in [install.md](install.md) and [scss-blocks.md](scss-blocks.md). With the user's own SCSS or copied CSS, pass `width: null` and no `thumbColor` / `trackColor`.
 
@@ -31,7 +31,7 @@ One container:
 import Scrollbar from '@andresclua/scrollbar';
 import './scrollbar.scss';
 
-const scrollbar = new Scrollbar({ element: '.c--scrollbar-a', style: 'thin', autoHide: true, width: null });
+const scrollbar = new Scrollbar({ element: '.scrollbar', style: 'secondary', autoHide: true, width: null });
 ```
 
 Every container on the page (a selector string only takes the first match):
@@ -39,7 +39,7 @@ Every container on the page (a selector string only takes the first match):
 ```js
 import Scrollbar from '@andresclua/scrollbar';
 
-const scrollbars = [...document.querySelectorAll('.c--scrollbar-a')].map(
+const scrollbars = [...document.querySelectorAll('.scrollbar')].map(
   (el) => new Scrollbar({ element: el, width: null })
 );
 ```
@@ -73,7 +73,7 @@ const root = ref(null);
 let scrollbar = null;
 
 onMounted(() => {
-  scrollbar = new Scrollbar({ element: root.value, style: 'thin', autoHide: true, width: null });
+  scrollbar = new Scrollbar({ element: root.value, style: 'secondary', autoHide: true, width: null });
 });
 
 // Slot content changed: recompute the thumb.
@@ -86,15 +86,15 @@ onBeforeUnmount(() => {
 </script>
 
 <template>
-  <div ref="root" class="c--scrollbar-a" :style="{ maxHeight: props.maxHeight }">
-    <div class="c--scrollbar-a__content">
+  <div ref="root" class="scrollbar" :style="{ maxHeight: props.maxHeight }">
+    <div class="scrollbar__content">
       <slot />
     </div>
   </div>
 </template>
 ```
 
-Load the SCSS once from `main.js` (`import './styles/scrollbar.scss';`) or from the global stylesheet. Keep `class` on the container static: the library adds the active (`--is-active`) and dragging (`--second`) classes to it at runtime, and a bound `class` that re-renders can drop them.
+Load the SCSS once from `main.js` (`import './styles/scrollbar.scss';`) or from the global stylesheet. Keep `class` on the container static: the library adds the variant (`scrollbar--secondary`, `scrollbar--tertiary`) and state (`scrollbar--is-scrolling`, `scrollbar--is-active`) classes to it at runtime, and a bound `class` that re-renders can drop them.
 
 ## Nuxt 3
 
@@ -117,12 +117,12 @@ Page scrollbar: a client-only plugin (the `.client` suffix keeps it off the serv
 import Scrollbar from '@andresclua/scrollbar';
 
 export default defineNuxtPlugin(() => {
-  const scrollbar = new Scrollbar({ element: 'body', style: 'thin', autoHide: true, width: null });
+  const scrollbar = new Scrollbar({ element: 'body', style: 'secondary', autoHide: true, width: null });
   return { provide: { scrollbar } };
 });
 ```
 
-Components reach it with `const { $scrollbar } = useNuxtApp();`, for example to call `$scrollbar.update({ style: 'rail' })`.
+Components reach it with `const { $scrollbar } = useNuxtApp();`, for example to call `$scrollbar.update({ style: 'tertiary' })`.
 
 Theme attribute on `<html>` for the page scrollbar:
 
@@ -143,7 +143,7 @@ export default function ScrollArea({ children, maxHeight = 320 }) {
   const scrollbar = useRef(null);
 
   useEffect(() => {
-    scrollbar.current = new Scrollbar({ element: root.current, style: 'thin', autoHide: true, width: null });
+    scrollbar.current = new Scrollbar({ element: root.current, style: 'secondary', autoHide: true, width: null });
     return () => {
       scrollbar.current.destroy();
       scrollbar.current = null;
@@ -156,8 +156,8 @@ export default function ScrollArea({ children, maxHeight = 320 }) {
   }, [children]);
 
   return (
-    <div ref={root} className="c--scrollbar-a" style={{ maxHeight }}>
-      <div className="c--scrollbar-a__content">{children}</div>
+    <div ref={root} className="scrollbar" style={{ maxHeight }}>
+      <div className="scrollbar__content">{children}</div>
     </div>
   );
 }
@@ -178,7 +178,7 @@ import Scrollbar from '@andresclua/scrollbar';
 // Page scrollbar: render <PageScrollbar /> once in app/layout.
 export default function PageScrollbar() {
   useEffect(() => {
-    const scrollbar = new Scrollbar({ element: 'body', mode: 'simulated', style: 'thin', width: null });
+    const scrollbar = new Scrollbar({ element: 'body', mode: 'simulated', style: 'secondary', width: null });
     return () => scrollbar.destroy();
   }, []);
   return null;
@@ -196,8 +196,8 @@ The component renders static HTML; the `<script>` runs in the browser once per p
 import '../styles/scrollbar.scss';
 const { maxHeight = '320px' } = Astro.props;
 ---
-<div class="c--scrollbar-a" style={`max-height: ${maxHeight}`}>
-  <div class="c--scrollbar-a__content">
+<div class="scrollbar" style={`max-height: ${maxHeight}`}>
+  <div class="scrollbar__content">
     <slot />
   </div>
 </div>
@@ -205,7 +205,7 @@ const { maxHeight = '320px' } = Astro.props;
 <script>
   import Scrollbar from '@andresclua/scrollbar';
 
-  document.querySelectorAll<HTMLElement>('.c--scrollbar-a').forEach((el) => {
+  document.querySelectorAll<HTMLElement>('.scrollbar').forEach((el) => {
     new Scrollbar({ element: el, width: null });
   });
 </script>
@@ -219,7 +219,7 @@ With Astro view transitions the script does not run again after a navigation: cr
 
   let scrollbars: Scrollbar[] = [];
   document.addEventListener('astro:page-load', () => {
-    scrollbars = [...document.querySelectorAll<HTMLElement>('.c--scrollbar-a')].map(
+    scrollbars = [...document.querySelectorAll<HTMLElement>('.scrollbar')].map(
       (el) => new Scrollbar({ element: el, width: null })
     );
   });
@@ -236,13 +236,13 @@ If the theme already has a bundler (Vite, webpack), use the vanilla bundler reci
 
 Without a bundler, copy `Scrollbar.es.js` and `style.css` (and `themes.css` for a built-in theme) from `node_modules/@andresclua/scrollbar/dist/` into the theme, for example `assets/scrollbar/`, add an init module next to them, and enqueue them. These are the CSS-with-variables route: leave `thumbColor` and `trackColor` at `null` when a theme is used. `wp_enqueue_script_module` needs WordPress 6.5 or later. The PHP is a pattern, not tested in this repo (no PHP runtime here); the JS is the library's normal API.
 
-Containers, every `.c--scrollbar-a` in the page:
+Containers, every `.scrollbar` in the page:
 
 ```js
 // assets/scrollbar/init.js
 import Scrollbar from './Scrollbar.es.js';
 
-document.querySelectorAll('.c--scrollbar-a').forEach((el) => {
+document.querySelectorAll('.scrollbar').forEach((el) => {
   new Scrollbar({ element: el });
 });
 ```
@@ -254,10 +254,10 @@ Whole page with a theme (no markup needed; the tracks are added to `body`). Sett
 import Scrollbar from './Scrollbar.es.js';
 
 document.documentElement.dataset.scrollbarTheme = 'neon';
-new Scrollbar({ element: 'body', style: 'rail' });
+new Scrollbar({ element: 'body', style: 'tertiary' });
 ```
 
-Use the theme's recommended style (`rail` for `neon`, see [themes.md](themes.md)): with `themes.css`, `rail` is invisible for `light` and `dark`.
+Use the theme's recommended style (`tertiary` for `neon`, see [themes.md](themes.md)): with `themes.css`, `tertiary` is invisible for `light` and `dark`.
 
 Enqueue. The version argument is only a cache buster: use the file's modification time (or the theme's version), not a hard-coded library version. The library version is whatever you copied, as recorded in `node_modules/@andresclua/scrollbar/package.json`.
 
@@ -291,3 +291,38 @@ With `style.css` the default `width: 8` is fine; pass `width: null` only if the 
 ## Projects with their own JS pattern
 
 If the project wraps libraries in its own structure (for example handler classes registered in one file, with `init` / `destroy` methods), follow it: create the instance where the pattern initializes, keep it on the handler, and call `destroy()` in the pattern's teardown. Read one existing handler and copy its shape; do not invent a new structure.
+
+## Terra (Punky) projects
+
+The library has its own BEM block, `scrollbar`, not a Terra component name. Put the project's component class next to it, as with SliderKit: the markup carries both, and the project's `_c--scrollbar-a.scss` styles the library's names from the sibling class.
+
+```html
+<div class="c--scrollbar-a scrollbar">
+  <div class="scrollbar__content">...</div>
+</div>
+```
+
+```scss
+.c--scrollbar-a {
+    max-height: 320px;
+
+    > .scrollbar__wrapper--y {
+        top: 8px;
+        bottom: 8px;
+    }
+
+    &.scrollbar--is-active .scrollbar__item {
+        background: #4a3fd1;
+    }
+}
+```
+
+`stylelint-terra` reports the library's names (`__wrapper--y`, `--is-active`, `--secondary`) because they are not Terra reserved words. Propose adding `'scrollbar'` to the flexible list in `stylelint-terra/flexible.mjs`, as Punky already does for `slider` (list the file in the proposal; never edit it without approval):
+
+```js
+export const flexible = () => {
+   return ['content', 'table', 'slider', 'scrollbar'];
+}
+```
+
+With that line the component file lints with no errors. Init it like any other handler: `new Scrollbar({ element: el, width: null })` for each `.c--scrollbar-a`.

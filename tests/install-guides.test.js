@@ -106,6 +106,18 @@ describe('install.md examples', () => {
             expect(out.length).toBeGreaterThan(0);
         });
     });
+    it('every block uses the 3.0 names: scrollbar / scrollbar__content markup, $scrollbar-* variables, no 2.0 name', () => {
+        const all = blocks.map((b) => b.code).join('\n');
+        expect(all).not.toMatch(/c--scrollbar-a(__|--)|data-scrollbar-(axis|style)|baseClass|activeClass|draggingClass|base-class|sb\.(thin|rail)\b|'(pill|thin|rail)'/);
+        expect(all).not.toMatch(/\$(width|theme|radius|thumb|thumb-hover|track|track-rail)\b(?!-)/);
+        const markup = blocks.filter((b) => b.lang === 'html' && b.code.includes('__content'));
+        expect(markup.length).toBeGreaterThan(1);
+        for (const b of markup) {
+            expect(b.code).toMatch(/<div class="scrollbar"/);
+            expect(b.code).toContain('<div class="scrollbar__content">');
+        }
+        expect(all).toContain('$scrollbar-theme: neon');
+    });
     it('every scss and css block appears verbatim in readme.md', () => {
         for (const b of [...scss, ...css]) expect(readme, b.code.slice(0, 60)).toContain('```' + b.lang + '\n' + b.code + '\n```');
     });

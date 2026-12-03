@@ -39,7 +39,7 @@ const onScroll = (pos) => {
 const scrollbar = new Scrollbar({
   element: 'body',
   mode: 'simulated',
-  style: 'thin',
+  style: 'secondary',
   autoHide: true,
   onScroll,
 });
@@ -59,4 +59,4 @@ if (!scrollbar.active) {
 
 // Strip demo: a second instance, scoped to the horizontal strip.
 const strip = document.getElementById('strip');
-if (strip) new Scrollbar({ element: strip, mode: 'native', axis: 'x', style: 'rail' });
+if (strip) new Scrollbar({ element: strip, mode: 'native', axis: 'x', style: 'tertiary' });

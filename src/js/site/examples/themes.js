@@ -7,13 +7,13 @@ import '@andresclua/scrollbar/style.css';
 
 // A theme is CSS variables on the demo root, plus the two non-color options.
 const themes = {
-  neon: { style: 'rail', width: 6, vars: { '--panel': '#09041a', '--scrollbar-thumb': '#2ef2ff', '--scrollbar-track': 'rgb(255 47 178 / .28)' } },
-  paper: { style: 'thin', width: 10, vars: { '--panel': '#f3ecdc', '--scrollbar-thumb': 'rgb(42 32 23 / .6)', '--scrollbar-track': 'rgb(42 32 23 / .08)' } },
+  neon: { style: 'tertiary', width: 6, vars: { '--panel': '#09041a', '--scrollbar-thumb': '#2ef2ff', '--scrollbar-track': 'rgb(255 47 178 / .28)' } },
+  paper: { style: 'secondary', width: 10, vars: { '--panel': '#f3ecdc', '--scrollbar-thumb': 'rgb(42 32 23 / .6)', '--scrollbar-track': 'rgb(42 32 23 / .08)' } },
 };
 
 const demo = document.querySelector('.demo');
 const scrollbar = new Scrollbar({
-  element: demo.querySelector('.c--scrollbar-a'),
+  element: demo.querySelector('.scrollbar'),
   thumbColor: null, // null: the CSS variables decide the colors
   trackColor: null,
 });
@@ -85,8 +85,8 @@ function markup() {
                     <h3 class="c--themes-x__product" id="themes-x-product" data-product></h3>
                     <span class="c--themes-x__section">Changelog</span>
                 </header>
-                <div class="c--scrollbar-a c--themes-x__list">
-                    <div class="c--scrollbar-a__content" tabindex="0" role="region" aria-label="Changelog entries">
+                <div class="scrollbar c--themes-x__list">
+                    <div class="scrollbar__content" tabindex="0" role="region" aria-label="Changelog entries">
                         <ol class="c--themes-x__entries">${rows}</ol>
                     </div>
                 </div>

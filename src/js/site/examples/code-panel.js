@@ -6,8 +6,8 @@ import { FILE, SOURCE } from './support/code-source.js';
 const CODE = `import Scrollbar from '@andresclua/scrollbar';
 import '@andresclua/scrollbar/style.css';
 
-// <div class="editor c--scrollbar-a">
-//   <div class="c--scrollbar-a__content" tabindex="0">
+// <div class="editor scrollbar">
+//   <div class="scrollbar__content" tabindex="0">
 //     <div class="rows">                 display: flex; width: max-content; min-width: 100%
 //       <div class="gutter">1 2 3 …</div> position: sticky; left: 0
 //       <pre><code>…</code></pre>        margin: 0; line 1 starts at the top, so y maps straight to lines
@@ -25,7 +25,7 @@ const firstVisibleLine = (y, lineHeight, total) =>
 new Scrollbar({
   element: '.editor',
   axis: 'both', // long lines scroll sideways, the gutter stays put
-  style: 'rail',
+  style: 'tertiary',
   onScroll: ({ y }) => {
     status.textContent = \`Ln \${firstVisibleLine(y, lineHeight, total)}, Col 1 · \${total} lines\`;
   },
@@ -53,8 +53,8 @@ function markup(lines, ids) {
                 </ul>
             </div>
             <p class="c--code-x__crumbs" aria-hidden="true">${FILE.split('/').join('<i>/</i>')}</p>
-            <div class="c--scrollbar-a c--code-x__editor">
-                <div class="c--scrollbar-a__content c--code-x__content" tabindex="0" role="region" aria-labelledby="${ids.label}">
+            <div class="scrollbar c--code-x__editor">
+                <div class="scrollbar__content c--code-x__content" tabindex="0" role="region" aria-labelledby="${ids.label}">
                     <div class="c--code-x__grid">
                         <div class="c--code-x__gutter" aria-hidden="true">${gutter}</div>
                         <pre class="c--code-x__code"><code>${code}</code></pre>
@@ -79,7 +79,7 @@ defineExample({
     title: 'Code panel with line counter',
     description:
         'An editor pane on a rail scrollbar in both directions: long lines scroll sideways while the line-number gutter stays pinned with position: sticky. The status bar line number comes from onScroll, as the first visible line for the current y.',
-    options: ["axis: 'both'", "style: 'rail'", 'onScroll', 'position: sticky'],
+    options: ["axis: 'both'", "style: 'tertiary'", 'onScroll', 'position: sticky'],
     code: CODE,
     mount(root) {
         const lines = SOURCE.replace(/\n$/, '').split('\n');
@@ -103,7 +103,7 @@ defineExample({
             pos.textContent = `Ln ${n}, Col 1 · ${total} lines`;
         };
 
-        const scrollbar = new Scrollbar({ element: editor, axis: 'both', style: 'rail', onScroll: show });
+        const scrollbar = new Scrollbar({ element: editor, axis: 'both', style: 'tertiary', onScroll: show });
         // Inert on touch (no onScroll): feed the status bar from the native scroll.
         const fallback = scrollbar.active ? null : () => show({ y: content.scrollTop });
         if (fallback) content.addEventListener('scroll', fallback, { passive: true });

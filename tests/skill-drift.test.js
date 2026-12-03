@@ -197,48 +197,103 @@ describe('references cover the library', () => {
     });
 });
 
-describe('2.0 class names and the 1.x migration', () => {
+describe('3.0 class names and the 2.x / 1.x migration', () => {
     const migration = ref('migration.md');
-    // [1.x, 2.0] pairs: every one must be in migration.md, in this order on one table row.
-    const PAIRS = [
-        ['c--scrollbar-a__track--y', "c--scrollbar-a__overlay[data-scrollbar-axis=y]"],
-        ['c--scrollbar-a__track--x', "c--scrollbar-a__overlay[data-scrollbar-axis=x]"],
-        ['c--scrollbar-a__track--page', 'c--scrollbar-a__overlay[data-scrollbar-page]'],
-        ['c--scrollbar-a__thumb', 'c--scrollbar-a__overlay__item'],
-        ['c--scrollbar-a--is-dragging', 'c--scrollbar-a--second'],
+    // [2.0, 3.0] pairs: every one must be in migration.md, in this order on one table row.
+    const PAIRS_2 = [
+        ['c--scrollbar-a', 'scrollbar'],
+        ['c--scrollbar-a__content', 'scrollbar__content'],
+        ['c--scrollbar-a__overlay', 'scrollbar__wrapper'],
+        ["[data-scrollbar-axis='y']", 'scrollbar__wrapper--y'],
+        ["[data-scrollbar-axis='x']", 'scrollbar__wrapper--x'],
+        ['[data-scrollbar-page]', 'scrollbar__wrapper--page'],
+        ['c--scrollbar-a__overlay__item', 'scrollbar__item'],
+        ['c--scrollbar-a--is-active', 'scrollbar--is-scrolling'],
+        ['c--scrollbar-a--second', 'scrollbar--is-active'],
+        ["[data-scrollbar-style='thin']", 'scrollbar--secondary'],
+        ["[data-scrollbar-style='rail']", 'scrollbar--tertiary'],
+        ["style: 'pill'", "style: 'primary'"],
+        ["style: 'thin'", "style: 'secondary'"],
+        ["style: 'rail'", "style: 'tertiary'"],
+        ['sb.thin', 'sb.secondary'],
+        ['sb.rail', 'sb.tertiary'],
+        ['$base-class', 'removed'],
+        ['baseClass', 'removed'],
+        ['activeClass', 'removed'],
+        ['draggingClass', 'removed'],
+        ['$width', '$scrollbar-width'],
+        ['$radius', '$scrollbar-radius'],
+        ['$thumb', '$scrollbar-thumb'],
+        ['$thumb-hover', '$scrollbar-thumb-hover'],
+        ['$track', '$scrollbar-track'],
+        ['$track-rail', '$scrollbar-track-rail'],
+        ['$theme', '$scrollbar-theme'],
     ];
+    // [1.x, 3.0] pairs.
+    const PAIRS_1 = [
+        ['c--scrollbar-a__track--y', 'scrollbar__wrapper scrollbar__wrapper--y'],
+        ['c--scrollbar-a__track--x', 'scrollbar__wrapper scrollbar__wrapper--x'],
+        ['c--scrollbar-a__track--page', 'scrollbar__wrapper--page'],
+        ['c--scrollbar-a__thumb', 'scrollbar__item'],
+        ['c--scrollbar-a--is-active', 'scrollbar--is-scrolling'],
+        ['c--scrollbar-a--is-dragging', 'scrollbar--is-active'],
+    ];
+    const section = (md, heading) => {
+        const i = md.indexOf(heading);
+        if (i < 0) return '';
+        const rest = md.slice(i + heading.length);
+        const next = rest.search(/^## /m);
+        return next < 0 ? rest : rest.slice(0, next);
+    };
     it('migration.md exists and SKILL.md links it', () => {
         expect(existsSync(resolve(REFS, 'migration.md'))).toBe(true);
         expect(relLinks(skillMd)).toContain('references/migration.md');
     });
-    it('migration.md has a table row for every 1.x -> 2.0 pair', () => {
-        const rows = migration.split('\n');
-        for (const [from, to] of PAIRS) {
+    it('migration.md has a 2.0 -> 3.0 table row for every pair', () => {
+        const rows = section(migration, '## Names, 2.0 to 3.0').split('\n');
+        for (const [from, to] of PAIRS_2) {
             const row = rows.find((l) => l.startsWith('| `' + from + '` |'));
-            expect(row, `migration.md has no row for ${from}`).toBeTruthy();
+            expect(row, `migration.md has no 2.0 row for ${from}`).toBeTruthy();
+            expect(row, `${from} maps to ${to}`).toContain(to === 'removed' ? 'removed' : '`' + to + '`');
+        }
+    });
+    it('migration.md has a 1.x -> 3.0 table row for every pair', () => {
+        const rows = section(migration, '## Names, 1.x to 3.0').split('\n');
+        for (const [from, to] of PAIRS_1) {
+            const row = rows.find((l) => l.startsWith('| `' + from + '` |'));
+            expect(row, `migration.md has no 1.x row for ${from}`).toBeTruthy();
             expect(row, `${from} maps to ${to}`).toContain('`' + to + '`');
         }
     });
-    it('migration.md says only the default of draggingClass changed, and warns about the attribute form', () => {
-        expect(migration).toMatch(/only the default of `draggingClass` changed/);
-        expect(migration).toContain(".c--scrollbar-a__overlay[data-scrollbar-axis='y']");
-        expect(migration).toMatch(/attribute form/);
-        expect(migration).toMatch(/\(0,1,0\)[^.]*cannot override/);
+    it('migration.md warns that --is-active changed meaning (scrolling in 2.0, dragging in 3.0)', () => {
+        const f = migration.replace(/\s+/g, ' ');
+        expect(f).toMatch(/`--is-active` changed meaning/);
+        expect(f).toMatch(/`c--scrollbar-a--is-active`[^.]*scrolling[^.]*`scrollbar--is-active`[^.]*dragging/);
     });
-    it('the defaults the references name are the ones defaults.js has', () => {
-        expect(defaults.draggingClass).toBe('c--scrollbar-a--second');
-        expect(defaults.activeClass).toBe('c--scrollbar-a--is-active');
+    it('defaults.js has no class-name options and the style values the references name', () => {
+        for (const k of ['baseClass', 'activeClass', 'draggingClass']) expect(defaults).not.toHaveProperty(k);
+        expect(defaults.style).toBe('primary');
     });
-    it('SKILL.md tells the agent to read the installed version and handle 1.x (say the names differ, offer upgrade or 1.x names, never upgrade silently)', () => {
+    it('SKILL.md reads the installed version and handles 1.x and 2.x (says the names differ, offers upgrade, never upgrades silently)', () => {
         expect(skillMd).toMatch(/Installed version check/);
         expect(skillMd).toContain('node_modules/@andresclua/scrollbar/package.json');
-        expect(skillMd).toMatch(/`1\.x`[\s\S]{0,40}say the class names differ/i);
+        expect(skillMd).toMatch(/`2\.x` or `1\.x`[\s\S]{0,40}say the class names differ/i);
         expect(skillMd).toMatch(/offer two choices/i);
         expect(skillMd).toMatch(/only after the user confirms, never silently/i);
         expect(skillMd).toContain('references/migration.md');
+        // The search for an existing setup also finds 2.x and 1.x names.
+        expect(skillMd).toMatch(/c--scrollbar-a__overlay|data-scrollbar-axis|__overlay/);
     });
-    it('the pitfalls and scss-blocks references tell the project to override bars with the attribute form', () => {
-        for (const n of ['pitfalls.md', 'scss-blocks.md', 'install.md']) expect(ref(n), n).toContain("[data-scrollbar-axis='y']");
+    it('SKILL.md and integration.md explain the Terra sibling class and the flexible.mjs line', () => {
+        const line = "return ['content', 'table', 'slider', 'scrollbar'];";
+        for (const [n, t] of [['SKILL.md', skillMd], ['integration.md', ref('integration.md')]]) {
+            expect(t, n).toContain('flexible.mjs');
+            expect(t, n).toContain(line);
+            expect(t, n).toContain('c--scrollbar-a scrollbar');
+        }
+    });
+    it('the pitfalls, scss-blocks and install references tell the project to override bars with the modifier form', () => {
+        for (const n of ['pitfalls.md', 'scss-blocks.md', 'install.md']) expect(ref(n), n).toContain('> .scrollbar__wrapper--y');
     });
 });
 
@@ -254,7 +309,7 @@ describe('documented limits of the runtime themes', () => {
     it('says in every doc that sb.themes covers the custom-bar modes (native, simulated) only, not mode css', () => {
         for (const [n, t] of Object.entries(docs)) {
             expect(t, n).toContain('covers the custom-bar modes (`native`, `simulated`) only');
-            expect(t, `${n} points mode css to themes.css or $theme`).toMatch(/`mode: 'css'`[^.]*`themes\.css`[^.]*`\$theme`/);
+            expect(t, `${n} points mode css to themes.css or $theme`).toMatch(/`mode: 'css'`[^.]*`themes\.css`[^.]*`\$scrollbar-theme`/);
         }
     });
     it('no doc claims the theme attribute works on "any ancestor" without the caveat', () => {
@@ -269,7 +324,7 @@ describe('documented limits of the runtime themes', () => {
         const msg = "This module was already loaded, so it can't be configured using \"with\"";
         mkdirSync(join(tmp, 'src'), { recursive: true });
         writeFileSync(join(tmp, 'src/_a.scss'), "@use '@andresclua/scrollbar/scss' as sb;\n");
-        writeFileSync(join(tmp, 'src/b.scss'), "@use 'a';\n@use '@andresclua/scrollbar/scss' as sb with ($theme: neon);\n");
+        writeFileSync(join(tmp, 'src/b.scss'), "@use 'a';\n@use '@andresclua/scrollbar/scss' as sb with ($scrollbar-theme: neon);\n");
         expect(() => sass.compile(join(tmp, 'src/b.scss'), { loadPaths: [join(tmp, 'node_modules')] })).toThrow(msg.replace(/"/g, '"'));
         for (const n of ['install.md', 'scss-blocks.md']) {
             expect(docs[n].toLowerCase(), n).toContain('configure the module once, in the first file that loads it');
@@ -282,9 +337,9 @@ describe('documented limits of the runtime themes', () => {
             expect(t, n).toContain('use the keyed (non-fixed) mixins with `sb.themes`');
         }
     });
-    it('SKILL.md says activeClass and draggingClass must also be passed', () => {
-        expect(skillMd).toMatch(/`activeClass` and `draggingClass` must also be passed/);
-        expect(skillMd).not.toMatch(/change too\./);
+    it('SKILL.md says the class names are fixed and the style option owns the variant modifier', () => {
+        expect(skillMd).toMatch(/class names are fixed/i);
+        expect(skillMd).toMatch(/`style` option owns the variant modifier/);
     });
     it('options.md and pitfalls.md say simulated drops wheel easing under prefers-reduced-motion', () => {
         const opt = ref('options.md').split('\n');

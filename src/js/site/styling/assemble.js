@@ -7,12 +7,11 @@ export const FORMATS = [
     ['css-vars', 'CSS variables', 'Compiled CSS driven by --scrollbar-* variables'],
 ];
 
-const VAR_KEYS = ['base-class', 'width', 'radius', 'thumb', 'thumb-hover', 'track', 'track-rail'];
+const VAR_KEYS = ['width', 'radius', 'thumb', 'thumb-hover', 'track', 'track-rail'];
 
 function config(data, theme) {
     const values = { ...data.defaults, ...(theme ? data.themes.find((t) => t.name === theme)?.values : {}) };
-    // Keep the class name quoted: the default comes back from Sass without quotes.
-    return VAR_KEYS.map((k) => (k === 'base-class' ? `$${k}: '${values[k]}';` : `$${k}: ${values[k]};`));
+    return VAR_KEYS.map((k) => `$scrollbar-${k}: ${values[k]};`);
 }
 
 export const themeHint = (name) => `Set data-scrollbar-theme="${name}" on <html> (page mode) or on the container or an ancestor to apply the theme.`;
@@ -21,13 +20,13 @@ export function assemble({ selected, theme = null, format, data }) {
     const blocks = data.blocks.filter((b) => b.required || selected.includes(b.id));
     let text;
     if (format === 'scss-partial') {
-        const w = theme ? ` with ($theme: ${theme})` : '';
+        const w = theme ? ` with ($scrollbar-theme: ${theme})` : '';
         text = [`@use '@andresclua/scrollbar/scss' as sb${w};`, '', ...blocks.map((b) => b.call)].join('\n');
     } else if (format === 'scss-nested') {
         const vars = config(data, theme);
         // Blocks that take the $fixed argument read it as a plain variable in the standalone text.
         if (blocks.some((b) => /\$fixed\b/.test(b.source))) {
-            vars.push('$fixed: false; // true: apply without the [data-scrollbar-style] attribute');
+            vars.push('$fixed: false; // true: apply without the .scrollbar--secondary / .scrollbar--tertiary modifier');
         }
         text = [`// Configuration${theme ? ` (theme: ${theme})` : ''}`, ...vars, ...blocks.flatMap((b) => ['', `// ${b.label}`, b.source])].join('\n');
     } else {

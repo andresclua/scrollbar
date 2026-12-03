@@ -6,10 +6,10 @@ import { POSTERS, posterSvg } from './support/posters.js';
 const CODE = `import Scrollbar from '@andresclua/scrollbar';
 import '@andresclua/scrollbar/style.css';
 
-// .gallery > .c--scrollbar-a__content { scroll-snap-type: x mandatory }
+// .gallery > .scrollbar__content { scroll-snap-type: x mandatory }
 const gallery = document.querySelector('.gallery');
-const content = gallery.querySelector('.c--scrollbar-a__content');
-const scrollbar = new Scrollbar({ element: gallery, axis: 'x', style: 'thin' });
+const content = gallery.querySelector('.scrollbar__content');
+const scrollbar = new Scrollbar({ element: gallery, axis: 'x', style: 'secondary' });
 
 // The vertical wheel moves the gallery while it still has room that way.
 let target = null;
@@ -56,8 +56,8 @@ function markup(id) {
                 <button type="button" class="c--gallery-x__btn" data-step="1" aria-controls="${id}" aria-label="Next poster">${ICON('M8 4l6 6-6 6')}</button>
             </div>
         </div>
-        <div class="c--scrollbar-a c--gallery-x__scroller">
-            <div class="c--scrollbar-a__content c--gallery-x__content" id="${id}" tabindex="0" role="region" aria-label="Festival posters, scrolls horizontally. Use the arrow keys to move one poster.">
+        <div class="scrollbar c--gallery-x__scroller">
+            <div class="scrollbar__content c--gallery-x__content" id="${id}" tabindex="0" role="region" aria-label="Festival posters, scrolls horizontally. Use the arrow keys to move one poster.">
                 <ol class="c--gallery-x__row">${cards}</ol>
             </div>
         </div>
@@ -70,7 +70,7 @@ defineExample({
     title: 'Horizontal gallery',
     description:
         'A snapping row of posters with a thin bar underneath. The vertical wheel moves the row sideways while it still has room in that direction, then lets the page scroll on. Buttons and arrow keys step one poster at a time.',
-    options: ["axis: 'x'", "style: 'thin'", 'scrollTo({ x }, true)', 'scroll-snap-type: x mandatory'],
+    options: ["axis: 'x'", "style: 'secondary'", 'scrollTo({ x }, true)', 'scroll-snap-type: x mandatory'],
     code: CODE,
     mount(root) {
         root.classList.add('c--gallery-x');
@@ -82,7 +82,7 @@ defineExample({
         const [prev, next] = root.querySelectorAll('[data-step]');
         const reduce = window.matchMedia?.('(prefers-reduced-motion: reduce)');
 
-        const scrollbar = new Scrollbar({ element: scroller, axis: 'x', style: 'thin' });
+        const scrollbar = new Scrollbar({ element: scroller, axis: 'x', style: 'secondary' });
 
         let target = null; // where a JS-driven move is heading
         let dir = 0; // direction of the last wheel move: settle forward, never back to where it started

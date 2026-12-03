@@ -139,17 +139,17 @@
     &__list {
         height: clamp(18rem, 46vh, 22rem);
 
-        .c--scrollbar-a__overlay[data-scrollbar-axis='y'] {
+        .scrollbar__wrapper--y {
             top: 6px;
             bottom: 6px;
             right: 4px;
         }
 
-        .c--scrollbar-a__overlay__item {
+        .scrollbar__item {
             box-shadow: var(--t-thumb-glow);
         }
 
-        .c--scrollbar-a__content:focus-visible {
+        .scrollbar__content:focus-visible {
             outline: 2px solid var(--t-accent);
             outline-offset: -3px;
         }

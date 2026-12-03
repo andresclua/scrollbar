@@ -1,13 +1,13 @@
 ---
 name: scrollbar
-description: Install, configure and style the @andresclua/scrollbar library (custom scrollbars for containers or the whole page) in the user's project, step by step and with their approval. Use it whenever the user wants a custom scrollbar with @andresclua/scrollbar, wants to install or configure it, set up its SCSS partial or its CSS with variables, pick a theme (light, dark, neon, paper, glass) or their own colors, choose options such as mode (native, css, simulated), axis, style (pill, thin, rail), autoHide or page mode, or wire it into Vue, Nuxt, React, Next.js, Astro, WordPress or vanilla JS. Also use it when the user asks what the library's options or methods do, or when an existing setup of this library looks wrong (no bar, wrong colors, thumb size off after loading content).
+description: Install, configure and style the @andresclua/scrollbar library (custom scrollbars for containers or the whole page) in the user's project, step by step and with their approval. Use it whenever the user wants a custom scrollbar with @andresclua/scrollbar, wants to install or configure it, set up its SCSS partial or its CSS with variables, pick a theme (light, dark, neon, paper, glass) or their own colors, choose options such as mode (native, css, simulated), axis, style (primary, secondary, tertiary), autoHide or page mode, or wire it into Vue, Nuxt, React, Next.js, Astro, WordPress or vanilla JS. Also use it when the user asks what the library's options or methods do, or when an existing setup of this library looks wrong (no bar, wrong colors, thumb size off after loading content).
 ---
 
 # Scrollbar
 
 Set up `@andresclua/scrollbar` in the user's project with a human in the loop: detect what you can, ask one question per turn, propose the exact files, wait for approval, then write only what was approved.
 
-The library draws a custom thumb over a container (`.c--scrollbar-a` with one `.c--scrollbar-a__content` child) or over the page (`element: 'body'`). The JS handles layout and hides the native bar; the styles (CSS with variables, or the SCSS partial) only paint the bar. This skill and its references use the 2.x class names (`__overlay[data-scrollbar-axis]`, `__overlay__item`, `--second`); the names of 1.x installs differ, see the version check in step 1 and [references/migration.md](references/migration.md).
+The library draws a custom thumb over a container (`.scrollbar` with one `.scrollbar__content` child) or over the page (`element: 'body'`). The JS handles layout and hides the native bar; the styles (CSS with variables, or the SCSS partial) only paint the bar. This skill and its references use the 3.x class names: the `scrollbar` block, `scrollbar__wrapper` (`--y`, `--x`, `--page`), `scrollbar__item`, the variants `scrollbar--secondary` / `--tertiary` and the states `scrollbar--is-scrolling` / `scrollbar--is-active`. The class names are fixed. 2.x and 1.x installs use other names, see the version check in step 1 and [references/migration.md](references/migration.md).
 
 ## References
 
@@ -17,11 +17,11 @@ Read a reference only when the step needs it.
 | --- | --- |
 | [references/install.md](references/install.md) | Choosing or explaining the styling route (CSS with variables, SCSS partial, copy the minimum), making Sass resolve the `@use`, the no-bundler setup, "how to check it works" and the common mistakes. |
 | [references/options.md](references/options.md) | Choosing constructor options and their defaults, or explaining a method (`update`, `scrollTo`, `disable`, `enable`, `destroy`). |
-| [references/scss-blocks.md](references/scss-blocks.md) | Writing the SCSS: which block mixins the chosen options need, configuration variables, `$fixed`, `$base-class`, the theme mixins and `sb.theme()`. |
+| [references/scss-blocks.md](references/scss-blocks.md) | Writing the SCSS: which block mixins the chosen options need, configuration variables, `$fixed`, the theme mixins and `sb.theme()`. |
 | [references/themes.md](references/themes.md) | The user wants a built-in theme or runtime theme switching: values, recommended `style`, SCSS and CSS usage, page mode. |
 | [references/integration.md](references/integration.md) | Writing the JS for the detected framework: client-only init, SSR guard, `destroy()` on unmount, `update({})` after new content. |
 | [references/pitfalls.md](references/pitfalls.md) | Checking a proposal before showing it, or diagnosing a problem the user reports. |
-| [references/migration.md](references/migration.md) | The installed version is 1.x, or the user's CSS, SCSS or JS names the 1.x classes, or asks how to upgrade to 2.0. |
+| [references/migration.md](references/migration.md) | The installed version is 2.x or 1.x, or the user's CSS, SCSS or JS names the 2.x or 1.x classes or options, or asks how to upgrade to 3.0. |
 
 ## Only a question?
 
@@ -33,7 +33,7 @@ If the user only asks a question or wants an explanation ("what options does it 
 - **Never run a command that changes the project before approval.** Reading files is fine. Approval comes from the step 4 proposal, with one exception: an explicit "yes, install it" to the install offer in step 1 approves exactly that install command and what it changes (`package.json`, the lockfile, `node_modules`). Those still appear in step 4's file list, marked as done. Everything else waits for step 4. In the no-`package.json` question, choosing option 1 is the user's explicit "yes" to `npm init -y` and the install that follows: it approves exactly those commands and what they change (`package.json`, `package-lock.json`, `node_modules`), listed in step 4 as done. Option 2, installing outside the project, must ask the user for the location (no default) before any write.
 - **Never invent options, defaults, mixins, themes or behaviors.** The sources are these references and the installed package (`dist/index.d.ts`, `readme.md`, `scss/`). If something is not there, it does not exist: say so.
 - **With the user's own SCSS or copied CSS, never pass `thumbColor`, `trackColor` or `width`.** Pass `width: null` so the size comes from the stylesheet. Those options only write inline `--scrollbar-*` variables, which literal SCSS values never read. They are only for the `style.css` route.
-- **Keep `$base-class` and `baseClass` equal.** If either changes, `activeClass` and `draggingClass` must also be passed (the dragging class is `<base>--second`): their defaults do not follow `baseClass`. Use a dedicated block for `baseClass`, not one that already has `__overlay` elements or a `--second` variant: the project's own `__overlay` rules would style the library's overlays too (the injected positioning only matches overlays that carry `data-scrollbar-axis`), and `--second` is removed from the container when a drag ends.
+- **The class names are fixed.** The markup carries `scrollbar` and `scrollbar__content`; never invent a class option. The `style` option owns the variant modifier: a `scrollbar--secondary` or `scrollbar--tertiary` written in the markup is replaced on init by the one `style` sets (none for `primary`) and removed on `disable()` and `destroy()`. To fit a naming convention, add the project's own class next to `scrollbar` (in a Terra project `c--scrollbar-a scrollbar`, plus `'scrollbar'` in `stylelint-terra/flexible.mjs`: `return ['content', 'table', 'slider', 'scrollbar'];`; see [references/integration.md](references/integration.md)).
 - **Converse in the user's language.** Code, comments and file contents follow the project's language and conventions (English when there is no signal).
 - **Mark framework recipes as untested patterns** when you propose them (see [references/integration.md](references/integration.md)).
 - **No CDN links.** The library is installed from npm or copied from `node_modules`.
@@ -46,12 +46,12 @@ Read the project and note the answers. Ask nothing in this step.
 
 - **Framework.** From `package.json` dependencies and config files: `nuxt` / `nuxt.config.*` → Nuxt; `next` / `next.config.*` → Next.js (App Router if there is an `app/` folder); `astro` / `astro.config.*` → Astro; `vue` → Vue 3; `react` → React; a `style.css` with a `Theme Name:` header or a `functions.php` → WordPress theme; otherwise vanilla (note whether there is a bundler: `vite`, `webpack`, `parcel`).
 - **Package manager.** `pnpm-lock.yaml` → pnpm; `yarn.lock` → yarn; `bun.lockb` or `bun.lock` → bun; `package-lock.json` or nothing → npm.
-- **Library.** Is `@andresclua/scrollbar` in `package.json`? Read `node_modules/@andresclua/scrollbar/package.json` for the installed version. The SCSS partial and themes need `node_modules/@andresclua/scrollbar/scss/_index.scss` and `dist/themes.css` to exist (added in 1.1.0; their class names changed in 2.0.0).
-- **Installed version check (read it, do not assume).** Take the `version` field of the installed `package.json`. If it is `2.x`, these references apply as written. If it is `1.x`, **say the class names differ** (2.0.0 generates `__overlay[data-scrollbar-axis]`, `__overlay__item` and `--second`; the 1.x names are in `migration.md`) and **offer two choices**: upgrade first (`npm install @andresclua/scrollbar@latest`, or the project's package manager; run it only after the user confirms, never silently, and then follow `migration.md` for the project's own CSS, SCSS and JS), or keep 1.x and write the 1.x names from [references/migration.md](references/migration.md). Do not mix the two sets of names in one proposal.
+- **Library.** Is `@andresclua/scrollbar` in `package.json`? Read `node_modules/@andresclua/scrollbar/package.json` for the installed version. The SCSS partial and themes need `node_modules/@andresclua/scrollbar/scss/_index.scss` and `dist/themes.css` to exist (added in 1.1.0; their class names changed in 2.0.0 and again in 3.0.0).
+- **Installed version check (read it, do not assume).** Take the `version` field of the installed `package.json`. If it is `3.x`, these references apply as written. If it is `2.x` or `1.x`, **say the class names differ** (3.0.0 generates the `scrollbar` names above and has no class options; the 2.x and 1.x names are in `migration.md`), warn that `--is-active` changed meaning (2.x used it for scrolling, 3.0 for dragging), and **offer two choices**: upgrade first (`npm install @andresclua/scrollbar@latest`, or the project's package manager; run it only after the user confirms, never silently, and then follow `migration.md` for the project's own markup, CSS, SCSS and JS), or keep the installed version and write its names from [references/migration.md](references/migration.md). Do not mix two sets of names in one proposal.
 - **Sass.** `sass` or `sass-embedded` in `devDependencies`, or `.scss` files in the source tree. Find the SCSS folder (for example `src/scss`, `assets/scss`, `styles`), how partials are named (`_name.scss`) and how they are loaded (`@use` / `@forward` or `@import`, from which entry file).
-- **Naming convention.** Look at existing class names: BEM with prefixes (`c--card-a__title`, `g--...`), plain BEM, CSS modules, utility classes. The default `c--scrollbar-a` fits BEM projects; only propose another `baseClass` if the project's convention requires it.
+- **Naming convention.** Look at existing class names: BEM with prefixes (`c--card-a__title`, `g--...`), plain BEM, CSS modules, utility classes. The library's names are fixed; in a project with its own convention, propose the project's class next to `scrollbar` (Terra: `c--scrollbar-a scrollbar`). A Terra/Punky project has `stylelint-terra/flexible.mjs`: propose adding `'scrollbar'` to its list.
 - **JS conventions.** A handlers folder or a central registry of modules, a `CLAUDE.md`, `.claude/skills`, lint and test scripts in `package.json`. Follow what exists.
-- **Existing setup.** Search for `@andresclua/scrollbar`, `c--scrollbar-a` and `new Scrollbar(` to find an instance already in place.
+- **Existing setup.** Search for `@andresclua/scrollbar`, `scrollbar__content`, `c--scrollbar-a` (a Terra sibling class, or a 2.x or 1.x setup), `__overlay` and `new Scrollbar(` to find an instance already in place, and note which names it uses.
 - **Other scrollbar code.** Look for other scrollbar or smooth-scroll libraries in `package.json` and imports (`simplebar`, `simplebar-react`, `simplebar-vue`, `overlayscrollbars`, `perfect-scrollbar`, `smooth-scrollbar`, `lenis`, `@studio-freight/lenis`, `locomotive-scroll`), and for the project's own native-bar CSS (`::-webkit-scrollbar`, `scrollbar-width`, `scrollbar-color`).
 
 **When something is already there**, say what you found before asking anything:
@@ -78,7 +78,7 @@ Ask one question per message, each with a recommended default and the reason in 
 1. **Where?** One container, several containers, or the whole page (`element: 'body'`). Default when the request names no element ("a scrollbar", "on my site"): the whole page (page mode needs no markup, one instance per page). Skip this question only when the request explicitly says the whole page. When it names an element (a sidebar, a list, a modal), confirm which one (selector or template file), because the markup changes.
 2. **Mode?** `native` (default: custom thumb, scrolling stays native), `simulated` (adds eased wheel scrolling), `css` (only tints the native bar; no thumb, no `onScroll`).
 3. **Axes?** `y` (default), `x`, or `both`. Skip for `mode: 'css'` and for page mode unless the page scrolls sideways.
-4. **Style and auto-hide?** `pill` (default), `thin` or `rail`; `autoHide` off by default (on if the user wants a minimal look). If a theme was already chosen, default to the theme's recommended style.
+4. **Style and auto-hide?** `primary` (default), `secondary` (half width) or `tertiary` (visible track); `autoHide` off by default (on if the user wants a minimal look). If a theme was already chosen, default to the theme's recommended style.
 5. **Colors?** No theme (neutral gray, default), a built-in theme (`light`, `dark`, `neon`, `paper`, `glass`; suggest one from the site's background, see [references/themes.md](references/themes.md)), or the user's own colors (ask for thumb, hover and track). Ask whether they need to switch themes at runtime only if they mention it.
 6. **Styling route?** Skip it when the project uses Sass and the user mentioned SCSS, or when the project has no Sass and the user did not ask for it (then use CSS with variables). Otherwise ask: SCSS partial (default when the project uses Sass: the rules land in their own SCSS with literal values), CSS with variables (default without Sass: `import '@andresclua/scrollbar/style.css'`, plus `themes.css` for themes), or copy the minimum (no dependency at all). Without a bundler (WordPress, plain HTML) the CSS route means copying `dist/Scrollbar.es.js` and `dist/style.css` (plus `dist/themes.css`) next to the page and importing by relative path; this is the default there. See [references/install.md](references/install.md), "Which path to choose".
 
@@ -92,7 +92,7 @@ Before writing a proposal, read the installed package, not only these references
 - `node_modules/@andresclua/scrollbar/readme.md`: the options table and "Known behaviors".
 - For the SCSS route, `node_modules/@andresclua/scrollbar/scss/`: the mixin names in `_blocks.scss` and `_theme-blocks.scss`, the theme names in `_theme-data.scss`.
 
-If an option, mixin or theme you plan to use is missing there, or the installed files have something these references do not, **the installed files win**. Tell the user about the mismatch in one line (for example "the installed 1.0.0 has no SCSS partial and uses the 1.x class names; the CSS route works with the 1.x names from `migration.md`, or upgrade to 2.x first, whose class names differ") and adapt the proposal. If the package was installed in a folder outside the project (no `package.json` branch), read the same files there. If the package is not installed anywhere and the user declined the install, say the proposal follows the references for 2.0.0 and is unverified.
+If an option, mixin or theme you plan to use is missing there, or the installed files have something these references do not, **the installed files win**. Tell the user about the mismatch in one line (for example "the installed 2.0.0 uses the 2.x class names and class-name options; write its names from `migration.md`, or upgrade to 3.x first, whose class names differ") and adapt the proposal. If the package was installed in a folder outside the project (no `package.json` branch), read the same files there. If the package is not installed anywhere and the user declined the install, say the proposal follows the references for 3.0.0 and is unverified.
 
 ### 4. Propose, then wait for approval
 
@@ -112,24 +112,24 @@ Then stop and **wait for approval**. Do not write any file or run any command un
 
 - Run the approved install commands (library, and `sass` as a dev dependency if the SCSS route needs it and it is missing).
 - Create and edit exactly the approved files, with the approved content. If an edit no longer applies cleanly (the file changed), stop and show the difference instead of improvising.
-- Then offer, without running it yet, the project's existing `build`, `lint` or `test` script from `package.json`, and give the user the "How to check it works" list for their route from [references/install.md](references/install.md). In page mode the checks apply to `body`: it carries `data-scrollbar-style`, and the overlays are its direct children with the extra attribute `data-scrollbar-page`.
+- Then offer, without running it yet, the project's existing `build`, `lint` or `test` script from `package.json`, and give the user the "How to check it works" list for their route from [references/install.md](references/install.md). In page mode the checks apply to `body`: it carries `data-scrollbar-init` and the variant and state modifiers (never the `scrollbar` class), and the wrappers are its direct children with the extra modifier `scrollbar__wrapper--page`.
 
 ### 6. Offer adjustments
 
 After writing, offer the next small changes, one at a time:
 
-- Another theme: change `$theme` (SCSS) or the `data-scrollbar-theme` value (runtime), and apply the theme's recommended style with `scrollbar.update({ style })`.
-- Another style or auto-hide: `update({ style: 'rail' })`, `update({ autoHide: true })`, plus the matching block in the SCSS (`sb.rail`, `sb.autohide`).
-- Other options at runtime: `update({ ... })` with any key from [references/options.md](references/options.md) except `element` and `baseClass`.
+- Another theme: change `$scrollbar-theme` (SCSS) or the `data-scrollbar-theme` value (runtime), and apply the theme's recommended style with `scrollbar.update({ style })`.
+- Another style or auto-hide: `update({ style: 'tertiary' })`, `update({ autoHide: true })`, plus the matching block in the SCSS (`sb.tertiary`, `sb.autohide`).
+- Other options at runtime: `update({ ... })` with any key from [references/options.md](references/options.md) except `element`.
 - Content loaded later: `update({})` after it is in the DOM.
 
 Each adjustment goes through the same propose → wait for approval → write loop when it changes files.
 
 ## Example: the shape of a proposal
 
-Request: "a thin auto-hiding scrollbar on the sidebar, neon theme", in a Nuxt 3 project with Sass, a global stylesheet `assets/scss/main.scss` (listed in `nuxt.config.ts`) that loads partials with `@use`, and the library already installed (2.0.0).
+Request: "a thin auto-hiding scrollbar on the sidebar, neon theme", in a Nuxt 3 project with Sass, a global stylesheet `assets/scss/main.scss` (listed in `nuxt.config.ts`) that loads partials with `@use`, and the library already installed (3.0.0).
 
-Version check (step 1): read `node_modules/@andresclua/scrollbar/package.json`: it says `2.0.0`, so the 2.x names below apply as written. Had it said `1.x`, the answer would first say the class names differ and offer to upgrade (after confirmation) or to use the 1.x names from `migration.md`.
+Version check (step 1): read `node_modules/@andresclua/scrollbar/package.json`: it says `3.0.0`, so the 3.x names below apply as written. Had it said `2.x` or `1.x`, the answer would first say the class names differ (and that `--is-active` changed meaning) and offer to upgrade (after confirmation) or to use the installed version's names from `migration.md`.
 
 Files:
 
@@ -140,10 +140,10 @@ Files:
 `assets/scss/_scrollbar.scss`:
 
 ```scss
-@use '@andresclua/scrollbar/scss' as sb with ($theme: neon);
+@use '@andresclua/scrollbar/scss' as sb with ($scrollbar-theme: neon);
 
 @include sb.base;
-@include sb.thin;
+@include sb.secondary;
 @include sb.autohide;
 @include sb.reduced-motion;
 ```
@@ -159,7 +159,7 @@ const root = ref(null);
 let scrollbar = null;
 
 onMounted(() => {
-  scrollbar = new Scrollbar({ element: root.value, style: 'thin', autoHide: true, width: null });
+  scrollbar = new Scrollbar({ element: root.value, style: 'secondary', autoHide: true, width: null });
 });
 
 onBeforeUnmount(() => {
@@ -169,14 +169,14 @@ onBeforeUnmount(() => {
 </script>
 
 <template>
-  <aside ref="root" class="c--scrollbar-a" style="max-height: 100vh">
-    <div class="c--scrollbar-a__content">
+  <aside ref="root" class="scrollbar" style="max-height: 100vh">
+    <div class="scrollbar__content">
       <slot />
     </div>
   </aside>
 </template>
 ```
 
-Notes: neon recommends `rail`; you chose `thin`, which halves neon's 6px to 3px. The bar overlays the content: add right padding to `__content` if text runs under it. The Nuxt recipe is a pattern, not tested in this repo. On touch devices the native bar stays (default `disableTouch: true`).
+Notes: neon recommends `tertiary`; you chose `secondary`, which halves neon's 6px to 3px. The bar overlays the content: add right padding to `__content` if text runs under it. The Nuxt recipe is a pattern, not tested in this repo. On touch devices the native bar stays (default `disableTouch: true`).
 
 Shall I write these three changes? (I will wait for approval.)

@@ -433,9 +433,7 @@ describe('themes-vars and scss/themes.scss', () => {
             );
             const src = compile(`.x { w: map.get(sb.theme(${t.id}), 'width'); s: map.get(sb.theme(${t.id}), 'style'); }`);
             expect(src).toContain(`w: ${t.width}px`);
-            // The site data (Task 3 of the 3.0 rename) may still carry the 2.0 names; the SCSS carries the 3.0 ones.
-            const V3 = { pill: 'primary', thin: 'secondary', rail: 'tertiary' };
-            expect(src).toContain(`s: "${V3[t.style] ?? t.style}"`);
+            expect(src).toContain(`s: "${t.style}"`);
         });
     });
 });

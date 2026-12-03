@@ -35,7 +35,7 @@ const PICK = { thumbColor: '#6b4bd6', trackColor: '#e6e0d2' };
 
 const MODES = [['native', 'Native', 'Hidden native bar, drawn thumb'], ['css', 'CSS', 'Browser bar, tinted'], ['simulated', 'Simulated', 'Drawn thumb, eased wheel']];
 const AXES = [['y', 'y'], ['x', 'x'], ['both', 'both']];
-const STYLES = [['pill', 'pill'], ['thin', 'thin'], ['rail', 'rail']];
+const STYLES = [['primary', 'primary'], ['secondary', 'secondary'], ['tertiary', 'tertiary']];
 
 const segment = (name, legend, items) => `
     <fieldset class="c--play-x__group">
@@ -107,8 +107,8 @@ function markup() {
                     <span>Preview</span>
                     <span class="c--play-x__count" data-count></span>
                 </div>
-                <div class="c--scrollbar-a c--play-x__preview" data-preview>
-                    <div class="c--scrollbar-a__content c--play-x__content" tabindex="0" role="region" aria-label="Preview: production schedule, scrolls in both directions">
+                <div class="scrollbar c--play-x__preview" data-preview>
+                    <div class="scrollbar__content c--play-x__content" tabindex="0" role="region" aria-label="Preview: production schedule, scrolls in both directions">
                         ${schedule()}
                     </div>
                 </div>
@@ -120,7 +120,7 @@ function markup() {
 
 const HINTS = {
     native: 'native: the system bar is hidden and the library draws the thumb. The wheel scrolls natively.',
-    css: 'css: the browser draws its own bar, tinted by thumbColor and trackColor (or the CSS variables); thin makes it narrow. axis, width, autoHide and lerp have no effect here.',
+    css: 'css: the browser draws its own bar, tinted by thumbColor and trackColor (or the CSS variables); secondary makes it narrow. axis, width, autoHide and lerp have no effect here.',
     simulated: 'simulated: a drawn thumb, and the wheel eases toward its target. Lower lerp, longer glide.',
 };
 

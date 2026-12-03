@@ -5,8 +5,8 @@ import { shouldLoadMore, sightings } from './support/feed.js';
 const CODE = `import Scrollbar from '@andresclua/scrollbar';
 import '@andresclua/scrollbar/style.css';
 
-const feed = document.querySelector('.feed'); // .c--scrollbar-a
-const list = feed.querySelector('.cards'); // inside .c--scrollbar-a__content
+const feed = document.querySelector('.feed'); // .scrollbar
+const list = feed.querySelector('.cards'); // inside .scrollbar__content
 const more = document.querySelector('.load-more');
 const MAX = 48;
 let loading = false;
@@ -17,7 +17,7 @@ const shouldLoadMore = ({ progressY, loading, count, max, threshold = 0.95 }) =>
 
 const scrollbar = new Scrollbar({
   element: feed,
-  style: 'rail',
+  style: 'tertiary',
   onScroll: ({ progressY }) => {
     const count = list.children.length;
     if (infinite && shouldLoadMore({ progressY, loading, count, max: MAX })) loadMore();
@@ -92,8 +92,8 @@ function markup(ids) {
                     Infinite scroll
                 </button>
             </header>
-            <div class="c--scrollbar-a c--feed-x__scroller" data-scroller>
-                <div class="c--scrollbar-a__content c--feed-x__content" tabindex="0" role="region" aria-labelledby="${ids.title}" data-content>
+            <div class="scrollbar c--feed-x__scroller" data-scroller>
+                <div class="scrollbar__content c--feed-x__content" tabindex="0" role="region" aria-labelledby="${ids.title}" data-content>
                     <ol class="c--feed-x__list" data-list></ol>
                     <div class="c--feed-x__skeleton" aria-hidden="true" hidden data-skeleton><i></i><i></i></div>
                     <button type="button" class="c--feed-x__more" data-more>Load ${BATCH} more</button>
@@ -114,7 +114,7 @@ defineExample({
     title: 'Dynamic content',
     description:
         "A feed that grows. The library watches the container's size, not its children, so after appending cards the code calls update({}) and the rail's thumb shrinks to match. Switch on infinite scroll and onScroll loads the next batch near the end (progressY of 0.95 or more), one load at a time, up to a fixed cap.",
-    options: ["style: 'rail'", 'onScroll', 'update({})'],
+    options: ["style: 'tertiary'", 'onScroll', 'update({})'],
     code: CODE,
     mount(root) {
         root.classList.add('c--feed-x');
@@ -144,7 +144,7 @@ defineExample({
         append(START);
 
         const showReadout = () => {
-            const thumb = bar.querySelector('.c--scrollbar-a__overlay[data-scrollbar-axis="y"] .c--scrollbar-a__overlay__item');
+            const thumb = bar.querySelector('.scrollbar__wrapper--y .scrollbar__item');
             const h = thumb ? Math.round(parseFloat(thumb.style.height) || 0) : 0;
             readout.textContent = `${count} cards · ${content.scrollHeight.toLocaleString('en')} px tall · thumb ${h} px`;
         };
@@ -191,7 +191,7 @@ defineExample({
             if (infinite && shouldLoadMore({ progressY, loading, count, max: MAX })) load(false);
         };
 
-        const scrollbar = new Scrollbar({ element: bar, style: 'rail', onScroll: onPosition });
+        const scrollbar = new Scrollbar({ element: bar, style: 'tertiary', onScroll: onPosition });
         // Inert on touch (no onScroll): read the native scroll instead.
         const fallback = scrollbar.active ? null : () => onPosition({ progressY: progressNow() });
         if (fallback) content.addEventListener('scroll', fallback, { passive: true });

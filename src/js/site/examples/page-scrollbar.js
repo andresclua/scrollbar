@@ -12,13 +12,13 @@ import '@andresclua/scrollbar/themes.css'; // [data-scrollbar-theme='neon'] { --
 const scrollbar = new Scrollbar({
   element: 'body',
   mode: 'simulated',
-  style: 'thin',
+  style: 'secondary',
   autoHide: true,
 });
 
 // Themes are CSS variables: the attribute can sit on <html> (or any ancestor of the scrollbar).
 document.documentElement.dataset.scrollbarTheme = 'neon';
-scrollbar.update({ style: 'rail' }); // the style a theme recommends is an option, not CSS
+scrollbar.update({ style: 'tertiary' }); // the style a theme recommends is an option, not CSS
 scrollbar.update({ autoHide: false });
 
 // No theme: remove the attribute and the default colors come back.
@@ -28,7 +28,7 @@ delete document.documentElement.dataset.scrollbarTheme;
 scrollbar.disable();
 scrollbar.enable();`;
 
-const STYLES = ['pill', 'thin', 'rail'];
+const STYLES = ['primary', 'secondary', 'tertiary'];
 const THEMES = [['', 'None'], ['light', 'Light'], ['dark', 'Dark'], ['neon', 'Neon'], ['paper', 'Paper'], ['glass', 'Glass']];
 
 const radio = (name, value, label, checked, extra = '') => `
@@ -38,7 +38,7 @@ const radio = (name, value, label, checked, extra = '') => `
     </label>`;
 
 function markup() {
-    const styles = STYLES.map((s) => radio('pagebar-style', s, s, s === 'thin', `<span class="c--pagebar-x__glyph c--pagebar-x__glyph--${s}" aria-hidden="true"><i></i></span>`)).join('');
+    const styles = STYLES.map((s) => radio('pagebar-style', s, s, s === 'secondary', `<span class="c--pagebar-x__glyph c--pagebar-x__glyph--${s}" aria-hidden="true"><i></i></span>`)).join('');
     const themes = THEMES.map(([v, l]) => radio('pagebar-theme', v, l, v === '', `<span class="c--pagebar-x__swatch"${v ? ` data-scrollbar-theme="${v}"` : ''} data-swatch="${v}" aria-hidden="true"><i></i></span>`)).join('');
     return `
         <div class="c--pagebar-x__controls">
@@ -73,7 +73,7 @@ defineExample({
     title: 'Page scrollbar',
     description:
         "This styles the scrollbar of the whole page, live. A body instance replaces this page's own: pick a style, a theme or auto-hide and the bar at the edge of the window changes through update(). A theme is a data-scrollbar-theme attribute on <html> plus the style it recommends. The switch calls disable() and enable().",
-    options: ["element: 'body'", "mode: 'simulated'", "style: 'pill' | 'thin' | 'rail'", 'autoHide', 'update({ style, autoHide })', 'data-scrollbar-theme', 'disable() / enable()'],
+    options: ["element: 'body'", "mode: 'simulated'", "style: 'primary' | 'secondary' | 'tertiary'", 'autoHide', 'update({ style, autoHide })', 'data-scrollbar-theme', 'disable() / enable()'],
     code: CODE,
     mount(root) {
         root.classList.add('c--pagebar-x');
@@ -87,7 +87,7 @@ defineExample({
         const reduce = window.matchMedia?.('(prefers-reduced-motion: reduce)');
         const html = document.documentElement;
 
-        const scrollbar = new Scrollbar({ element: 'body', mode: 'simulated', style: 'thin', autoHide: true, onScroll: updateHud });
+        const scrollbar = new Scrollbar({ element: 'body', mode: 'simulated', style: 'secondary', autoHide: true, onScroll: updateHud });
         let on = scrollbar.active;
         let theme = '';
 

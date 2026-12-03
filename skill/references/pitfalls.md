@@ -1,17 +1,17 @@
 # Pitfalls
 
-Known behaviors of the library (from the readme's "Known behaviors" and the source), as symptom and fix. Check the proposal against this list before showing it to the user, and use it when the user reports a problem. Style-loading mistakes (no style, wrong `baseClass`, theme attribute on the wrong element) are in [install.md](install.md), section "Common mistakes".
+Known behaviors of the library (from the readme's "Known behaviors" and the source), as symptom and fix. Check the proposal against this list before showing it to the user, and use it when the user reports a problem. Style-loading mistakes (no style, markup without the `scrollbar` classes, theme attribute on the wrong element) are in [install.md](install.md), section "Common mistakes".
 
 ## Before proposing
 
-- [ ] The container has a `height` or `max-height` (a width for `axis: 'x'`), and exactly one direct `__content` child.
+- [ ] The container has a `height` or `max-height` (a width for `axis: 'x'`), and the `scrollbar` class, with exactly one direct `scrollbar__content` child (in a Terra project `c--scrollbar-a scrollbar`).
 - [ ] The instance is created on the client only and destroyed when its owner unmounts.
 - [ ] With the user's own SCSS or copied CSS: `width: null`, no `thumbColor`, no `trackColor`.
-- [ ] `baseClass` changed: `$base-class`, `activeClass` and `draggingClass` changed to match (the dragging class is `<base>--second`). Use a dedicated block for `baseClass`, not one that already has `__overlay` elements or a `--second` variant: the project's own `__overlay` rules would style the library's overlays too (the injected positioning only matches overlays that carry `data-scrollbar-axis`), and `--second` is removed from the container when a drag ends.
-- [ ] Every non-default `style` / `autoHide` / `mode: 'css'` has its block (`sb.thin`, `sb.rail`, `sb.autohide`, `sb.css-mode`).
-- [ ] `sb.themes` comes after the block mixins, is used for `native` or `simulated` only (`mode: 'css'` needs `themes.css` or `$theme`), and with one runtime theme per subtree.
+- [ ] No class-name options (`style` is the only one that touches classes): the names are fixed, and the `style` option owns the variant modifier, so the markup does not write `scrollbar--secondary` or `scrollbar--tertiary` itself.
+- [ ] Every non-default `style` / `autoHide` / `mode: 'css'` has its block (`sb.secondary`, `sb.tertiary`, `sb.autohide`, `sb.css-mode`).
+- [ ] `sb.themes` comes after the block mixins, is used for `native` or `simulated` only (`mode: 'css'` needs `themes.css` or `$scrollbar-theme`), and with one runtime theme per subtree.
 - [ ] Content added after init triggers `update({})`.
-- [ ] The project's own CSS or SCSS that moves or restyles a bar uses the attribute form (`.panel > .c--scrollbar-a__overlay[data-scrollbar-axis='y']`, plus the host attribute when it must beat thin, rail, theme or corner-inset rules), and the installed version is 2.x (1.x names: see [migration.md](migration.md)).
+- [ ] The project's own CSS or SCSS that moves or restyles a bar uses the modifier form (`.panel > .scrollbar__wrapper--y`, plus the block class when it must beat secondary, tertiary, theme or corner-inset rules), and the installed version is 3.x (2.x and 1.x names: see [migration.md](migration.md)).
 
 ## Symptom and fix
 
@@ -19,8 +19,8 @@ Known behaviors of the library (from the readme's "Known behaviors" and the sour
 | --- | --- | --- |
 | The bar covers the end of each line of text. | Tracks are overlays and reserve no space. | Add right padding to `__content` (bottom padding for `axis: 'x'`), at least the bar width. |
 | The thumb has the wrong size after content loads. | The instance does not observe added children. | Call `scrollbar.update({})` after injecting content. |
-| A project rule on `.c--scrollbar-a__overlay` (for `top`, `right`, `width`, `background`...) has no effect. | The library's bar rules key on `[data-scrollbar-axis]` (specificity (0,2,0), (0,3,0) for the corner inset); the plain class, even with one parent class, only ties and the injected style comes later. | Use the attribute form: `.panel > .c--scrollbar-a__overlay[data-scrollbar-axis='y'] { ... }`. The attribute form (0,3,0) beats the base bar rules (0,2,0) but only ties with the thin, rail, theme and corner-inset rules (all (0,3,0)): load your rule after the library styles, or add the host attribute, for example `.my-list[data-scrollbar-style] > .c--scrollbar-a__overlay[data-scrollbar-axis='y']` (0,4,0). |
-| Project rules for the track, thumb or dragging classes of 1.x do nothing. | 2.0.0 renamed them. | See [migration.md](migration.md). |
+| A project rule on `.scrollbar__wrapper` (for `top`, `right`, `width`, `background`...) has no effect. | The library's bar rules key on the wrapper modifiers (`.scrollbar__wrapper--y`, specificity (0,1,0); secondary, tertiary, theme and corner inset (0,2,0)); the bare class is weaker, and with one parent class it only ties with the (0,2,0) rules. | Use the modifier form: `.panel > .scrollbar__wrapper--y { ... }`. The modifier form `.my-list > .scrollbar__wrapper--y` (0,2,0) beats the base bar rules (0,1,0) but only ties with the secondary, tertiary, theme and corner-inset rules (all (0,2,0)): load your rule after the library styles, or add the block class, for example `.my-list.scrollbar > .scrollbar__wrapper--y` (0,3,0). |
+| Project rules, queries or options with the 2.x or 1.x names do nothing, or the scrolling rules now fire only while dragging. | 3.0.0 gave the library its own names, and `--is-active` changed meaning. | See [migration.md](migration.md). |
 | Nothing changes on a phone or tablet. | `disableTouch: true` (default) makes the instance inert on coarse pointers: `active === false`, native scrolling, methods are no-ops, `onInit` is not called. | Expected. Pass `disableTouch: false` only if the user wants the custom bar on touch. |
 | No bar on a container. | The content does not overflow (no `height` / `max-height`), so the track gets the `hidden` attribute. | Give the container a height or max-height. |
 | `onScroll` never fires. | `mode: 'css'` has no scroll listener. | Use `native` or `simulated` for scroll callbacks. |
@@ -35,9 +35,9 @@ Known behaviors of the library (from the readme's "Known behaviors" and the sour
 | Right-click or middle-click on the thumb does nothing. | Only the primary button drags. | Expected. |
 | An error in `onScroll` should crash but the bar keeps working. | Callback errors are reported (`reportError`) and the instance continues. | Check the console. |
 | After `destroy()` the native bar is back and the container still clips. | The injected layout style stays (`overflow: hidden` on the container, `overflow: auto` on `__content`). | Expected: content stays scrollable with the native bar. Remove the classes if the container must go back to normal flow. |
-| `css` mode ignores `width`. | `scrollbar-width` is only `thin` (style `thin`) or `auto`; `width` only reaches the `::-webkit-scrollbar` fallback. | Use `style: 'thin'` for a thinner native bar. |
+| `css` mode ignores `width`. | `scrollbar-width` is only `thin` (style `secondary`) or `auto`; `width` only reaches the `::-webkit-scrollbar` fallback. | Use `style: 'secondary'` for a thinner native bar. |
 | A second instance on the same element, or a second page instance, kills the first. | One instance per element; page mode allows one per page. | Keep one instance and change it with `update()`. |
 | There is no `disabled` property. | No public getter. | Track the state yourself after `disable()` / `enable()`. |
 | `position: sticky` or anchors break with `simulated`. | They should not: `simulated` animates the real scroll position, no transforms. | Look for another cause (an ancestor with `overflow`). |
-| The rail color is lost with `sb.themes` while the `style` stays `pill`. | `sb.thin(true)` / `sb.rail(true)` (fixed) drop the style scope: the themed track rule beats the unscoped fixed rail rule. | Switch `style` along with the theme, or use the keyed (non-fixed) mixins with `sb.themes`. |
-| Corner overlap with `axis: 'both'` and a custom width. | The corner gap is computed from `--scrollbar-width` (fallback `8px`), which `width: null` leaves to CSS. | Set `--scrollbar-width` in the project's CSS to the SCSS `$width`. |
+| The rail color is lost with `sb.themes` while the `style` stays `primary`. | `sb.secondary(true)` / `sb.tertiary(true)` (fixed) drop the style scope: the themed track rule beats the unscoped fixed rail rule. | Switch `style` along with the theme, or use the keyed (non-fixed) mixins with `sb.themes`. |
+| Corner overlap with `axis: 'both'` and a custom width. | The corner gap is computed from `--scrollbar-width` (fallback `8px`), which `width: null` leaves to CSS. | Set `--scrollbar-width` in the project's CSS to the SCSS `$scrollbar-width`. |
