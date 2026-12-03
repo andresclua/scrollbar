@@ -87,12 +87,33 @@ describe('injected base style cascade (the library owns .scrollbar__wrapper)', (
     });
     it('the item is positioned and sized per axis, with touch-action none on the item only', () => {
         new Scrollbar({ element: make() });
-        const ITEM = `${O}>.scrollbar__item`;
+        const ITEM = `:where(${O})>.scrollbar__item`;
         expect(find(ITEM, 'touch-action:none')).toBeTruthy();
         expect(find(ITEM, 'position:absolute;top:0;left:0')).toBeTruthy();
         expect(find(`${O}--y .scrollbar__item`, 'width:100%')).toBeTruthy();
         expect(find(`${O}--x .scrollbar__item`, 'height:100%')).toBeTruthy();
         expect(baseCss().match(/touch-action/g)).toHaveLength(1);
+    });
+    it('the thumb positioning rule stays at (0,1,0), as in 2.0, so a project rule with one parent class wins in any order', () => {
+        const el = make();
+        el.classList.add('my-list');
+        new Scrollbar({ element: el });
+        const pos = rules().filter(([, b]) => /(^|;)left:0/.test(b) && b.includes('position:absolute')).map(([s]) => s).filter((s) => s.includes('scrollbar__item'));
+        expect(pos).toHaveLength(1);
+        expect(specificity(pos[0])).toEqual([0, 1, 0]);
+        const project = '.my-list .scrollbar__item';
+        const thumb = el.querySelector('.scrollbar__wrapper--y .scrollbar__item');
+        expect(thumb.matches(pos[0]) && thumb.matches(project)).toBe(true);
+        // Strictly greater specificity: the project rule wins whether it loads before or after the injected <style>.
+        expect(cmp(specificity(project), specificity(pos[0]))).toBeGreaterThan(0);
+        for (const before of [true, false]) {
+            const s = document.createElement('style');
+            s.textContent = `${project}{left:2px}`;
+            const base = document.head.querySelector('style[data-scrollbar-base]');
+            before ? document.head.insertBefore(s, base) : document.head.append(s);
+            expect(getComputedStyle(thumb).left, before ? 'project first' : 'project last').toBe('2px');
+            s.remove();
+        }
     });
     it('no injected rule matches a bare project .scrollbar (only the :where() layout may)', () => {
         new Scrollbar({ element: make(), axis: 'both' });

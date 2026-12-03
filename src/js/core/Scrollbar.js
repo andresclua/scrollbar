@@ -226,7 +226,7 @@ export default class Scrollbar {
             '[data-scrollbar-both]>.scrollbar__wrapper--y{bottom:calc(var(--scrollbar-width,8px) + 4px)}' +
             '[data-scrollbar-both]>.scrollbar__wrapper--x{right:calc(var(--scrollbar-width,8px) + 4px)}' +
             '.scrollbar__wrapper--page{position:fixed;z-index:2147483000}' +
-            '.scrollbar__wrapper>.scrollbar__item{position:absolute;top:0;left:0;touch-action:none}' +
+            ':where(.scrollbar__wrapper)>.scrollbar__item{position:absolute;top:0;left:0;touch-action:none}' +
             '.scrollbar__wrapper--y .scrollbar__item{width:100%}' +
             '.scrollbar__wrapper--x .scrollbar__item{height:100%}';
         document.head.appendChild(style);
