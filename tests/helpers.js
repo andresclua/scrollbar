@@ -53,15 +53,3 @@ export const mockPage = ({ clientHeight = 200, scrollHeight = 1000, clientWidth 
     };
     return { pos, scrollTo, restore };
 };
-
-// jsdom has no CSS.escape: installs a minimal one (escapes every char outside [A-Za-z0-9_-]) for tests of the escape
-// path. Returns a restore fn.
-export const installCssEscape = () => {
-    const had = Object.prototype.hasOwnProperty.call(globalThis, 'CSS');
-    const prev = globalThis.CSS;
-    globalThis.CSS = { escape: (s) => String(s).replace(/[^A-Za-z0-9_-]/g, (c) => `\\${c}`) };
-    return () => {
-        if (had) globalThis.CSS = prev;
-        else delete globalThis.CSS;
-    };
-};

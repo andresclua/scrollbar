@@ -1,4 +1,4 @@
-import { describe, it, expect, beforeEach, afterEach } from 'vitest';
+import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest';
 import Scrollbar from '../src/js/core/Scrollbar.js';
 import { mockLayout, mockPage, mockTrackLength } from './helpers.js';
 import { specificity, cmp } from './helpers-css.js';
@@ -66,32 +66,39 @@ describe('injected base style cascade (the library owns .scrollbar__wrapper)', (
     const rules = () => [...baseCss().matchAll(/([^{}]+)\{([^{}]*)\}/g)].map((m) => [m[1], m[2]]);
     const find = (sel, prop) => rules().find(([s, b]) => s === sel && b.includes(prop));
     const O = '.scrollbar__wrapper';
+    // Every rule is tied to the host's init marker through :where(), at zero extra specificity.
+    const H = ':where([data-scrollbar-init])>';
     it('positions wrappers by axis modifier and the corner inset outranks the plain axis rule', () => {
         new Scrollbar({ element: make() });
-        expect(find(`${O}--y`, 'top:0') && find(`${O}--x`, 'left:0')).toBeTruthy();
+        expect(find(`${H}${O}--y`, 'top:0') && find(`${H}${O}--x`, 'left:0')).toBeTruthy();
         ['y', 'x'].forEach((a) => {
-            const plain = `${O}--${a}`;
-            const inset = `[data-scrollbar-both]>${plain}`;
+            const plain = `${H}${O}--${a}`;
+            expect(specificity(plain), a).toEqual([0, 1, 0]);
+            const inset = `[data-scrollbar-both]>${O}--${a}`;
             expect(find(inset, 'calc('), a).toBeTruthy();
             expect(cmp(specificity(inset), specificity(plain)), a).toBeGreaterThan(0);
         });
     });
     it('the page rule (position:fixed) follows the base absolute position in source order, both at (0,1,0)', () => {
         new Scrollbar({ element: make() });
-        expect(specificity(O)).toEqual([0, 1, 0]);
-        expect(specificity(`${O}--page`)).toEqual([0, 1, 0]);
-        expect(find(O, 'position:absolute')).toBeTruthy();
-        expect(find(`${O}--page`, 'position:fixed')).toBeTruthy();
+        expect(specificity(`${H}${O}`)).toEqual([0, 1, 0]);
+        expect(specificity(`${H}${O}--page`)).toEqual([0, 1, 0]);
+        expect(find(`${H}${O}`, 'position:absolute')).toBeTruthy();
+        expect(find(`${H}${O}--page`, 'position:fixed')).toBeTruthy();
         const css = baseCss();
-        expect(css.indexOf(`${O}--page{`)).toBeGreaterThan(css.indexOf(`${O}{position:absolute`));
+        expect(css.indexOf(`${H}${O}--page{`)).toBeGreaterThan(css.indexOf(`${H}${O}{position:absolute`));
     });
     it('the item is positioned and sized per axis, with touch-action none on the item only', () => {
         new Scrollbar({ element: make() });
-        const ITEM = `:where(${O})>.scrollbar__item`;
+        const ITEM = `:where([data-scrollbar-init]>${O})>.scrollbar__item`;
         expect(find(ITEM, 'touch-action:none')).toBeTruthy();
         expect(find(ITEM, 'position:absolute;top:0;left:0')).toBeTruthy();
-        expect(find(`${O}--y .scrollbar__item`, 'width:100%')).toBeTruthy();
-        expect(find(`${O}--x .scrollbar__item`, 'height:100%')).toBeTruthy();
+        expect(specificity(ITEM)).toEqual([0, 1, 0]);
+        expect(find(`${H}${O}--y .scrollbar__item`, 'width:100%')).toBeTruthy();
+        expect(find(`${H}${O}--x .scrollbar__item`, 'height:100%')).toBeTruthy();
+        // the per-axis size rules keep their (0,2,0)
+        expect(specificity(`${H}${O}--y .scrollbar__item`)).toEqual([0, 2, 0]);
+        expect(specificity(`${H}${O}--x .scrollbar__item`)).toEqual([0, 2, 0]);
         expect(baseCss().match(/touch-action/g)).toHaveLength(1);
     });
     it('the thumb positioning rule stays at (0,1,0), as in 2.0, so a project rule with one parent class wins in any order', () => {
@@ -131,7 +138,7 @@ describe('injected base style cascade (the library owns .scrollbar__wrapper)', (
         const sb = new Scrollbar({ element: document.body, axis: 'y' });
         const o = document.body.querySelector(`:scope > ${O}--page`);
         expect(o.classList.contains('scrollbar__wrapper--y')).toBe(true);
-        expect(o.matches(O) && o.matches(`${O}--page`)).toBe(true);
+        expect(o.matches(`${H}${O}`) && o.matches(`${H}${O}--page`)).toBe(true);
         sb.destroy();
         page.restore();
     });
@@ -202,5 +209,95 @@ describe('thumb geometry vs corner inset', () => {
         sb.update();
         expect(el.hasAttribute('data-scrollbar-both')).toBe(false);
         expect(fit(200)).toBeCloseTo(200, 3);
+    });
+});
+
+describe('style option validation', () => {
+    let warn;
+    beforeEach(() => { warn = vi.spyOn(console, 'warn').mockImplementation(() => {}); });
+    afterEach(() => warn.mockRestore());
+    const RENAMED = { pill: 'primary', thin: 'secondary', rail: 'tertiary' };
+    it.each(Object.entries(RENAMED))('a 2.0 value (%s) warns once per call and names the 3.0 replacement (%s)', (old, now) => {
+        const sb = new Scrollbar({ element: make(), style: old });
+        expect(warn).toHaveBeenCalledTimes(1);
+        expect(warn.mock.calls[0][0]).toContain(`"${old}"`);
+        expect(warn.mock.calls[0][0]).toContain(`"${now}"`);
+        sb.update({ style: old });
+        expect(warn).toHaveBeenCalledTimes(2);
+        expect(warn.mock.calls[1][0]).toContain(`"${now}"`);
+    });
+    it('an arbitrary unknown value warns once per call', () => {
+        const sb = new Scrollbar({ element: make(), style: 'fancy' });
+        expect(warn).toHaveBeenCalledTimes(1);
+        expect(warn.mock.calls[0][0]).toContain('"fancy"');
+        sb.update({ style: 'fancy' });
+        expect(warn).toHaveBeenCalledTimes(2);
+    });
+    it('the three valid values (and an update without style) never warn', () => {
+        for (const style of ['primary', 'secondary', 'tertiary']) {
+            const sb = new Scrollbar({ element: make(), style });
+            sb.update({ style });
+            sb.update({ width: 6 });
+            sb.destroy();
+        }
+        new Scrollbar({ element: make() }).update({});
+        expect(warn).not.toHaveBeenCalled();
+    });
+    it('a 2.0 value is not an alias: the instance still renders as primary', () => {
+        const el = make();
+        const sb = new Scrollbar({ element: el, style: 'thin' });
+        expect(el.classList.contains('scrollbar--secondary') || el.classList.contains('scrollbar--tertiary')).toBe(false);
+        sb.update({ mode: 'css' });
+        expect(el.querySelector('.scrollbar__content').style.scrollbarWidth).toBe('auto');
+        sb.update({ style: 'rail' });
+        expect(el.classList.contains('scrollbar--tertiary')).toBe(false);
+    });
+});
+
+describe('injected positioning is tied to the library\'s own tracks', () => {
+    const rules = () => [...baseCss().matchAll(/([^{}]+)\{([^{}]*)\}/g)].map((m) => [m[1], m[2]]);
+    const LAYOUT = /(^|;)(position|top|right|bottom|left|width|height|z-index):/;
+    const layoutRules = () => rules().filter(([, b]) => LAYOUT.test(b));
+    const foreign = () => {
+        const f = document.createElement('div');
+        f.innerHTML = '<div class="scrollbar__wrapper scrollbar__wrapper--y scrollbar__wrapper--x scrollbar__wrapper--page"><div class="scrollbar__item"></div></div>';
+        document.body.append(f);
+        const w = f.firstElementChild;
+        return { w, item: w.firstElementChild };
+    };
+    const matched = (el) => layoutRules().filter(([s]) => el.matches(s)).map(([s]) => s);
+    it('a foreign .scrollbar__wrapper / .scrollbar__item outside any instance gets none of the injected declarations', () => {
+        new Scrollbar({ element: make(), axis: 'both' });
+        const { w, item } = foreign();
+        expect(layoutRules().length).toBeGreaterThan(5);
+        expect(matched(w)).toEqual([]);
+        expect(matched(item)).toEqual([]);
+        expect(getComputedStyle(w).position).not.toBe('absolute');
+        expect(getComputedStyle(item).position).not.toBe('absolute');
+    });
+    it('the library\'s own container tracks still get position and size', () => {
+        const el = make();
+        new Scrollbar({ element: el, axis: 'both' });
+        foreign();
+        const y = el.querySelector(':scope > .scrollbar__wrapper--y');
+        const x = el.querySelector(':scope > .scrollbar__wrapper--x');
+        expect(getComputedStyle(y).position).toBe('absolute');
+        expect(getComputedStyle(y).top).toBe('0px');
+        expect(getComputedStyle(x).left).toBe('0px');
+        expect(getComputedStyle(y.firstElementChild).position).toBe('absolute');
+        expect(getComputedStyle(y.firstElementChild).width).toBe('100%');
+        expect(getComputedStyle(x.firstElementChild).height).toBe('100%');
+    });
+    it('the library\'s own page tracks still get position:fixed and size', () => {
+        const page = mockPage();
+        document.body.innerHTML = '';
+        const sb = new Scrollbar({ element: document.body, axis: 'both' });
+        const y = document.body.querySelector(':scope > .scrollbar__wrapper--y');
+        foreign();
+        expect(getComputedStyle(y).position).toBe('fixed');
+        expect(getComputedStyle(y).zIndex).toBe('2147483000');
+        expect(getComputedStyle(y.firstElementChild).width).toBe('100%');
+        sb.destroy();
+        page.restore();
     });
 });

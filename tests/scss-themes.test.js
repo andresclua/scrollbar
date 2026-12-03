@@ -347,18 +347,20 @@ describe('injected base style vs the partial: no shared property, so their order
         const css = [...document.head.querySelectorAll('style[data-scrollbar-base], style[data-scrollbar-layout]')].map((s) => s.textContent).join('\n');
         sb.destroy();
         document.body.innerHTML = '';
-        expect(css).toContain('.scrollbar__wrapper{position:absolute}');
+        expect(css).toContain(':where([data-scrollbar-init])>.scrollbar__wrapper{position:absolute}');
         return css;
     };
     const SHEETS = () => ({
         'style.css': sass.compile('src/scss/style.scss').css,
         'sb.all + sb.themes': compile('@include sb.all; @include sb.themes;'),
     });
+    // A live host always carries the init marker; the injected rules are tied to it (a bare track matches none of them).
+    const INIT = { 'data-scrollbar-init': '' };
     const CASES = [];
     for (const page of [false, true])
         for (const classes of ['', 'scrollbar--secondary', 'scrollbar--tertiary', 'scrollbar--is-scrolling', 'scrollbar--is-active'])
             for (const theme of [null, 'paper'])
-                CASES.push({ page, classes, theme, attrs: { 'data-scrollbar-autohide': 'true', 'data-scrollbar-both': 'true' } });
+                CASES.push({ page, classes, theme, attrs: { ...INIT, 'data-scrollbar-autohide': 'true', 'data-scrollbar-both': 'true' } });
 
     it('on every element, the props set by both sheets are only z-index on page tracks, with equal values; every winner is order-independent', () => {
         const inj = parse(injected());
@@ -385,14 +387,14 @@ describe('injected base style vs the partial: no shared property, so their order
         const inj = parse(injected());
         const partial = parse(SHEETS()['style.css']);
         for (const list of [[...inj, ...partial], [...partial, ...inj]]) {
-            let m = mount({ attrs: { 'data-scrollbar-both': 'true' }, classes: 'scrollbar--secondary' });
+            let m = mount({ attrs: { ...INIT, 'data-scrollbar-both': 'true' }, classes: 'scrollbar--secondary' });
             expect(resolveProp(m.y, 'position', list)).toBe('absolute');
             expect(resolveProp(m.y, 'bottom', list)).toBe('calc(var(--scrollbar-width,8px) + 4px)');
             expect(resolveProp(m.x, 'right', list)).toBe('calc(var(--scrollbar-width,8px) + 4px)');
             expect(resolveProp(m.y, 'width', list)).toBe('calc(var(--scrollbar-width) / 2)');
             expect(resolveProp(m.item, 'width', list)).toBe('100%');
             unmount();
-            m = mount({ page: true, classes: 'scrollbar--tertiary' });
+            m = mount({ page: true, classes: 'scrollbar--tertiary', attrs: INIT });
             expect(resolveProp(m.y, 'position', list)).toBe('fixed');
             expect(resolveProp(m.y, 'z-index', list)).toBe('2147483000');
             expect(resolveProp(m.y, 'bottom', list)).toBe('0');

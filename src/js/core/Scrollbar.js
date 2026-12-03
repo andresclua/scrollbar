@@ -25,6 +25,15 @@ const pageHide = { node: null, count: 0 };
 
 // Variant modifiers: primary is the base look and carries no class.
 const VARIANTS = ['secondary', 'tertiary'];
+// The 2.0 style values and their 3.0 names: named in the warning only, never mapped (an unknown value renders as primary).
+const RENAMED = { pill: 'primary', thin: 'secondary', rail: 'tertiary' };
+const warnStyle = (style) => {
+    if (style === 'primary' || VARIANTS.includes(style)) return;
+    const hint = Object.prototype.hasOwnProperty.call(RENAMED, style)
+        ? `"${style}" is the 2.0 name, use "${RENAMED[style]}"`
+        : 'expected "primary", "secondary" or "tertiary"';
+    console.warn(`Scrollbar: unknown style "${style}" (${hint}); rendering as "primary".`);
+};
 
 const AXES = {
     y: { client: 'clientHeight', size: 'scrollHeight', pos: 'scrollTop', dim: 'height', move: 'translateY' },
@@ -45,6 +54,7 @@ export default class Scrollbar {
             ? document.scrollingElement || document.documentElement
             : this.el.querySelector('.scrollbar__content');
         if (!this.scroller) throw new Error('Scrollbar: missing .scrollbar__content');
+        warnStyle(this.options.style);
 
         // Touch opt-out: inert instance (no DOM, no listeners, no callbacks); matchMedia is absent in jsdom/SSR.
         const coarse = typeof window !== 'undefined' && window.matchMedia?.('(pointer: coarse)')?.matches;
@@ -220,15 +230,18 @@ export default class Scrollbar {
             // uninstantiated, disabled, destroyed, css-mode and nested containers keep their native bar.
             '.scrollbar[data-scrollbar-init]:not([data-scrollbar-css])>.scrollbar__content{scrollbar-width:none}' +
             '.scrollbar[data-scrollbar-init]:not([data-scrollbar-css])>.scrollbar__content::-webkit-scrollbar{display:none}' +
-            '.scrollbar__wrapper{position:absolute}' +
-            '.scrollbar__wrapper--y{top:0;right:0;bottom:0}' +
-            '.scrollbar__wrapper--x{left:0;bottom:0;right:0}' +
+            // Tracks are always direct children of the host (container or body) carrying data-scrollbar-init: the
+            // :where() ties every rule to the library's own tracks at zero extra specificity, so a foreign
+            // .scrollbar__wrapper or .scrollbar__item elsewhere on the page gets none of these declarations.
+            ':where([data-scrollbar-init])>.scrollbar__wrapper{position:absolute}' +
+            ':where([data-scrollbar-init])>.scrollbar__wrapper--y{top:0;right:0;bottom:0}' +
+            ':where([data-scrollbar-init])>.scrollbar__wrapper--x{left:0;bottom:0;right:0}' +
             '[data-scrollbar-both]>.scrollbar__wrapper--y{bottom:calc(var(--scrollbar-width,8px) + 4px)}' +
             '[data-scrollbar-both]>.scrollbar__wrapper--x{right:calc(var(--scrollbar-width,8px) + 4px)}' +
-            '.scrollbar__wrapper--page{position:fixed;z-index:2147483000}' +
-            ':where(.scrollbar__wrapper)>.scrollbar__item{position:absolute;top:0;left:0;touch-action:none}' +
-            '.scrollbar__wrapper--y .scrollbar__item{width:100%}' +
-            '.scrollbar__wrapper--x .scrollbar__item{height:100%}';
+            ':where([data-scrollbar-init])>.scrollbar__wrapper--page{position:fixed;z-index:2147483000}' +
+            ':where([data-scrollbar-init]>.scrollbar__wrapper)>.scrollbar__item{position:absolute;top:0;left:0;touch-action:none}' +
+            ':where([data-scrollbar-init])>.scrollbar__wrapper--y .scrollbar__item{width:100%}' +
+            ':where([data-scrollbar-init])>.scrollbar__wrapper--x .scrollbar__item{height:100%}';
         document.head.appendChild(style);
     }
 
@@ -551,6 +564,7 @@ export default class Scrollbar {
         const prev = this.options;
         // element is fixed at construction (the scroller and tracks depend on it).
         const { element, ...rest } = clean(newOptions);
+        if ('style' in rest) warnStyle(rest.style);
         this.options = { ...prev, ...rest };
         const prevAxis = prev.axis;
         const prevMode = prev.mode;
